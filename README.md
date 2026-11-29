@@ -186,7 +186,12 @@ Drag a cartridge into the console (or tap one) to play.
    ski off the edge), **Stairway to Heaven** (jump each step in rhythm for a
    speed boost), slippery Ice, a **Marshmallow Run** bonus round that takes
    time off your total, and the finale on top of the **Shred Zeppelin**
-   airship itself, with propeller gusts. Soft hits (flags, bushes, ditches,
+   airship itself, with propeller gusts. Every level has its own cast of
+   obstacles (bear cubs and rolling logs in the wilderness, vultures and beach
+   balls in the dunes, baby dragons and s'mores on the lava, cloud sheep and
+   kites in the sky, harps and cherubs on the stairway, penguins and seal pups
+   on the ice, crates and a stowaway kitten on the zeppelin), shown on each
+   level's intro card. Soft hits (flags, bushes, ditches,
    owls, toddlers, snowballs) add a second or two and slow you down; hard hits
    (trees, rocks and their biome cousins) add 5 s and stop you dead, and
    bumping the crawling baby costs 8 s. Gates and tricks take time off. An
