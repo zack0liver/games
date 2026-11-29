@@ -161,6 +161,12 @@
     .tag-weather { background: #E3E8F2; color: #14213D; }
     .tag-player { background: #E3E8F2; color: #14213D; }
     .small-note { font-size: 13px; color: var(--muted); }
+    .card.card-wide { width: min(760px, 100%); }
+    .cast-title { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15px; color: var(--ink); margin: 0; }
+    .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .cast-item { background: var(--snow); border-radius: 14px; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+    .cast-item span:first-of-type { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 13px; line-height: 1.15; }
+    .cast-item .pill { font-size: 11px; padding: 2px 8px; }
 
     #howto .wide { width: min(1168px, 100%); background: var(--ground); padding: 40px; gap: 28px; }
     #howto header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -375,6 +381,121 @@ Object.assign(SPRITE_SVG, {
     dirt: '<ellipse cx="50" cy="60" rx="46" ry="24" fill="#D9C3A5"/><circle cx="34" cy="56" r="4" fill="#B89B78"/><circle cx="62" cy="66" r="5" fill="#B89B78"/><circle cx="54" cy="48" r="3" fill="#C9AE8C"/>'
 });
 
+// ---- Per-level casts: every role gets a sprite that fits its level ----
+const RAMP_SHAPE = (fill, edge, hi, sh) => SH(42, sh) + `<path d="M8 90 L92 90 L92 24 Q60 30 34 60 Q20 78 8 90 Z" fill="${fill}" stroke="${edge}" stroke-width="2"/><path d="M14 84 Q30 66 40 56 Q62 34 88 30" fill="none" stroke="${hi}" stroke-width="4" stroke-linecap="round"/><rect x="84" y="24" width="8" height="66" fill="${edge}"/><path d="M30 90 L30 70 M50 90 L50 46 M70 90 L70 34" stroke="${edge}" stroke-width="3"/>`;
+// Gates keep their posts at x 12-18 and 82-88 so the pass/clip checks line up.
+const POSTS = (col, w) => `<rect x="12" y="14" width="${w || 6}" height="76" rx="3" fill="${col}"/><rect x="${88 - (w || 6)}" y="14" width="${w || 6}" height="76" rx="3" fill="${col}"/>`;
+const SLICK = (col, hi) => `<ellipse cx="50" cy="82" rx="34" ry="10" fill="${col}"/><ellipse cx="44" cy="80" rx="14" ry="3.5" fill="${hi}"/>`;
+const FACE = (cx, cy) => `<circle cx="${cx - 7}" cy="${cy}" r="2.5" fill="#14213D"/><circle cx="${cx + 7}" cy="${cy}" r="2.5" fill="#14213D"/><path d="M${cx - 4} ${cy + 6} Q${cx} ${cy + 10} ${cx + 4} ${cy + 6}" stroke="#14213D" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+Object.assign(SPRITE_SVG, {
+    // Wilderness
+    oak: SH(30) + '<rect x="45" y="62" width="10" height="32" rx="2" fill="#7A4E2D"/><circle cx="32" cy="52" r="18" fill="#2A9A5F"/><circle cx="68" cy="52" r="18" fill="#1E7A4C"/><circle cx="50" cy="34" r="22" fill="#34B36E"/><circle cx="50" cy="58" r="16" fill="#2A9A5F"/><path d="M34 20 Q50 8 66 20" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="40" cy="44" r="3" fill="#FF5A4E"/><circle cx="62" cy="38" r="3" fill="#FF5A4E"/>',
+    stump: SH(30) + '<path d="M24 60 L24 88 Q50 96 76 88 L76 60 Z" fill="#8A5A33"/><path d="M34 64 L34 88 M50 66 L50 92 M64 64 L64 88" stroke="#7A4E2D" stroke-width="3"/><ellipse cx="50" cy="60" rx="26" ry="9" fill="#D8A86E"/><ellipse cx="50" cy="60" rx="15" ry="5" fill="none" stroke="#A86E3F" stroke-width="2"/><ellipse cx="50" cy="60" rx="6" ry="2" fill="none" stroke="#A86E3F" stroke-width="2"/><path d="M28 56 Q40 50 50 54" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    trailsign: SH(14) + '<rect x="46" y="28" width="8" height="66" rx="2" fill="#7A4E2D"/><path d="M22 18 L68 18 L80 30 L68 42 L22 42 Z" fill="#C98B52" stroke="#8A5A2B" stroke-width="3" stroke-linejoin="round"/><path d="M30 30 L62 30" stroke="#FFF3E6" stroke-width="4" stroke-linecap="round"/>',
+    loggate: SH(40) + SLICK('#C9E0F2', '#EEF6FC') + POSTS('#7A4E2D', 7) + '<path d="M18 18 Q50 32 82 18 L82 30 Q50 44 18 30 Z" fill="#34B36E"/><path d="M18 18 Q50 32 82 18" stroke="#1E7A4C" stroke-width="2" fill="none"/>',
+    mud: '<ellipse cx="50" cy="66" rx="46" ry="20" fill="#C9AE8C"/><ellipse cx="50" cy="68" rx="38" ry="14" fill="#8A6238"/><ellipse cx="50" cy="72" rx="30" ry="9" fill="#5E3F22"/><ellipse cx="40" cy="70" rx="8" ry="2" fill="#A07850"/><path d="M14 62 Q50 46 86 62" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    logramp: RAMP_SHAPE('#A86E3F', '#7A4E2D', '#D8A86E', '#BFD1E6'),
+    log: SH(36) + '<rect x="12" y="50" width="72" height="36" rx="18" fill="#8A5A33"/><path d="M24 58 L56 58 M30 70 L70 70 M22 80 L50 80" stroke="#7A4E2D" stroke-width="3" stroke-linecap="round"/><ellipse cx="80" cy="68" rx="11" ry="18" fill="#D8A86E" stroke="#8A5A33" stroke-width="2"/><ellipse cx="80" cy="68" rx="5" ry="9" fill="none" stroke="#A86E3F" stroke-width="2"/><path d="M20 52 Q36 46 52 50" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    raccoon: SH(20) + '<path d="M66 70 Q90 70 88 46" stroke="#8E99AE" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M78 70 L80 60 M86 60 L88 50" stroke="#4A5675" stroke-width="4"/><ellipse cx="50" cy="70" rx="20" ry="16" fill="#8E99AE"/><rect x="36" y="80" width="8" height="12" rx="4" fill="#4A5675"/><rect x="56" y="80" width="8" height="12" rx="4" fill="#4A5675"/><path d="M38 34 L36 20 L46 28 Z M62 34 L64 20 L54 28 Z" fill="#8E99AE"/><circle cx="50" cy="42" r="15" fill="#A4AEC0"/><path d="M36 40 Q50 32 64 40 L62 46 Q50 42 38 46 Z" fill="#2B3A55"/><circle cx="44" cy="41" r="2.5" fill="#FFFFFF"/><circle cx="56" cy="41" r="2.5" fill="#FFFFFF"/><ellipse cx="50" cy="51" rx="5" ry="3.5" fill="#EEF4FA"/><circle cx="50" cy="50" r="2" fill="#14213D"/>',
+    bearcub: SH(30) + '<ellipse cx="42" cy="66" rx="26" ry="18" fill="#8A5A33"/><rect x="22" y="72" width="10" height="20" rx="5" fill="#7A4E2D"/><rect x="36" y="74" width="10" height="18" rx="5" fill="#6B4226"/><rect x="50" y="72" width="10" height="20" rx="5" fill="#7A4E2D"/><circle cx="64" cy="38" r="6" fill="#8A5A33"/><circle cx="84" cy="38" r="6" fill="#8A5A33"/><circle cx="74" cy="52" r="16" fill="#A86E3F"/><ellipse cx="78" cy="58" rx="7" ry="5" fill="#D8A86E"/><circle cx="80" cy="56" r="2.5" fill="#14213D"/><circle cx="70" cy="48" r="2.5" fill="#14213D"/>',
+    mushroom: SH(26) + '<rect x="38" y="54" width="24" height="38" rx="10" fill="#FFF3E6"/><path d="M62 56 L62 88 Q58 92 54 92 L54 56 Z" fill="#F4DCC6"/><path d="M14 60 Q16 22 50 20 Q84 22 86 60 Q50 68 14 60 Z" fill="#FF5A4E"/><circle cx="34" cy="40" r="6" fill="#FFFFFF"/><circle cx="60" cy="32" r="7" fill="#FFFFFF"/><circle cx="72" cy="50" r="4" fill="#FFFFFF"/>' + FACE(50, 72),
+    fog: recolor(SPRITE_SVG.blizzard, { '#9DB7D8': '#A8B4C4', '#BFD1E6': '#C8D1DC', '#7FA6D9': '#7C9CC0' }),
+    // Sand Dunes
+    dunesign: SH(14, '#D9B988') + '<rect x="46" y="28" width="8" height="66" rx="2" fill="#A86A38"/><path d="M78 18 L32 18 L20 30 L32 42 L78 42 Z" fill="#E2AE72" stroke="#A86A38" stroke-width="3" stroke-linejoin="round"/><circle cx="62" cy="30" r="5" fill="#3E9B5C"/><path d="M40 30 L54 30" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/>',
+    sandgate: SH(40, '#D9B988') + SLICK('#EBD5AE', '#F7E4C2') + POSTS('#E2AE72', 8) + '<rect x="10" y="10" width="12" height="8" rx="2" fill="#C98B52"/><rect x="78" y="10" width="12" height="8" rx="2" fill="#C98B52"/><path d="M20 20 L80 20 L80 30 Q50 42 20 30 Z" fill="#FF9440"/><path d="M20 26 L80 26" stroke="#FFC93C" stroke-width="3"/>',
+    dune: RAMP_SHAPE('#E2AE72', '#C98B52', '#F3D3A3', '#D9B988'),
+    vulture: recolor(SPRITE_SVG.bird, { '#BFD1E6': '#D9B988', '#9AA8C0': '#6B4A2B', '#B7C3D6': '#8A5A33', '#FFFFFF': '#F3D3A3', '#C9D6E8': '#A86A38' }),
+    meerkat: SH(16, '#D9B988') + '<ellipse cx="50" cy="64" rx="13" ry="26" fill="#D9B07A"/><ellipse cx="50" cy="68" rx="7" ry="18" fill="#F3D3A3"/><path d="M40 52 Q34 58 40 64 M60 52 Q66 58 60 64" stroke="#C99A5E" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="40" y="84" width="8" height="10" rx="4" fill="#A86A38"/><rect x="52" y="84" width="8" height="10" rx="4" fill="#A86A38"/><circle cx="50" cy="32" r="12" fill="#D9B07A"/><ellipse cx="45" cy="31" rx="3.5" ry="4" fill="#5E3F22"/><ellipse cx="55" cy="31" rx="3.5" ry="4" fill="#5E3F22"/><circle cx="45" cy="31" r="1.5" fill="#FFFFFF"/><circle cx="55" cy="31" r="1.5" fill="#FFFFFF"/><circle cx="50" cy="38" r="2" fill="#14213D"/><circle cx="39" cy="24" r="3" fill="#C99A5E"/><circle cx="61" cy="24" r="3" fill="#C99A5E"/>',
+    tortoise: SH(32, '#D9B988') + '<rect x="26" y="76" width="9" height="14" rx="4" fill="#A5B055"/><rect x="62" y="76" width="9" height="14" rx="4" fill="#A5B055"/><circle cx="82" cy="70" r="10" fill="#A5B055"/><circle cx="85" cy="67" r="2" fill="#14213D"/><path d="M18 80 Q20 46 50 44 Q78 46 78 80 Z" fill="#6E8B3D"/><path d="M36 50 L32 66 L48 72 L62 66 L60 50 M32 66 L20 76 M62 66 L76 76 M48 72 L48 80" stroke="#556B2F" stroke-width="3" fill="none"/><path d="M28 56 Q40 46 54 48" stroke="#A5B055" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    beachball: SH(26, '#D9B988') + '<circle cx="50" cy="60" r="30" fill="#FFFFFF"/><path d="M50 30 Q34 44 26 76 A30 30 0 0 1 50 30 Z" fill="#FF5A4E"/><path d="M50 30 Q66 44 74 76 A30 30 0 0 0 50 30 Z" fill="#3D7BFF"/><path d="M26 76 Q50 66 74 76 A30 30 0 0 1 26 76 Z" fill="#FFC93C"/><circle cx="50" cy="30" r="4" fill="#FFFFFF" stroke="#D3E0EF" stroke-width="2"/><ellipse cx="38" cy="44" rx="6" ry="3" fill="#FFFFFF" opacity="0.7"/>',
+    // Lava Mountain
+    geyser: SH(20, '#2A2530', 0.6) + '<circle cx="44" cy="36" r="12" fill="#C9CFDA"/><circle cx="58" cy="26" r="14" fill="#E3E8F2"/><circle cx="50" cy="50" r="10" fill="#E3E8F2"/><circle cx="62" cy="44" r="8" fill="#C9CFDA"/><path d="M50 84 L50 56" stroke="#E3E8F2" stroke-width="8" stroke-linecap="round"/><ellipse cx="50" cy="86" rx="22" ry="8" fill="#57505F"/><ellipse cx="50" cy="84" rx="10" ry="3.5" fill="#FF8A3D"/>',
+    torchgate: SH(40, '#2A2530', 0.6) + SLICK('#FF9440', '#FFC93C') + POSTS('#2A2530', 8) + '<path d="M16 14 Q8 4 16 -4 Q14 6 22 4 Q26 12 16 14 Z" fill="#FF7A2F" transform="translate(0 6)"/><path d="M84 14 Q76 4 84 -4 Q82 6 90 4 Q94 12 84 14 Z" fill="#FF7A2F" transform="translate(0 6)"/><circle cx="16" cy="14" r="3" fill="#FFC93C"/><circle cx="84" cy="14" r="3" fill="#FFC93C"/><path d="M20 30 L80 30" stroke="#57505F" stroke-width="5" stroke-linecap="round"/>',
+    rockramp: RAMP_SHAPE('#57505F', '#2A2530', '#FF8A3D', '#2A2530'),
+    firebat: SH(18, '#2A2530', 0.6) + '<path d="M50 46 Q34 22 6 30 Q16 36 14 46 Q24 40 30 50 Q36 44 44 54 Z" fill="#3B3542"/><path d="M50 46 Q66 22 94 30 Q84 36 86 46 Q76 40 70 50 Q64 44 56 54 Z" fill="#3B3542"/><ellipse cx="50" cy="52" rx="11" ry="13" fill="#57505F"/><path d="M42 40 L44 32 L48 40 M58 40 L56 32 L52 40" fill="#57505F"/><circle cx="45" cy="48" r="3" fill="#FFB45C"/><circle cx="55" cy="48" r="3" fill="#FFB45C"/><path d="M40 60 Q50 66 60 60" stroke="#FF7A2F" stroke-width="2" fill="none"/>',
+    salamander: SH(30, '#2A2530', 0.6) + '<path d="M20 70 Q8 62 14 50" stroke="#FF7A2F" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="72" rx="26" ry="11" fill="#FF7A2F"/><path d="M28 82 L24 90 M38 82 L36 90 M54 82 L56 90 M62 80 L66 88" stroke="#E0521C" stroke-width="5" stroke-linecap="round"/><ellipse cx="74" cy="66" rx="13" ry="10" fill="#FF7A2F"/><circle cx="78" cy="62" r="3" fill="#14213D"/><circle cx="34" cy="68" r="3" fill="#FFC93C"/><circle cx="48" cy="66" r="3.5" fill="#FFC93C"/><circle cx="58" cy="72" r="2.5" fill="#FFC93C"/>',
+    babydragon: SH(30, '#2A2530', 0.6) + '<path d="M22 74 Q4 70 10 54" stroke="#5DA862" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M40 52 Q30 30 46 32 Q44 44 52 50 Z" fill="#4A8F4F"/><ellipse cx="44" cy="70" rx="24" ry="17" fill="#7BC47F"/><ellipse cx="46" cy="74" rx="14" ry="10" fill="#FFE9A8"/><rect x="28" y="80" width="10" height="12" rx="5" fill="#5DA862"/><rect x="52" y="80" width="10" height="12" rx="5" fill="#5DA862"/><circle cx="72" cy="52" r="15" fill="#7BC47F"/><path d="M64 40 L62 30 L70 38 M78 38 L82 28 L84 40" fill="#FFE9A8"/><circle cx="76" cy="50" r="3" fill="#14213D"/><circle cx="77" cy="49" r="1" fill="#FFFFFF"/><path d="M80 60 Q84 62 86 58" stroke="#14213D" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="92" cy="54" r="3" fill="#C9CFDA"/><circle cx="96" cy="48" r="2" fill="#C9CFDA"/>',
+    smore: SH(28, '#2A2530', 0.6) + '<rect x="20" y="74" width="60" height="16" rx="3" fill="#C98B52"/><rect x="22" y="66" width="56" height="8" rx="2" fill="#6B3E26"/><path d="M24 66 Q24 46 50 46 Q76 46 76 66 Z" fill="#FFF3E6"/><path d="M28 54 Q50 40 72 54 Q60 48 50 50 Q40 48 28 54 Z" fill="#E2AE72"/><rect x="18" y="34" width="64" height="14" rx="3" fill="#D9A066"/><circle cx="30" cy="41" r="1.5" fill="#A86A38"/><circle cx="50" cy="41" r="1.5" fill="#A86A38"/><circle cx="70" cy="41" r="1.5" fill="#A86A38"/>' + FACE(50, 56),
+    // Clouds
+    hailstone: SH(32) + '<path d="M16 86 L22 54 L40 38 L64 36 L82 50 L86 86 Z" fill="#C9D9EC"/><path d="M40 38 L64 36 L82 50 L62 60 L42 56 Z" fill="#E8F1FA"/><path d="M62 60 L82 50 L86 86 L66 86 Z" fill="#9DB7D8"/><path d="M44 40 L52 36 L58 40 L50 44 Z" fill="#FFFFFF"/>',
+    kite: SH(10) + '<path d="M50 94 Q40 70 56 56 Q70 44 58 34" stroke="#4A5675" stroke-width="1.5" fill="none"/><path d="M58 4 L80 22 L58 40 L36 22 Z" fill="#FF5A4E"/><path d="M58 4 L80 22 L58 22 Z" fill="#FFC93C"/><path d="M58 22 L58 40 L36 22 Z" fill="#FFC93C"/><path d="M58 40 Q52 50 60 54" stroke="#4A5675" stroke-width="1.5" fill="none"/><path d="M54 46 l4 2 l-4 2 Z M60 52 l4 2 l-4 2 Z" fill="#3D7BFF"/>',
+    rainbowgate: SH(40) + SLICK('#E6F1FB', '#FFFFFF') + '<path d="M15 90 L15 50 A35 35 0 0 1 85 50 L85 90" stroke="#FF5A4E" stroke-width="6" fill="none"/><path d="M21 90 L21 50 A29 29 0 0 1 79 50 L79 90" stroke="#FFC93C" stroke-width="6" fill="none"/><path d="M27 90 L27 50 A23 23 0 0 1 73 50 L73 90" stroke="#34B36E" stroke-width="6" fill="none"/><path d="M33 90 L33 50 A17 17 0 0 1 67 50 L67 90" stroke="#3D7BFF" stroke-width="6" fill="none"/><circle cx="14" cy="88" r="9" fill="#FFFFFF"/><circle cx="86" cy="88" r="9" fill="#FFFFFF"/>',
+    drizzle: SH(34) + '<path d="M30 68 l-4 10 M44 70 l-4 10 M58 70 l-4 10 M72 68 l-4 10" stroke="#7FB2FF" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="52" r="14" fill="#DCE6F2"/><circle cx="52" cy="44" r="18" fill="#EEF3FA"/><circle cx="70" cy="54" r="12" fill="#DCE6F2"/><rect x="20" y="52" width="62" height="14" rx="7" fill="#DCE6F2"/>',
+    puddle: recolor(SPRITE_SVG.ditch, { '#DCE7F3': '#E6F1FB', '#5D6E8C': '#9CC8F2', '#2B3A55': '#6FA8E0' }),
+    cloudramp: RAMP_SHAPE('#E6F1FB', '#9DB7D8', '#FFFFFF', '#BFD1E6'),
+    puffball: SH(26) + '<circle cx="38" cy="58" r="16" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="62" cy="58" r="16" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="50" cy="46" r="18" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="50" cy="68" r="16" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="50" cy="58" r="14" fill="#FFFFFF"/><path d="M4 56 L14 56 M2 68 L12 68" stroke="#BFD1E6" stroke-width="3" stroke-linecap="round"/>',
+    sheep: SH(22) + '<rect x="34" y="72" width="7" height="20" rx="3.5" fill="#4A5675"/><rect x="58" y="72" width="7" height="20" rx="3.5" fill="#4A5675"/><circle cx="36" cy="60" r="13" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="62" cy="60" r="13" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="50" cy="52" r="15" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><circle cx="48" cy="66" r="13" fill="#FFFFFF"/><ellipse cx="50" cy="34" rx="10" ry="12" fill="#4A5675"/><circle cx="46" cy="33" r="2" fill="#FFFFFF"/><circle cx="54" cy="33" r="2" fill="#FFFFFF"/><circle cx="50" cy="22" r="6" fill="#FFFFFF"/>',
+    lamb: SH(26) + '<rect x="30" y="72" width="7" height="18" rx="3.5" fill="#F7C7A0"/><rect x="54" y="72" width="7" height="18" rx="3.5" fill="#F7C7A0"/><circle cx="34" cy="62" r="12" fill="#FFF7EE" stroke="#F0DCC8" stroke-width="2"/><circle cx="54" cy="62" r="12" fill="#FFF7EE" stroke="#F0DCC8" stroke-width="2"/><circle cx="44" cy="56" r="13" fill="#FFF7EE"/><circle cx="72" cy="50" r="12" fill="#F7C7A0"/><ellipse cx="64" cy="42" rx="6" ry="3" fill="#FF9EC4" transform="rotate(-30 64 42)"/><circle cx="75" cy="48" r="2" fill="#14213D"/><path d="M66 62 l6 -4 l0 8 Z M66 62 l-6 -4 l0 8 Z" fill="#FF9EC4"/>',
+    balloon: SH(12) + '<path d="M50 94 Q44 80 52 70 Q58 62 50 56" stroke="#4A5675" stroke-width="1.5" fill="none"/><ellipse cx="50" cy="32" rx="22" ry="26" fill="#FF5A4E"/><path d="M46 58 L54 58 L50 54 Z" fill="#E04236"/><ellipse cx="42" cy="22" rx="6" ry="9" fill="#FF9C94"/>' + FACE(50, 34),
+    // Stairway to Heaven
+    marble: SH(32, '#E8D3A0') + '<path d="M18 88 L22 50 L50 40 L80 48 L84 88 Z" fill="#FFFDF7"/><path d="M22 50 L50 40 L80 48 L52 58 Z" fill="#FFFFFF"/><path d="M52 58 L80 48 L84 88 L56 88 Z" fill="#EDE3CC"/><path d="M30 60 Q40 70 36 84 M60 66 Q70 72 68 84" stroke="#F2C94C" stroke-width="2" fill="none"/>',
+    harp: SH(16, '#E8D3A0') + '<path d="M30 88 L30 20 Q52 6 72 30 Q60 60 70 88 Z" fill="none" stroke="#F2C94C" stroke-width="7" stroke-linejoin="round"/><path d="M38 84 L38 22 M46 84 L46 18 M54 84 L54 22 M62 84 L62 34" stroke="#FFF3C4" stroke-width="2"/><circle cx="30" cy="18" r="5" fill="#E0A92E"/>',
+    goldgate: SH(40, '#E8D3A0') + SLICK('#FFFFFF', '#FFF9EC') + POSTS('#F2C94C', 7) + '<path d="M15 18 Q50 -6 85 18" stroke="#F2C94C" stroke-width="5" fill="none"/><circle cx="15" cy="12" r="5" fill="#E0A92E"/><circle cx="85" cy="12" r="5" fill="#E0A92E"/><circle cx="50" cy="8" r="4" fill="#FFE9A8"/>',
+    rosebush: recolor(SPRITE_SVG.bush, { '#BFD1E6': '#E8D3A0', '#FF5A4E': '#FF7CA8', '#FFFFFF': '#FFE9A8' }),
+    pool: recolor(SPRITE_SVG.ditch, { '#DCE7F3': '#F6E9C8', '#5D6E8C': '#BFE3F7', '#2B3A55': '#7FB2E5', '#FFFFFF': '#FFFDF7' }),
+    goldramp: RAMP_SHAPE('#F2C94C', '#E0A92E', '#FFF3C4', '#E8D3A0'),
+    halo: SH(24, '#E8D3A0') + '<circle cx="50" cy="62" r="28" fill="#FFF3C4" opacity="0.5"/><circle cx="50" cy="62" r="24" fill="none" stroke="#F2C94C" stroke-width="9"/><circle cx="50" cy="62" r="24" fill="none" stroke="#FFE9A8" stroke-width="3"/><path d="M4 56 L14 56 M2 68 L12 68" stroke="#F2C94C" stroke-width="3" stroke-linecap="round"/>',
+    dove: recolor(SPRITE_SVG.bird, { '#BFD1E6': '#E8D3A0', '#9AA8C0': '#E6EEF7', '#B7C3D6': '#FFFFFF' }) + '<path d="M72 48 Q80 52 84 48" stroke="#34B36E" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="80" cy="48" rx="3" ry="1.5" fill="#34B36E"/>',
+    cherub: SH(18, '#E8D3A0') + '<ellipse cx="30" cy="52" rx="14" ry="9" fill="#FFFFFF" stroke="#EDE3CC" stroke-width="2" transform="rotate(-25 30 52)"/><ellipse cx="70" cy="52" rx="14" ry="9" fill="#FFFFFF" stroke="#EDE3CC" stroke-width="2" transform="rotate(25 70 52)"/><rect x="40" y="76" width="7" height="16" rx="3.5" fill="#F7C7A0"/><rect x="53" y="76" width="7" height="16" rx="3.5" fill="#F7C7A0"/><path d="M34 56 Q50 48 66 56 L62 80 L38 80 Z" fill="#FFFDF7" stroke="#EDE3CC" stroke-width="2"/><circle cx="50" cy="38" r="13" fill="#F7C7A0"/><path d="M38 34 Q40 22 50 24 Q60 22 62 34 Q56 28 50 30 Q44 28 38 34 Z" fill="#FFC93C"/><ellipse cx="50" cy="16" rx="12" ry="4" fill="none" stroke="#F2C94C" stroke-width="3"/>' + FACE(50, 40),
+    babyangel: SH(30, '#E8D3A0') + '<ellipse cx="26" cy="58" rx="13" ry="8" fill="#FFFFFF" stroke="#EDE3CC" stroke-width="2" transform="rotate(-20 26 58)"/><path d="M20 72 Q20 56 40 56 L64 56 Q76 58 74 74 Q60 86 34 84 Q20 82 20 72 Z" fill="#FFFDF7" stroke="#EDE3CC" stroke-width="2"/><path d="M30 64 Q46 72 66 64" stroke="#F2C94C" stroke-width="2" fill="none"/><circle cx="76" cy="58" r="13" fill="#F7C7A0"/><ellipse cx="78" cy="40" rx="11" ry="3.5" fill="none" stroke="#F2C94C" stroke-width="3"/><circle cx="72" cy="57" r="2" fill="#14213D"/><circle cx="80" cy="57" r="2" fill="#14213D"/><path d="M73 63 Q76 66 79 63" stroke="#14213D" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+    goldstar: SH(22, '#E8D3A0') + '<path d="M50 16 L60 40 L86 42 L66 58 L72 84 L50 70 L28 84 L34 58 L14 42 L40 40 Z" fill="#FFC93C" stroke="#E0A92E" stroke-width="3" stroke-linejoin="round"/>' + FACE(50, 54),
+    glitter: recolor(SPRITE_SVG.blizzard, { '#9DB7D8': '#F2C94C', '#BFD1E6': '#FFE9A8', '#7FA6D9': '#E0A92E' }),
+    // Ice
+    iciclepost: SH(14, '#9CC3E6') + '<rect x="38" y="10" width="5" height="84" rx="2.5" fill="#5B8FC7"/><path d="M43 12 C56 6, 64 18, 78 12 L78 38 C64 44, 56 32, 43 38 Z" fill="#3D7BFF"/><path d="M48 38 L50 48 L52 38 M58 36 L60 50 L62 36 M68 38 L70 46 L72 38" fill="#E8F6FD"/>',
+    icegate: SH(40, '#9CC3E6') + SLICK('#BFE3F7', '#E8F6FD') + '<path d="M12 90 L12 22 L15 10 L18 22 L18 90 Z" fill="#A8D1F5" stroke="#5B8FC7" stroke-width="1.5"/><path d="M82 90 L82 22 L85 10 L88 22 L88 90 Z" fill="#A8D1F5" stroke="#5B8FC7" stroke-width="1.5"/><path d="M18 16 L40 22 L18 30 Z" fill="#3D7BFF"/><path d="M82 16 L60 22 L82 30 Z" fill="#3D7BFF"/>',
+    snowdrift: SH(40, '#9CC3E6') + '<path d="M8 90 Q18 58 42 60 Q56 42 76 56 Q94 64 92 90 Z" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><path d="M30 66 Q42 60 52 64 M60 58 Q70 54 80 62" stroke="#CFE5F6" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    iceramp: RAMP_SHAPE('#A8D1F5', '#5B8FC7', '#FFFFFF', '#9CC3E6'),
+    iceball: recolor(SPRITE_SVG.snowball, { '#BFD1E6': '#9CC3E6', '#FFFFFF': '#E4F1FB', '#CFE0F2': '#A8D1F5', '#D3E0EF': '#7FB2E5', '#EEF4FA': '#FFFFFF' }),
+    snowyowl: recolor(SPRITE_SVG.owl, { '#8A5A33': '#C9D6E8', '#A86E3F': '#FFFFFF', '#F3D9B5': '#EEF4FA' }),
+    penguin: SH(18, '#9CC3E6') + '<path d="M30 54 Q22 66 28 76" stroke="#14213D" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M70 54 Q78 66 72 76" stroke="#14213D" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="60" rx="20" ry="30" fill="#14213D"/><ellipse cx="50" cy="66" rx="13" ry="22" fill="#FFFFFF"/><ellipse cx="42" cy="92" rx="7" ry="3" fill="#FF9440"/><ellipse cx="58" cy="92" rx="7" ry="3" fill="#FF9440"/><circle cx="44" cy="42" r="3" fill="#FFFFFF"/><circle cx="56" cy="42" r="3" fill="#FFFFFF"/><circle cx="44" cy="42" r="1.5" fill="#14213D"/><circle cx="56" cy="42" r="1.5" fill="#14213D"/><path d="M45 48 L55 48 L50 54 Z" fill="#FFC93C"/>',
+    sealpup: SH(34, '#9CC3E6') + '<path d="M12 74 Q8 66 16 64 L26 70 Z" fill="#E3ECF6"/><path d="M16 80 Q20 60 50 56 Q76 54 82 70 Q84 86 60 88 L24 88 Q14 86 16 80 Z" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="2"/><path d="M44 84 Q40 92 48 92 Z" fill="#E3ECF6"/><circle cx="66" cy="66" r="4" fill="#14213D"/><circle cx="78" cy="66" r="4" fill="#14213D"/><circle cx="67" cy="65" r="1.3" fill="#FFFFFF"/><circle cx="79" cy="65" r="1.3" fill="#FFFFFF"/><ellipse cx="74" cy="74" rx="3" ry="2" fill="#14213D"/><path d="M68 76 L58 74 M68 78 L58 80 M80 76 L90 74 M80 78 L90 80" stroke="#9AA8C0" stroke-width="1.2"/>',
+    snowman: SH(26, '#9CC3E6') + '<circle cx="50" cy="70" r="22" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><circle cx="50" cy="36" r="15" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><path d="M36 50 Q50 56 64 50 L64 56 Q50 62 36 56 Z" fill="#FF5A4E"/><path d="M58 52 L64 66 L68 64 Z" fill="#FF5A4E"/><path d="M50 38 L64 41 L50 42 Z" fill="#FF9440"/><circle cx="45" cy="32" r="2.2" fill="#14213D"/><circle cx="55" cy="32" r="2.2" fill="#14213D"/><circle cx="50" cy="66" r="2.5" fill="#14213D"/><circle cx="50" cy="76" r="2.5" fill="#14213D"/><path d="M36 24 L64 24 L60 10 L40 10 Z" fill="#2B3A67"/>',
+    // Bonus: Marshmallow Run
+    lollipop: SH(20) + '<rect x="47" y="44" width="6" height="50" rx="3" fill="#FFFFFF" stroke="#E3E8F2" stroke-width="1.5"/><circle cx="50" cy="30" r="24" fill="#FF9EC4"/><path d="M50 30 m-16 0 a16 16 0 1 1 32 0 a10 10 0 1 1 -20 0 a5 5 0 1 1 10 0" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M38 76 Q50 70 62 76 L58 84 Q50 80 42 84 Z" fill="#7FB2FF"/>',
+    candygate: SH(40) + SLICK('#FFE0EC', '#FFFFFF') + POSTS('#FFFFFF', 6) + '<path d="M12 24 L18 18 M12 40 L18 34 M12 56 L18 50 M12 72 L18 66 M12 88 L18 82 M82 24 L88 18 M82 40 L88 34 M82 56 L88 50 M82 72 L88 66 M82 88 L88 82" stroke="#FF5A4E" stroke-width="4"/><path d="M15 16 Q15 4 26 6 Q32 8 30 14" stroke="#FF5A4E" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M85 16 Q85 4 74 6 Q68 8 70 14" stroke="#FF5A4E" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    // The Shred Zeppelin
+    buntinggate: SH(40, '#8A96AB') + SLICK('#8A96AB', '#B7A6E0') + POSTS('#5D677C', 6) + '<path d="M18 18 Q50 30 82 18" stroke="#8A6238" stroke-width="2" fill="none"/><path d="M24 20 L30 34 L34 22 Z" fill="#FF5A4E"/><path d="M38 24 L42 38 L48 25 Z" fill="#FFC93C"/><path d="M52 25 L58 38 L62 24 Z" fill="#3D7BFF"/><path d="M66 22 L70 34 L76 20 Z" fill="#34B36E"/>',
+    cargonet: SH(38, '#8A96AB') + '<path d="M12 90 Q14 56 34 52 Q50 36 70 50 Q88 56 88 90 Z" fill="#C98B52"/><path d="M12 90 Q14 56 34 52 Q50 36 70 50 Q88 56 88 90" stroke="#8A6238" stroke-width="3" fill="none"/><path d="M22 66 L80 66 M16 80 L86 80 M30 52 L30 90 M50 42 L50 90 M70 50 L70 90" stroke="#8A6238" stroke-width="2.5"/>',
+    hatch: recolor(SPRITE_SVG.ditch, { '#DCE7F3': '#AEB5C2', '#5D6E8C': '#5D677C', '#2B3A55': '#14213D', '#FFFFFF': '#DCE3EE' }),
+    barrel: SH(30, '#8A96AB') + '<path d="M24 40 Q20 64 24 90 L76 90 Q80 64 76 40 Z" fill="#A86A38"/><ellipse cx="50" cy="40" rx="26" ry="7" fill="#C98B52" stroke="#8A5A2B" stroke-width="2"/><path d="M22 52 Q50 58 78 52 M21 76 Q50 82 79 76" stroke="#5D677C" stroke-width="5" fill="none"/><path d="M40 46 L40 88 M60 46 L60 88" stroke="#8A5A2B" stroke-width="2"/>',
+    mechanic: SH(18, '#8A96AB') + '<rect x="38" y="70" width="9" height="22" rx="4.5" fill="#2B3A67"/><rect x="53" y="70" width="9" height="22" rx="4.5" fill="#2B3A67"/><rect x="32" y="46" width="36" height="30" rx="12" fill="#3D7BFF"/><rect x="40" y="46" width="20" height="14" fill="#2A5BD4"/><path d="M68 56 Q78 52 80 42" stroke="#3D7BFF" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M76 38 L86 30 M84 28 a5 5 0 1 0 6 6" stroke="#8A96AB" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="50" cy="34" r="13" fill="#F7C7A0"/><path d="M36 30 Q38 18 50 18 Q62 18 64 30 Z" fill="#FFC93C"/><rect x="34" y="27" width="34" height="5" rx="2.5" fill="#E0A92E"/>' + FACE(50, 36),
+    kitten: SH(28, '#8A96AB') + '<path d="M22 70 Q6 66 12 48" stroke="#FF9440" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="72" rx="22" ry="14" fill="#FF9440"/><path d="M34 60 L32 84 M44 58 L44 86 M54 60 L54 84" stroke="#E07A24" stroke-width="3"/><rect x="26" y="78" width="9" height="14" rx="4.5" fill="#FF9440"/><rect x="50" y="78" width="9" height="14" rx="4.5" fill="#FF9440"/><path d="M62 44 L64 30 L72 40 Z M80 40 L88 30 L88 46 Z" fill="#FF9440"/><circle cx="74" cy="54" r="15" fill="#FF9440"/><circle cx="69" cy="52" r="2.5" fill="#14213D"/><circle cx="79" cy="52" r="2.5" fill="#14213D"/><path d="M72 58 L74 60 L76 58" stroke="#14213D" stroke-width="1.5" fill="none"/><path d="M66 60 L58 58 M82 60 L90 58" stroke="#E07A24" stroke-width="1.2"/>',
+    lifering: SH(26, '#8A96AB') + '<circle cx="50" cy="60" r="26" fill="none" stroke="#FFFFFF" stroke-width="14"/><circle cx="50" cy="60" r="26" fill="none" stroke="#FF5A4E" stroke-width="14" stroke-dasharray="20.4 20.4"/><circle cx="50" cy="60" r="33" fill="none" stroke="#C9D6E8" stroke-width="1.5"/><circle cx="50" cy="60" r="19" fill="none" stroke="#C9D6E8" stroke-width="1.5"/>',
+    steam: recolor(SPRITE_SVG.blizzard, { '#9DB7D8': '#DCE3EE', '#BFD1E6': '#EEF3FA', '#7FA6D9': '#AEB5C2' })
+});
+
+// Display names (toasts, intro cast) and weather looks per sprite key.
+const NAMES = {
+    skier: 'Skier', tree: 'Pine tree', rock: 'Rock', flag: 'Flag', bush: 'Bush', ditch: 'Ditch', snowball: 'Snowball', owl: 'Owl',
+    toddler: 'Toddler', baby: 'Baby', gate: 'Gate', marshmallow: 'Marshmallow', ramp: 'Ramp', blizzard: 'Blizzard', avalanche: 'Avalanche', yeti: 'Yeti',
+    oak: 'Oak tree', stump: 'Stump', trailsign: 'Trail sign', loggate: 'Trail gate', mud: 'Mud puddle', logramp: 'Log ramp', log: 'Rolling log',
+    raccoon: 'Raccoon', bearcub: 'Bear cub', mushroom: 'Bouncy mushroom', fog: 'Fog', meadow: 'Meadow', dirt: 'Dirt patch',
+    cactus: 'Cactus', sandstone: 'Sandstone', dunesign: 'Oasis sign', sandgate: 'Desert gate', scrub: 'Scrub', sandpit: 'Sand pit', dune: 'Dune jump',
+    tumbleweed: 'Tumbleweed', vulture: 'Vulture', meerkat: 'Meerkat', tortoise: 'Baby tortoise', beachball: 'Beach ball', sandstorm: 'Sandstorm', sandslide: 'Sand slide',
+    deadtree: 'Charred tree', lavarock: 'Lava rock', geyser: 'Steam geyser', torchgate: 'Torch gate', ashbush: 'Ash bush', crater: 'Crater', rockramp: 'Rock ramp',
+    lavaball: 'Lava boulder', firebat: 'Fire bat', salamander: 'Salamander', babydragon: 'Baby dragon', smore: 'S’more', ashcloud: 'Ash cloud', lavaflow: 'Lava flow',
+    cloudtower: 'Cloud tower', hailstone: 'Hailstone', kite: 'Kite', rainbowgate: 'Rainbow gate', drizzle: 'Drizzle cloud', puddle: 'Rain puddle', cloudramp: 'Cloud ramp',
+    puffball: 'Puffball', bird: 'Bird', sheep: 'Cloud sheep', lamb: 'Lamb', balloon: 'Balloon', thundercloud: 'Thundercloud', stormfront: 'Storm',
+    column: 'Marble column', marble: 'Marble block', harp: 'Golden harp', goldgate: 'Golden gate', rosebush: 'Rose bush', pool: 'Reflecting pool', goldramp: 'Golden ramp',
+    halo: 'Rolling halo', dove: 'Dove', cherub: 'Cherub', babyangel: 'Baby angel', goldstar: 'Gold star', glitter: 'Glitter storm',
+    icetree: 'Frozen pine', icespike: 'Ice spike', iciclepost: 'Icicle flag', icegate: 'Crystal gate', snowdrift: 'Snowdrift', crevasse: 'Crevasse', iceramp: 'Ice ramp',
+    iceball: 'Ice ball', snowyowl: 'Snowy owl', penguin: 'Penguin', sealpup: 'Seal pup', snowman: 'Snowman',
+    lollipop: 'Lollipop', candygate: 'Candy-cane gate', pastelramp: 'Sugar ramp',
+    crate: 'Crate', sandbag: 'Sandbag', rigging: 'Rigging', buntinggate: 'Bunting gate', cargonet: 'Cargo net', hatch: 'Open hatch', vent: 'Air vent',
+    barrel: 'Barrel', mechanic: 'Deckhand', kitten: 'Stowaway kitten', lifering: 'Life ring', steam: 'Steam cloud'
+};
+const WEATHER = {
+    blizzard: { tint: '244,248,252', msg: 'Whiteout!' }, fog: { tint: '200,209,220', msg: 'Fog rolls in!' },
+    sandstorm: { tint: '233,209,166', msg: 'Sandstorm!' }, ashcloud: { tint: '120,112,130', msg: 'Ash cloud!' },
+    thundercloud: { tint: '150,160,180', msg: 'Thunderstorm!' }, glitter: { tint: '255,243,196', msg: 'Glitter storm!' },
+    steam: { tint: '235,238,243', msg: 'Steam cloud!' }
+};
+const SLICK_MSG = { gate: 'Ice slick! Spin!', loggate: 'Icy puddle! Spin!', sandgate: 'Sand swirl! Spin!', torchgate: 'Lava slick! Spin!',
+    rainbowgate: 'Rainbow spin!', goldgate: 'Cloud spin!', icegate: 'Ice slick! Spin!', candygate: 'Sugar slick! Spin!', buntinggate: 'Oil slick! Spin!' };
+// Rolling things that spin in place; the rest (logs, barrels) bounce as they roll.
+const SPIN_KEYS = new Set(['snowball', 'tumbleweed', 'lavaball', 'puffball', 'halo', 'iceball']);
+function nameOf(k) { return NAMES[k] || (k.charAt(0).toUpperCase() + k.slice(1)); }
+
 // ---- Obstacle roles ----
 // tier: soft = +sec & slow, hard = +5 s & stop, bonus, weather, ramp.
 // low: can be cleared by jumping. zone: slows you while you're inside it.
@@ -416,37 +537,58 @@ const LEVELS = [
       mix: { tree: 3, rock: 1, flag: 1.2, gate: 1, bush: 0.8, ditch: 0.5, ramp: 0.5, marshmallow: 0.6, snowball: 0.3, owl: 0.2, toddler: 0.2, blizzard: 0.08 },
       babies: [0.45], swap: {}, intro: 'Gates take a second off. Trees and rocks cost five.' },
     { name: 'Wilderness', theme: 'wild', len: 700, seed: 23, dens: 5, chaser: 'avalanche',
-      mix: { tree: 4.5, rock: 1, flag: 0.8, gate: 0.8, bush: 1.2, ditch: 0.6, ramp: 0.4, marshmallow: 0.5, snowball: 0.4, owl: 0.7, toddler: 0.6, patch: 1.3 },
-      babies: [0.35, 0.75], swap: {}, intro: 'Meadow and dirt patches slow you down. Avalanche incoming!' },
+      mix: { tree: 4.5, rock: 1, flag: 0.8, gate: 0.8, bush: 1.2, ditch: 0.6, ramp: 0.4, marshmallow: 0.5, snowball: 0.5, owl: 0.7, toddler: 0.6, patch: 1.3, blizzard: 0.08 },
+      babies: [0.35, 0.75],
+      swap: { tree: ['oak', 'tree'], rock: 'stump', flag: 'trailsign', gate: 'loggate', ditch: 'mud', ramp: 'logramp', snowball: 'log',
+              toddler: 'raccoon', baby: 'bearcub', marshmallow: 'mushroom', blizzard: 'fog' },
+      intro: 'Meadow and mud slow you down. Watch for bear cubs. Avalanche incoming!' },
     { name: 'Sand Dunes', theme: 'dunes', len: 700, seed: 37, dens: 5, chaser: 'sandslide',
-      mix: { tree: 3, rock: 1.4, flag: 0.8, gate: 0.9, bush: 1, ditch: 1, ramp: 0.6, marshmallow: 0.5, snowball: 0.8, toddler: 0.4, blizzard: 0.12 },
-      babies: [0.6], swap: { tree: 'cactus', rock: 'sandstone', snowball: 'tumbleweed', ditch: 'sandpit', bush: 'scrub', blizzard: 'sandstorm' },
-      intro: 'Sandboard time. Watch for tumbleweeds and sandstorms.' },
+      mix: { tree: 3, rock: 1.4, flag: 0.8, gate: 0.9, bush: 1, ditch: 1, ramp: 0.6, marshmallow: 0.5, snowball: 0.8, owl: 0.5, toddler: 0.5, blizzard: 0.12 },
+      babies: [0.6],
+      swap: { tree: 'cactus', rock: 'sandstone', flag: 'dunesign', gate: 'sandgate', bush: 'scrub', ditch: 'sandpit', ramp: 'dune', snowball: 'tumbleweed',
+              owl: 'vulture', toddler: 'meerkat', baby: 'tortoise', marshmallow: 'beachball', blizzard: 'sandstorm' },
+      intro: 'Sandboard time. Bounce off beach balls, dodge the tumbleweeds.' },
     { name: 'Lava Mountain', theme: 'lava', len: 800, seed: 41, dens: 5, chaser: 'lavaflow', rivers: 150,
-      mix: { tree: 3, rock: 1.5, flag: 0.6, gate: 0.8, bush: 0.8, ditch: 0.8, ramp: 0.7, marshmallow: 0.4, snowball: 0.9, blizzard: 0.08 },
-      babies: [], swap: { tree: 'deadtree', rock: 'lavarock', snowball: 'lavaball', ditch: 'crater', bush: 'ashbush', blizzard: 'ashcloud' },
-      intro: 'Jump the lava rivers or take a rock bridge.' },
-    { name: 'Clouds', theme: 'clouds', len: 700, seed: 53, dens: 4.2, chaser: 'stormfront', gaps: 120, halfW: 520,
-      mix: { tree: 2.2, flag: 0.8, gate: 1, ramp: 0.6, marshmallow: 0.8, owl: 1.2, blizzard: 0.12 },
-      babies: [], swap: { tree: 'cloudtower', owl: 'bird', blizzard: 'thundercloud' },
+      mix: { tree: 3, rock: 1.5, flag: 0.7, gate: 0.8, bush: 0.8, ditch: 0.8, ramp: 0.7, marshmallow: 0.4, snowball: 0.9, owl: 0.5, toddler: 0.4, blizzard: 0.08 },
+      babies: [0.55],
+      swap: { tree: 'deadtree', rock: 'lavarock', flag: 'geyser', gate: 'torchgate', bush: 'ashbush', ditch: 'crater', ramp: 'rockramp', snowball: 'lavaball',
+              owl: 'firebat', toddler: 'salamander', baby: 'babydragon', marshmallow: 'smore', blizzard: 'ashcloud' },
+      intro: 'Jump the lava rivers or take a rock bridge. Toasty s’mores are a bonus.' },
+    { name: 'Clouds', theme: 'clouds', len: 700, seed: 53, dens: 4.4, chaser: 'stormfront', gaps: 120, halfW: 520,
+      mix: { tree: 2.2, rock: 1, flag: 0.8, gate: 1, bush: 0.6, ditch: 0.5, ramp: 0.6, marshmallow: 0.8, snowball: 0.5, owl: 1.2, toddler: 0.5, blizzard: 0.12 },
+      babies: [0.5],
+      swap: { tree: 'cloudtower', rock: 'hailstone', flag: 'kite', gate: 'rainbowgate', bush: 'drizzle', ditch: 'puddle', ramp: 'cloudramp', snowball: 'puffball',
+              owl: 'bird', toddler: 'sheep', baby: 'lamb', marshmallow: 'balloon', blizzard: 'thundercloud' },
       intro: 'Jump across the gaps. Don’t ski off the edge!' },
-    { name: 'Stairway to Heaven', theme: 'heaven', len: 600, seed: 61, dens: 3, chaser: null, steps: 25,
-      mix: { tree: 1.4, flag: 0.8, gate: 1.4, marshmallow: 1.2, ramp: 0.3 },
-      babies: [], swap: { tree: 'column' }, finish: 'Pearly Gates',
-      intro: 'Jump each step in rhythm for a speed boost.' },
+    { name: 'Stairway to Heaven', theme: 'heaven', len: 600, seed: 61, dens: 3.4, chaser: null, steps: 25,
+      mix: { tree: 1.4, rock: 0.8, flag: 0.8, gate: 1.4, bush: 0.6, ditch: 0.4, ramp: 0.3, marshmallow: 1.2, snowball: 0.4, owl: 0.5, toddler: 0.4, blizzard: 0.08 },
+      babies: [0.5],
+      swap: { tree: 'column', rock: 'marble', flag: 'harp', gate: 'goldgate', bush: 'rosebush', ditch: 'pool', ramp: 'goldramp', snowball: 'halo',
+              owl: 'dove', toddler: 'cherub', baby: 'babyangel', marshmallow: 'goldstar', blizzard: 'glitter' },
+      finish: 'Pearly Gates', intro: 'Jump each step in rhythm for a speed boost.' },
     { name: 'Ice', theme: 'ice', len: 800, seed: 71, dens: 5, chaser: 'yeti', grip: 1.6, speed: 1.12,
-      mix: { tree: 3, rock: 1.4, flag: 0.8, gate: 1.6, bush: 0.4, ditch: 0.8, ramp: 0.5, marshmallow: 0.4, snowball: 0.6, toddler: 0.3, blizzard: 0.1 },
-      babies: [0.5], swap: { tree: 'icetree', rock: 'icespike', ditch: 'crevasse' }, yetiBoost: 1.04,
-      intro: 'Slippery! Steer early. The yeti is awake.' },
+      mix: { tree: 3, rock: 1.4, flag: 0.8, gate: 1.6, bush: 0.5, ditch: 0.8, ramp: 0.5, marshmallow: 0.4, snowball: 0.6, owl: 0.4, toddler: 0.5, blizzard: 0.1 },
+      babies: [0.5],
+      swap: { tree: 'icetree', rock: 'icespike', flag: 'iciclepost', gate: 'icegate', bush: 'snowdrift', ditch: 'crevasse', ramp: 'iceramp', snowball: 'iceball',
+              owl: 'snowyowl', toddler: 'penguin', baby: 'sealpup', marshmallow: 'snowman' },
+      yetiBoost: 1.04, intro: 'Slippery! Steer early. The yeti is awake.' },
     { name: 'Bonus: Marshmallow Run', theme: 'bonus', len: 500, seed: 83, dens: 5, chaser: null, bonus: 40,
       mix: { marshmallow: 4, gate: 2, ramp: 0.8 },
-      babies: [], swap: { ramp: 'pastelramp' }, finish: 'Bonus!',
+      babies: [], swap: { tree: 'lollipop', gate: 'candygate', ramp: 'pastelramp' }, finish: 'Bonus!',
       intro: '40 seconds. Every marshmallow and gate takes time off your run.' },
-    { name: 'The Shred Zeppelin', theme: 'zeppelin', len: 900, seed: 97, dens: 4.4, chaser: 'yeti', gaps: 170, halfW: 400, gusts: true,
-      mix: { tree: 2, rock: 1.6, flag: 1.2, gate: 1, ramp: 0.6, marshmallow: 0.4 },
-      babies: [], swap: { tree: 'crate', rock: 'sandbag', flag: 'rigging', ramp: 'vent' }, finish: 'Tail fin — leap!',
-      intro: 'Ski the top of the airship. Propeller gusts push you sideways.' }
+    { name: 'The Shred Zeppelin', theme: 'zeppelin', len: 900, seed: 97, dens: 4.6, chaser: 'yeti', gaps: 170, halfW: 400, gusts: true,
+      mix: { tree: 2, rock: 1.6, flag: 1.2, gate: 1, bush: 0.6, ditch: 0.6, ramp: 0.6, marshmallow: 0.4, snowball: 0.5, owl: 0.5, toddler: 0.4, blizzard: 0.08 },
+      babies: [0.5],
+      swap: { tree: 'crate', rock: 'sandbag', flag: 'rigging', gate: 'buntinggate', bush: 'cargonet', ditch: 'hatch', ramp: 'vent', snowball: 'barrel',
+              owl: 'bird', toddler: 'mechanic', baby: 'kitten', marshmallow: 'lifering', blizzard: 'steam' },
+      finish: 'Tail fin — leap!', intro: 'Ski the top of the airship. Propeller gusts push you sideways.' }
 ];
+// Sprite key for a role on a level (a swap can list several looks; r picks one).
+function keyFor(L, role, r) {
+    const v = L.swap[role];
+    if (!v) return role;
+    return Array.isArray(v) ? v[Math.floor((r ? r() : 0) * v.length)] : v;
+}
 const CHASERS = {
     avalanche:  { label: 'Avalanche closing in', sprite: 'avalanche', band: true, speed: 0.9 },
     sandslide:  { label: 'Sand slide closing in', sprite: 'sandslide', band: true, speed: 0.92 },
@@ -563,7 +705,7 @@ function buildLevel(i) {
     const objs = [], bands = [];
     const add = (role, x, y, extra) => {
         const R = ROLES[role];
-        const o = Object.assign({ role, key: L.swap[role] || role, x, y, size: R.size * (0.9 + r() * 0.25),
+        const o = Object.assign({ role, key: keyFor(L, role, r), x, y, size: R.size * (0.9 + r() * 0.25),
             hit: false, used: false, vx: 0, vy: 0, t: r() * 10, scale: 1 }, extra || {});
         if (role === 'patch') o.key = r() < 0.5 ? 'meadow' : 'dirt';
         objs.push(o); return o;
@@ -963,7 +1105,7 @@ function updateObjects(dt) {
             const ahead = o.y - sk.y;
             if (ahead > 0 && ahead < VH * 1.3 && !state.warnedBaby.has(o)) {
                 state.warnedBaby.add(o);
-                toast('Baby ahead — steer ' + (o.x > sk.x ? 'left' : 'right') + '!', false, 2.4);
+                toast(nameOf(o.key) + ' ahead \u2014 steer ' + (o.x > sk.x ? 'left' : 'right') + '!', false, 2.4);
             }
         }
         if (o.hit) continue;
@@ -978,7 +1120,7 @@ function collide(o) {
     const dx = sk.x - o.x;
     const dy = sk.y - o.y;
     if (o.role === 'blizzard') {
-        if (!o.used && dy > -200 && dy < 40) { o.used = true; state.weather = 6.5; toast(LEVELS[state.level].swap.blizzard === 'sandstorm' ? 'Sandstorm!' : 'Whiteout!', false, 1.6); }
+        if (!o.used && dy > -200 && dy < 40) { o.used = true; state.weather = 6.5; toast((WEATHER[o.key] || WEATHER.blizzard).msg, false, 1.6); state.weatherKey = o.key; }
         return;
     }
     if (o.role === 'gate') {
@@ -987,7 +1129,7 @@ function collide(o) {
             const poleX = s * 0.36;
             if (Math.abs(dx) < poleX - 8) {
                 bonus(1, 'Gate');
-                if (Math.abs(dx) < s * 0.12 && sk.z <= 0) { sk.noSteer = 0.6; toast('Ice slick! Spin!', true, 1); }
+                if (Math.abs(dx) < s * 0.12 && sk.z <= 0) { sk.noSteer = 0.6; toast(SLICK_MSG[o.key] || 'Spin!', true, 1); }
             } else if (Math.abs(Math.abs(dx) - poleX) < 12 && sk.z <= 0 && sk.inv <= 0) {
                 o.hit = true; penalize(1, 'Clipped the pole', false);
             }
@@ -1013,15 +1155,9 @@ function collide(o) {
     if (o.role === 'owl' && sk.z > 30) return;
     if (sk.inv > 0) return;
     o.hit = true;
-    if (o.role === 'baby') { penalize(R.pen, 'You bumped the baby! (it giggles)', true); return; }
-    if (R.tier === 'hard') { penalize(HARD_PEN, o.key === 'tree' || o.key === 'icetree' ? 'Tree!' : niceName(o.key) + '!', true); return; }
-    penalize(R.pen || 1.5, niceName(o.key), false);
-}
-function niceName(k) {
-    const n = { deadtree: 'Dead tree', lavarock: 'Lava rock', lavaball: 'Lava boulder', sandstone: 'Sandstone', cloudtower: 'Cloud tower',
-        icespike: 'Ice spike', icetree: 'Tree', sandbag: 'Sandbag', crate: 'Crate', rigging: 'Rigging', sandpit: 'Sand pit', crater: 'Crater',
-        crevasse: 'Crevasse', ashbush: 'Ash bush', scrub: 'Scrub', tumbleweed: 'Tumbleweed', bird: 'Bird', column: 'Column' };
-    return n[k] || (k.charAt(0).toUpperCase() + k.slice(1));
+    if (o.role === 'baby') { penalize(R.pen, 'You bumped the ' + nameOf(o.key).toLowerCase() + '! (it\u2019s okay)', true); return; }
+    if (R.tier === 'hard') { penalize(HARD_PEN, nameOf(o.key) + '!', true); return; }
+    penalize(R.pen || 1.5, nameOf(o.key), false);
 }
 
 function updateChaser(dt, speedScale) {
@@ -1200,7 +1336,7 @@ function render() {
     }
     // Edge walls
     if (T.edge === 'trees') {
-        const wallKey = L.swap.tree || 'tree';
+        const wallKey = keyFor(L, 'tree');
         const s0 = Math.floor(top / 90) * 90;
         for (let y = s0; y < bot + 120; y += 90) {
             const n = Math.round(y / 90);
@@ -1227,7 +1363,7 @@ function render() {
     if (state.weather > 0 && sk) {
         const a = Math.min(1, state.weather / 1, (6.5 - state.weather) / 0.8);
         const sx = sk.x + ox, sy = sk.y + oy;
-        const storm = L.swap.blizzard === 'sandstorm' ? '233,209,166' : L.swap.blizzard === 'ashcloud' ? '120,112,130' : L.swap.blizzard === 'thundercloud' ? '150,160,180' : '244,248,252';
+        const storm = (WEATHER[state.weatherKey] || WEATHER.blizzard).tint;
         const g = ctx.createRadialGradient(sx, sy, 140, sx, sy, 330);
         g.addColorStop(0, `rgba(${storm},0)`); g.addColorStop(1, `rgba(${storm},${0.94 * a})`);
         ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
@@ -1280,7 +1416,8 @@ function drawObj(o) {
         return;
     }
     if (o.role === 'snowball') {
-        drawSprite(o.key, o.x, o.y, s, { rot: o.vy ? o.t * 3 : 0 });
+        if (SPIN_KEYS.has(o.key)) drawSprite(o.key, o.x, o.y, s, { rot: o.vy ? o.t * 3 : 0 });
+        else drawSprite(o.key, o.x, o.y - (o.vy ? Math.abs(Math.sin(o.t * 7)) * 5 : 0), s);
         return;
     }
     if (o.role === 'toddler') { drawSprite(o.key, o.x, o.y - Math.abs(Math.sin(o.t * 8)) * 4, s, { flip: o.vx < 0 }); return; }
@@ -1365,7 +1502,8 @@ function updateHud() {
 // ---- Screens ----
 const panel = el('panel'), panelCard = el('panel-card');
 let panelDefaultAction = null;
-function showPanel(html, defaultAction) {
+function showPanel(html, defaultAction, wide) {
+    panelCard.className = 'card' + (wide ? ' card-wide' : '');
     panelCard.innerHTML = html;
     panel.hidden = false;
     panelDefaultAction = defaultAction || null;
@@ -1383,6 +1521,24 @@ function setPlayingUi(on) {
 }
 function bestFor(i) { const v = parseFloat(lsGet(LS.best(i))); return isFinite(v) ? v : null; }
 
+// The level's own obstacles, so players meet them before the race.
+const CAST_ORDER = ['tree', 'rock', 'flag', 'bush', 'ditch', 'snowball', 'owl', 'toddler', 'baby', 'gate', 'marshmallow', 'ramp', 'blizzard'];
+const TAGS = { hard: ['hard', 'Hard'], soft: ['soft', 'Soft'], bonus: ['bonus', 'Bonus'], ramp: ['bonus', 'Bonus'], weather: ['weather', 'Weather'] };
+function castHtml(L) {
+    const items = [];
+    for (const role of CAST_ORDER) {
+        const present = role === 'baby' ? L.babies.length > 0 : L.mix[role] > 0;
+        if (!present) continue;
+        const v = L.swap[role];
+        const keys = Array.isArray(v) ? v : [v || role];
+        const tag = role === 'baby' ? ['hard', 'Avoid!'] : TAGS[ROLES[role].tier];
+        for (const k of keys) items.push([k, tag]);
+    }
+    if (L.chaser) items.push([CHASERS[L.chaser].sprite, ['chaser', 'Chaser']]);
+    return items.map(([k, [cls, label]]) => `
+        <div class="cast-item"><svg role="img" aria-label="${nameOf(k)}" viewBox="0 0 100 100" width="52" height="52">${SPRITE_SVG[k]}</svg>
+        <span>${nameOf(k)}</span><span class="pill tag-${cls}">${label}</span></div>`).join('');
+}
 function showLevelIntro() {
     const L = LEVELS[state.level];
     state.phase = 'intro';
@@ -1398,8 +1554,10 @@ function showLevelIntro() {
             ${state.level > 0 ? `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>` : ''}
             ${best !== null && !L.bonus ? `<dt>Your best here</dt><dd>${fmtTime(best)}</dd>` : ''}
         </dl>
+        <p class="cast-title">Meet the cast</p>
+        <div class="cast">${castHtml(L)}</div>
         <div class="btn-row"><button class="btn primary" type="button" id="go-btn">Go!</button></div>
-    `, beginCountdown);
+    `, beginCountdown, true);
     el('go-btn').addEventListener('click', () => { ensureAudio(); beginCountdown(); });
 }
 function beginCountdown() {
@@ -1597,7 +1755,7 @@ window.__test = {
     state, LEVELS, ROLES,
     spawn(role, dx, dy, extra) {
         const sk = state.sk, R = ROLES[role], L = LEVELS[state.level];
-        const o = Object.assign({ role, key: L.swap[role] || role, x: sk.x + dx, y: sk.y + dy, size: R.size, hit: false, used: false, vx: 0, vy: 0, t: 0, scale: 1 }, extra || {});
+        const o = Object.assign({ role, key: keyFor(L, role), x: sk.x + dx, y: sk.y + dy, size: R.size, hit: false, used: false, vx: 0, vy: 0, t: 0, scale: 1 }, extra || {});
         state.objs.push(o); state.objs.sort((a, b) => a.y - b.y); return o;
     },
     clear() { state.objs = []; state.bands = []; state.steps = []; },

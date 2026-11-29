@@ -5,6 +5,44 @@ top.
 
 ---
 
+## 2026-11-29 — Shred Zeppelin: themed casts per level
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #27)
+
+### What shipped
+
+- Every level now has its own full cast of obstacles. Each sprite keeps its
+  gameplay role (hard, soft, bonus, ramp, weather, avoid), so the rules and
+  feel are unchanged.
+
+  | Level | Cast |
+  |---|---|
+  | Wilderness | oak and pine trees, stumps, trail signs, mud, rolling logs, raccoons, bear cubs, bouncy mushrooms, log ramps, fog |
+  | Dunes | cacti, oasis signs, vultures, meerkats, baby tortoises, beach balls, dune jumps |
+  | Lava | steam geysers, torch gates, fire bats, salamanders, baby dragons, s'mores |
+  | Clouds | hailstones, kites, rainbow gates, drizzle clouds, puddles, puffballs, cloud sheep, lambs, balloons |
+  | Heaven | marble blocks, golden harps, rose bushes, reflecting pools, rolling halos, doves, cherubs, baby angels, gold stars, glitter storms |
+  | Ice | icicle flags, crystal gates, snowdrifts, ice balls, snowy owls, penguins, seal pups, snowmen |
+  | Bonus | lollipops, candy-cane gates |
+  | Zeppelin | bunting gates (oil-slick spin), cargo nets, open hatches, barrels, deckhands, stowaway kittens, life rings, steam clouds |
+
+- About 60 new flat-style SVG sprites, drawn to the design canvas's
+  conventions: 100-unit box, ground point at (50, 94), soft shadows. Gates keep
+  their posts in the same place so the pass and clip checks still line up.
+- Every level now has an "avoid" character with its own warning toast.
+  Weather tint, gate-slick messages and crash toasts all use the level's own
+  names.
+- Each level's intro card has a "Meet the cast" strip showing its obstacles
+  and their tags.
+
+### Verification
+
+- The existing 26 Playwright checks still pass.
+- Every swapped sprite key has art.
+- Intro cards and gameplay frames for all 9 levels were eyeballed. There were
+  no console errors.
+
+
 ## 2026-11-29 — Shred Zeppelin (new game)
 
 **Branch:** `claude/admiring-goldberg-yjio7s`
