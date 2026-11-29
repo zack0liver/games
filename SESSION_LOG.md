@@ -5,6 +5,57 @@ top.
 
 ---
 
+## 2026-11-29 — Shred Zeppelin: level art, downhill orientation, phone-fit screens
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #28)
+
+### What shipped
+
+- **Ground art per level.** The shared wavy ridges are replaced by a painter
+  for each level, built from seeded cells so features stay put as you scroll.
+  The levels stay wide.
+
+  | Level | Ground |
+  |---|---|
+  | Snow Slopes | Moguls and twinkling glints (it keeps the artboard ridges) |
+  | Wilderness | Green meadow with snow drifts, grass, flowers and a winding dirt trail; deep-snow and dirt patches slow you |
+  | Sand Dunes | Dune crests, wind ripples, a sunset tint and blowing sand streaks |
+  | Lava Mountain | Jagged basalt cracks with pulsing glow, and rising embers |
+  | Clouds | Cloud lumps and sun rays |
+  | Stairway to Heaven | Marble veins, gold glints and light rays |
+  | Ice | A deep-blue frozen lake with cracks, shine streaks and fish under the ice; the skier is mirrored in it |
+  | Bonus | Pink candy floss with sprinkles |
+
+- **Things that have a direction now point downhill.**
+  - All 9 ramps are seen from downhill, with the lip facing the camera and
+    chevrons pointing down the slope.
+  - Stairs drop toward you: the tread brightens to a gold edge, then a tall
+    fluted riser, then a shadow on the step below.
+  - Rolling balls spin around their own centre, with motion streaks trailing
+    uphill.
+  - Logs and barrels lie across the slope.
+  - Trail and oasis signs point down the course.
+- **How to play and level intro cards fit on one phone screen.**
+  - A compact layout: a 4-column character grid (8 in landscape), tap a
+    character to read what it does, a one-line rules summary, and touch or
+    keyboard controls to match the device.
+  - Each card shrinks to fit if it still overflows. This was checked on
+    iPhone 13 portrait and landscape and iPhone SE.
+
+### Verification
+
+- The 26 Playwright gameplay checks pass with no console errors.
+- How to play and intro cards no longer scroll on any of the three phone
+  sizes. Before, How to play was about 4 screens tall in portrait.
+- Screenshots of all 9 levels were reviewed.
+
+### Notes for next time
+
+- Still planned from the art pass: ambient life and obstacles that react to
+  you, off-path landmarks with a hidden golden snowflake per level (worth
+  −3 s), skier outfits per level, and postcard headers on the intro cards.
+
+
 ## 2026-11-29 — Shred Zeppelin: themed casts per level
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #27)
