@@ -42,19 +42,46 @@
         return load(slug) || migrate(slug, legacyKey);
     }
 
+    // Per-board options. Default boards rank higher scores first. A time-trial
+    // game calls configure(slug, { lowerIsBetter: true, format: 'time' }) and
+    // stores its scores as whole tenths of a second.
+    const configs = {};
+    function configure(slug, opts) {
+        configs[slug] = Object.assign({}, configs[slug], opts);
+    }
+    function lowerIsBetter(slug) {
+        return !!(configs[slug] && configs[slug].lowerIsBetter);
+    }
+    // True when score a ranks ahead of score b. An unset personal best (0) never ranks.
+    function beats(slug, a, b) {
+        if (lowerIsBetter(slug)) return a > 0 && (b <= 0 || a < b);
+        return a > b;
+    }
+
+    function formatScore(slug, score) {
+        if (configs[slug] && configs[slug].format === 'time') {
+            const tenths = Math.max(0, Math.round(score));
+            const m = Math.floor(tenths / 600);
+            const s = Math.floor((tenths % 600) / 10);
+            return m + ':' + String(s).padStart(2, '0') + '.' + (tenths % 10);
+        }
+        return score.toLocaleString();
+    }
+
     function checkQualifies(slug, score, legacyKey) {
         const board = getBoard(slug, legacyKey);
-        if (score > board.personalBest.score) return true;
+        if (beats(slug, score, board.personalBest.score)) return true;
         if (board.top10.length < MAX_ROWS) return true;
-        return score > board.top10[board.top10.length - 1].score;
+        return beats(slug, score, board.top10[board.top10.length - 1].score);
     }
 
     function recordScore(slug, name, score) {
         const board = getBoard(slug);
         board.top10.push({ name, score, date: today() });
-        board.top10.sort((a, b) => b.score - a.score);
+        if (lowerIsBetter(slug)) board.top10.sort((a, b) => a.score - b.score);
+        else board.top10.sort((a, b) => b.score - a.score);
         board.top10 = board.top10.slice(0, MAX_ROWS);
-        if (score > board.personalBest.score) {
+        if (beats(slug, score, board.personalBest.score)) {
             board.personalBest = { score, date: today() };
         }
         save(slug, board);
@@ -173,6 +200,7 @@
 
     function showInitialsOverlay(opts) {
         injectStyles();
+        const title = (opts && opts.title) || 'NEW HIGH SCORE';
         const slots = ['A', 'A', 'A'];
         let active = 0;
 
@@ -182,7 +210,7 @@
         overlay.id = 'hs-overlay';
         overlay.innerHTML = `
             <div class="hs-panel">
-                <div class="hs-title">NEW HIGH SCORE</div>
+                <div class="hs-title">${title}</div>
                 <div class="hs-slots">
                     <div class="hs-col">
                         <button class="hs-arrow" data-i="0" data-dir="1" aria-label="Letter up">&#9650;</button>
@@ -276,5 +304,5 @@
         render();
     }
 
-    window.HS = { getBoard, checkQualifies, recordScore, showInitialsOverlay };
+    window.HS = { getBoard, checkQualifies, recordScore, showInitialsOverlay, configure, formatScore };
 })();
