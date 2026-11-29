@@ -5,6 +5,67 @@ top.
 
 ---
 
+## 2026-11-29 — Shred Zeppelin (new game)
+
+**Branch:** `claude/admiring-goldberg-yjio7s`
+
+### What shipped
+
+- `index_shred_zeppelin.html`: a new single-file downhill ski time trial built
+  from the "Modern" direction of the *Blizzard Run* design canvas. The HUD
+  glass cards, Fredoka/Inter type, colors and all 16 obstacle sprites are
+  lifted from the `Modern` and `Meet the slope` artboards. The sprite SVGs are
+  copied verbatim and rasterized once per size onto the canvas. The retro
+  pixel artboards were not used.
+- **Rules (decided with the user):**
+  - Time based with no lives: soft obstacles add +1–2 s and slow you; hard
+    obstacles add +5 s and stop you; the baby adds +8 s.
+  - Gates, marshmallows and ramp tricks take time off.
+  - Chasers end the run in **Full Throttle**, or cost +10 s in **Whole Lotta
+    Lives** (the user named both modes).
+- **Nine levels** from the user's list: Snow Slopes, Wilderness, Sand Dunes,
+  Lava Mountain, Clouds, Stairway to Heaven, Ice, a Marshmallow Run bonus, and
+  the zeppelin finale. Courses are seeded, so every run is the same and times
+  compare. The yeti only appears once the run passes 2,000 m (design rule).
+- **New art in the design's flat style** for the biomes: cactus, sandstone,
+  tumbleweed, lava rock, dead tree, cloud tower, bird, marble column, ice
+  spike, crate, sandbag, rigging, plus lava rivers, cloud gaps, stairs,
+  airship hull and finish arches. Not reviewed by a designer yet.
+- **Phones:** tilt-to-steer via `deviceorientation` (iOS permission is asked
+  on Start), tilt back to tuck. Fallback: hold the left or right half of the
+  screen, both halves to tuck.
+- **`highscores.js`:**
+  - New `HS.configure(slug, { lowerIsBetter, format: 'time' })` and
+    `HS.formatScore`. Time boards rank fastest first; scores are stored as
+    tenths of a second.
+  - `showInitialsOverlay` takes an optional `title`.
+  - Other boards behave exactly as before.
+- **Landing page:** Shred Zeppelin is registered in `GAMES` with
+  `scoreFormat: 'time'`, so its High Scores tab shows `m:ss.s`. README entry
+  added.
+
+### Verification
+
+- 26 Playwright checks pass with no console errors:
+  - steering, tuck speed, every penalty and bonus tier
+  - jumping rocks and lava rivers; lava, gap and edge falls respawn
+  - stair bump and rhythm boost
+  - yeti 2,000 m gate; caught in each mode
+  - pause freezes the clock; level-done card
+  - tilt steering; victory, initials and time recorded
+- iPhone 13 portrait and landscape: the HUD clears the skier (compact HUD on
+  short screens), buttons are 40 px or larger, and touch-half steering works.
+  Real tilt has not been tested on a device yet.
+- Landing High Scores: time board sorts fastest first; Neon Breakout still
+  sorts highest first.
+
+### Notes for next time
+
+- Tune level lengths and chaser speeds in playtesting. A full run (6,400 m) is about 8–9
+  minutes of skiing. There's no level select or saved progress mid-run yet.
+- Check tilt sensitivity and sign on real iOS and Android phones.
+
+
 ## 2026-07-23 → 2026-10-05 — Mobile pass, Maze scoring, Duel match modes
 
 **Branch:** `claude/mobile-landing-shape-lock-pd03pw` (restarted from `main`

@@ -177,6 +177,26 @@ Drag a cartridge into the console (or tap one) to play.
    and lands on the shared arcade leaderboard. PC: WASD/Arrows to fly, SPACE
    to fire; mobile: drag to steer, second finger to auto-fire.
 
+11. **Shred Zeppelin**  
+   Direct link: [https://zack0liver.github.io/games/index_shred_zeppelin.html](https://zack0liver.github.io/games/index_shred_zeppelin.html)  
+   A downhill ski **time trial** in a soft, modern cartoon style. Race nine
+   levels against the clock: Snow Slopes, Wilderness (meadow and dirt patches
+   slow you down), Sand Dunes (cacti, tumbleweeds, sandstorms), Lava Mountain
+   (jump the lava rivers or find a rock bridge), Clouds (leap the gaps, don't
+   ski off the edge), **Stairway to Heaven** (jump each step in rhythm for a
+   speed boost), slippery Ice, a **Marshmallow Run** bonus round that takes
+   time off your total, and the finale on top of the **Shred Zeppelin**
+   airship itself, with propeller gusts. Soft hits (flags, bushes, ditches,
+   owls, toddlers, snowballs) add a second or two and slow you down; hard hits
+   (trees, rocks and their biome cousins) add 5 s and stop you dead, and
+   bumping the crawling baby costs 8 s. Gates and tricks take time off. An
+   avalanche, sand slide, lava flow, storm or yeti (once you're past 2,000 m)
+   chases you: in **Full Throttle** getting caught ends the run, in **Whole
+   Lotta Lives** it costs 10 s. PC: arrows to steer, ↓ to tuck, SPACE to
+   jump, X for tricks; phones: tilt to steer (or hold either side of the
+   screen) with on-screen Tuck / Trick / Jump. Your fastest full run goes on
+   the arcade leaderboard, ranked by time.
+
 ## Planned Enhancements
 
 ### Arcade-wide

@@ -482,10 +482,15 @@
             { name: 'SNAKE DUEL', tag: '2P GROW & TRAP', file: 'index_snake_duel.html', slug: 'snake-duel' },
             { name: 'NEON BREAKOUT', tag: 'BRICK BREAKER', file: 'index_neon_breakout.html', slug: 'neon-breakout' },
             { name: 'GRANDPAPPY IS UNHAPPY', tag: 'FROGGER-STYLE HOPPER', file: 'index_grandpappy_unhappy.html', slug: 'grandpappy' },
-            { name: 'SHAPE LOCK', tag: 'NEON STACKER 1-2P', file: 'index_shape_lock.html', slug: 'shape-lock' }
+            { name: 'SHAPE LOCK', tag: 'NEON STACKER 1-2P', file: 'index_shape_lock.html', slug: 'shape-lock' },
+            { name: 'SHRED ZEPPELIN', tag: 'DOWNHILL TIME TRIAL', file: 'index_shred_zeppelin.html', slug: 'shred-zeppelin', scoreFormat: 'time' }
         ];
 
         const SCORE_GAMES = GAMES.filter(g => g.slug);
+        // Time-trial boards rank the fastest time first.
+        SCORE_GAMES.forEach(g => {
+            if (g.scoreFormat === 'time') HS.configure(g.slug, { lowerIsBetter: true, format: 'time' });
+        });
 
         const listEl = document.getElementById('game-list');
         const scoresViewEl = document.getElementById('scores-view');
@@ -558,14 +563,14 @@
                 row.innerHTML = `
                     <span class="rank">${pad(i + 1)}</span>
                     <span class="name">${entry ? entry.name : '&mdash;'}</span>
-                    <span class="score">${entry ? entry.score.toLocaleString() : '&mdash;'}</span>
+                    <span class="score">${entry ? HS.formatScore(game.slug, entry.score) : '&mdash;'}</span>
                     <span class="date">${entry && entry.date ? entry.date : ''}</span>
                 `;
                 hsRowsEl.appendChild(row);
             }
 
             hsBestBarEl.innerHTML = `
-                <span class="best-label">YOUR BEST: ${board.personalBest.score.toLocaleString()}</span>
+                <span class="best-label">YOUR BEST: ${(board.personalBest.score || game.scoreFormat !== 'time') ? HS.formatScore(game.slug, board.personalBest.score) : '&mdash;'}</span>
                 <span>${board.personalBest.date || ''}</span>
             `;
 
