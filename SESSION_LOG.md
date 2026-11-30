@@ -5,6 +5,61 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: tilt steering fixed at the root
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #31)
+
+### Root cause
+
+- Steering read the raw `deviceorientation` gamma angle. Gamma misbehaves
+  as a phone nears upright: it races toward ±90° and flips sign just past
+  vertical.
+- So the same 5° turn of the phone steered:
+  - 0.01 at a 40° hold
+  - 0.21 at 60°
+  - full lock at 85°
+  - full lock the **wrong way** past 90°
+- Near upright, even a 2° wiggle slammed to full lock. How glitchy it felt
+  depended on how the player held the phone.
+
+### What shipped
+
+- **Steer from gravity:** steering comes from the direction of gravity in
+  screen axes (built from beta and gamma, which cannot flip). It measures the
+  true steering-wheel turn of the phone, blended with edge dip when the phone
+  is nearly flat. Full lock is about a 15° turn, with a 3° dead zone.
+  Landscape is handled through the screen angle.
+- **Tuck lean:** measured from gravity too. It has hysteresis (on at −10°,
+  off at −6°) so it no longer flickers.
+- **Smoothing:** about 50 ms of smoothing on the tilt target.
+- **Tap jolts:** taps (and the Jump and Trick buttons) freeze the tilt target
+  for 140 ms, so the jolt of tapping doesn't swerve the skier.
+- **Ice-slick spin:** it now ends facing your original heading, not wherever
+  the spin stopped.
+
+### Verification
+
+- A simulated phone (hand pose → exact W3C sensor angles, including the
+  real flip past upright) was fed into the game. Scripts are in the
+  session scratchpad, not committed.
+- Same 5° turn: before 0.01 → full lock → full lock reversed depending on
+  hold; after 0.14–0.17 at every hold from 40° to 100°.
+- End to end, before → after:
+
+  | Scenario | Before | After |
+  |---|---|---|
+  | Hand tremor | 16 swerves | 0 |
+  | Posture drifting past upright | swung full left/right | steady |
+  | Tap jolts | 0.15 rad swerve | 0 |
+  | Tuck threshold | 15 flickers in 3 s | 0 |
+  | Ice spin | ends facing straight | keeps heading |
+
+- At a 65° hold the response matches the old feel: a 15° turn gives full
+  lock, a 10° turn gives 0.76 rad (was 0.98).
+- 26 gameplay, 7 tap and phone-layout checks pass. **Not yet tested:** a
+  real device.
+
+
 ## 2026-11-30 — Shred Zeppelin: tap to jump, tap again to trick, visible tuck
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #30)
