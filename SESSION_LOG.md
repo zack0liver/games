@@ -409,6 +409,41 @@ win.
   `window.game` (take the `Bullet` class from a fired bullet's
   `constructor`; read the view size from the canvas style).
 
+
+### Also on this branch: golden snowflakes and obstacles that react
+
+- **Golden snowflakes:**
+  - One per level, seeded so it's in the same place every run. It sits
+    toward one side of the wide course (65–85% of the half-width), with
+    obstacles cleared around it and kept out of lava rivers and cloud gaps.
+  - It hovers, spins and sparkles. A soft gold glow at the screen edge hints
+    when it's nearby but off screen.
+  - Grabbing it, even mid-jump, takes −3 s. Found levels are saved in
+    `sz_flakes`.
+  - The intro card mentions it. Results show "Golden snowflake: Found! /
+    Still hidden" and "Secrets found n / 9". Level Select has a
+    "Secrets n / 9" pill and a snowflake badge on found levels.
+- **Obstacles that react:**
+  - Cloud sheep scatter (bleat).
+  - Penguins flop and toboggan away (snow spray).
+  - Balloons pop (−0.5 s, no bounce).
+  - Kites tug as you pass.
+  - Baby dragons hiccup smoke.
+  - The stowaway kitten chases your tracks after you pass. It can't hit you
+    while chasing.
+  - Golden harps play a chord with floating notes.
+  - Lava geysers rest, rumble, then erupt in a 3.6 s cycle, and only cost
+    +1 s while erupting.
+  - Thin ice cracks behind you on the Ice level.
+- **Particles:** a small, capped particle system (puffs, sparks, notes,
+  pops), plus crack decals that fade after 3 s.
+- **Verification:**
+  - 19 new checks pass: one fair snowflake per level, collecting on the
+    ground and mid-jump, the edge hint, each reaction, and the results and
+    Level Select displays.
+  - All earlier suites pass.
+  - Slow-phone fps is unchanged (48–60 by level).
+
 ---
 
 ## 2026-07-16 — Asteroids: Gauntlet (new game)

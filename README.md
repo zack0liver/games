@@ -203,6 +203,11 @@ Drag a cartridge into the console (or tap one) to play.
    the arcade leaderboard, ranked by time. Two ways to play: **Mega Run**
    (all nine levels back to back, for the leaderboard) or **Level Select**
    (jump straight into any level and chase your best time there).
+   Every level hides one **golden snowflake** off the main line (−3 s, and the
+   game remembers which secrets you've found), and the slope reacts to you:
+   sheep scatter, penguins toboggan away, balloons pop, kites tug, baby
+   dragons hiccup smoke, the stowaway kitten chases your tracks, harps play a
+   chord, geysers rumble before they erupt, and thin ice cracks behind you.
 
 ## Planned Enhancements
 
