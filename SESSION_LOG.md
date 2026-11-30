@@ -5,6 +5,48 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: Mega Run and Level Select
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #32)
+
+### What shipped
+
+- **Two ways to play on the title screen:**
+  - **Mega Run** is the existing nine-level run. Its total time goes on the
+    leaderboard.
+  - **Level Select** plays any single level. Nothing is locked.
+- The Full Throttle / Whole Lotta Lives choice applies to both. Its label
+  now reads "When something catches you".
+- **"Pick a slope" screen:**
+  - nine tiles tinted with each level's ground colour
+  - a character from each level as its icon
+  - your best time on each level
+- **Level Select results:** Try again / Next level / Levels.
+  - It never enters the leaderboard.
+  - The pause menu and the "caught" screen offer Levels instead of Quit.
+  - "Run so far" is hidden.
+- **Yeti rule in Level Select:** a level starts with the distance of the
+  levels before it, so "the yeti shows up after 2,000 m" works the same as
+  in a Mega Run.
+- **Screen fitting:** phone screens re-fit after web fonts load. The title
+  card was 2 px too tall on iPhone SE.
+
+### Verification
+
+- 14 new flow checks pass:
+  - all 9 tiles are open
+  - intro and results text
+  - the yeti distance rule
+  - best time shown on the tile
+  - no leaderboard for single levels
+  - Try again, Next, pause → Levels, Back
+  - Mega Run unchanged
+- The title, How to play and Pick a slope screens fit iPhone 13 (portrait and
+  landscape) and iPhone SE.
+- The 26 gameplay checks, 7 tap checks and the phone layout checks still
+  pass.
+
+
 ## 2026-11-30 — Shred Zeppelin: tilt steering fixed at the root
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #31)

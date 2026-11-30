@@ -178,6 +178,31 @@
     .tag-player { background: #E3E8F2; color: #14213D; }
     .small-note { font-size: 13px; color: var(--muted); }
     .card.card-wide { width: min(760px, 100%); }
+    .play-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .play-mode {
+        all: unset; cursor: pointer; box-sizing: border-box; border-radius: 18px; padding: 14px 16px;
+        display: flex; flex-direction: column; gap: 4px; border: 2px solid var(--line); background: #FFFFFF;
+    }
+    .play-mode b { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 21px; color: var(--ink); }
+    .play-mode span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+    .play-mode.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 10px 24px rgba(255,90,78,0.3); }
+    .play-mode.primary b, .play-mode.primary span { color: #FFFFFF; }
+    .play-mode:active { transform: scale(0.98); }
+    .play-mode:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .levels-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .level-tile {
+        all: unset; cursor: pointer; box-sizing: border-box; border-radius: 18px; padding: 12px 14px 14px;
+        display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 12px; align-items: center;
+        box-shadow: inset 0 0 0 1px rgba(20,33,61,0.08), 0 4px 14px rgba(20,33,61,0.08); color: var(--ink);
+    }
+    .level-tile svg { grid-row: 1 / 4; width: 58px; height: 58px; }
+    .level-tile .lt-num { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75; }
+    .level-tile .lt-name { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.1; }
+    .level-tile .lt-best { font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.85; }
+    .level-tile.dark { color: #FFFFFF; }
+    .level-tile:active { transform: scale(0.98); }
+    .level-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     button.ob { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
     button.ob:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     .compact-only { display: none; }
@@ -210,6 +235,15 @@
     [data-tag="chaser"] { --tagc: #8B6FE0; } [data-tag="weather"] { --tagc: #9AA8C0; } [data-tag="player"] { --tagc: #14213D; }
     body.compact .howto-caption { margin: 0; min-height: 2.8em; padding: 8px 12px; border-radius: 12px; background: var(--snow); font-size: 13px; color: var(--ink); }
     body.compact .stats { gap: 2px 12px; font-size: 13px; }
+    body.compact .play-mode { padding: 10px 12px; border-radius: 14px; }
+    body.compact .play-mode b { font-size: 17px; }
+    body.compact .play-mode span { font-size: 12px; }
+    body.compact .level-grid { gap: 6px; }
+    body.compact .level-tile { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px 10px; border-radius: 14px; row-gap: 1px; }
+    body.compact .level-tile svg { grid-row: auto; width: 40px; height: 40px; }
+    body.compact .level-tile .lt-num { font-size: 10px; }
+    body.compact .level-tile .lt-name { font-size: 13px; }
+    body.compact .level-tile .lt-best { font-size: 11px; }
     body.compact .stats .big { font-size: 22px; }
     body.compact .cast-title { font-size: 13px; }
     body.compact .cast { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 4px; }
@@ -354,16 +388,17 @@
         </div>
         <p>Nine runs from snowy slopes to the top of an airship. Finish fast. Crashes cost seconds, and something is always chasing you.</p>
         <div class="seg" role="group" aria-labelledby="mode-label">
-            <span class="seg-label" id="mode-label">Mode</span>
+            <span class="seg-label" id="mode-label">When something catches you</span>
             <div class="seg-opts">
                 <button type="button" class="seg-opt" data-mode="full" aria-pressed="true"><b>Full Throttle</b><span>Get caught and your run is over.</span></button>
                 <button type="button" class="seg-opt" data-mode="lives" aria-pressed="false"><b>Whole Lotta Lives</b><span>Get caught, lose 10 s, keep going.</span></button>
             </div>
         </div>
-        <div class="btn-row">
-            <button id="start-btn" class="btn primary" type="button">Start run</button>
-            <button id="howto-btn" class="btn secondary" type="button">How to play</button>
+        <div class="play-modes">
+            <button id="start-btn" class="play-mode primary" type="button"><b>Mega Run</b><span>All 9 levels back to back. Your total time goes on the leaderboard.</span></button>
+            <button id="select-btn" class="play-mode" type="button"><b>Level Select</b><span>Play any level on its own and beat your best time.</span></button>
         </div>
+        <div class="btn-row"><button id="howto-btn" class="btn secondary" type="button">How to play</button></div>
         <p id="title-best" class="small-note"></p>
     </div>
 </section>
@@ -388,6 +423,20 @@
         <div id="howto-grid" class="grid"></div>
         <p id="howto-caption" class="compact-only howto-caption" aria-live="polite">Tap a character to see what it does.</p>
         <div class="btn-row"><button id="howto-close" class="btn primary" type="button">Got it</button></div>
+    </div>
+</section>
+
+<!-- Level select -->
+<section id="levels" class="screen" aria-labelledby="levels-h" hidden>
+    <div class="card card-wide">
+        <header class="levels-head">
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <span class="eyebrow">Level select</span>
+                <h1 id="levels-h">Pick a slope</h1>
+            </div>
+            <button id="levels-back" class="btn secondary" type="button">Back</button>
+        </header>
+        <div id="levels-grid" class="level-grid"></div>
     </div>
 </section>
 
@@ -973,7 +1022,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storag
 
 // ---- Game state ----
 const state = {
-    phase: 'title', mode: lsGet(LS.mode) === 'lives' ? 'lives' : 'full',
+    phase: 'title', mode: lsGet(LS.mode) === 'lives' ? 'lives' : 'full', runType: 'mega',
     level: 0, runTime: 0, runDist: 0, levelResults: [],
     t: 0, elapsed: 0, pen: 0, bon: 0, objs: [], bands: [], finishY: 0,
     sk: null, trail: [], chaser: null, weather: 0, gust: null, gustTimer: 0, warnedBaby: new Set(),
@@ -1052,6 +1101,8 @@ function buildLevel(i) {
 
 function startLevel(i, keepRun) {
     state.level = i;
+    // In Level Select, count the distance of earlier levels so "the yeti shows up after 2,000 m" still holds.
+    if (state.runType === 'single') state.runDist = LEVELS.slice(0, i).reduce((a, L) => a + L.len, 0);
     el('fx').className = LEVELS[i].theme;
     const course = buildLevel(i);
     Object.assign(state, {
@@ -1138,6 +1189,7 @@ window.addEventListener('keydown', (e) => {
     else if (k === 'Escape') {
         if (state.phase === 'playing' || state.phase === 'paused') togglePause();
         else if (state.phase === 'howto') closeHowto();
+        else if (state.phase === 'levels') closeLevels();
         else if (state.phase === 'title') window.location.href = 'index.html';
     }
     else if (k === 'Enter') { if (!e.target.closest('button')) { e.preventDefault(); panelDefault(); } }
@@ -1890,13 +1942,13 @@ function showLevelIntro() {
     setPlayingUi(false);
     const best = bestFor(state.level);
     showPanel(`
-        <span class="eyebrow">${L.bonus ? 'Bonus round' : 'Level ' + (state.level + 1) + ' of ' + LEVELS.length}</span>
+        <span class="eyebrow">${state.runType === 'single' ? 'Level select \u00b7 ' : ''}${L.bonus ? 'Bonus round' : 'Level ' + (state.level + 1) + ' of ' + LEVELS.length}</span>
         <h2>${L.name}</h2>
         <p>${L.intro}</p>
         <dl class="stats">
             <dt>Length</dt><dd>${L.len.toLocaleString()} m</dd>
             ${L.chaser ? `<dt>Chaser</dt><dd>${CHASERS[L.chaser].label.replace(' closing in', '')}</dd>` : ''}
-            ${state.level > 0 ? `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>` : ''}
+            ${state.level > 0 && state.runType !== 'single' ? `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>` : ''}
             ${best !== null && !L.bonus ? `<dt>Your best here</dt><dd>${fmtTime(best)}</dd>` : ''}
         </dl>
         <p class="cast-title">Meet the cast</p>
@@ -1927,6 +1979,7 @@ function finishLevel() {
         if (prev === null || t < prev) { lsSet(LS.best(state.level), t.toFixed(1)); isBest = prev !== null; }
     }
     state.levelResults[state.level] = t;
+    if (state.runType === 'single') { showSingleDone(L, t, isBest); return; }
     const last = state.level === LEVELS.length - 1;
     if (last) { victory(); return; }
     showPanel(`
@@ -1946,6 +1999,31 @@ function finishLevel() {
     el('next-btn').addEventListener('click', nextLevel);
 }
 function nextLevel() { sfx.select(); startLevel(state.level + 1, true); }
+// Level Select results: retry, carry on to the next level, or pick another.
+function showSingleDone(L, t, isBest) {
+    const best = bestFor(state.level), hasNext = state.level < LEVELS.length - 1;
+    showPanel(`
+        <span class="eyebrow">Level select \u00b7 ${L.bonus ? 'Bonus complete' : 'Level ' + (state.level + 1) + ' complete'}</span>
+        <h2>${L.name}</h2>
+        <dl class="stats">
+            ${L.bonus ? `<dt>Time off a Mega Run</dt><dd class="big">${fmtTime(t)}</dd>` : `
+            <dt>Level time</dt><dd class="big">${fmtTime(t)}</dd>
+            <dt>Skiing</dt><dd>${fmtTime(state.elapsed)}</dd>
+            <dt>Penalties</dt><dd>+${state.pen.toFixed(1)} s</dd>
+            <dt>Bonuses</dt><dd>\u2212${state.bon.toFixed(1)} s</dd>
+            <dt>Your best here</dt><dd>${fmtTime(best)}</dd>`}
+        </dl>
+        ${isBest ? '<span class="pill tag-bonus" style="align-self:flex-start">New personal best!</span>' : ''}
+        <div class="btn-row">
+            <button class="btn primary" type="button" id="retry-btn">Try again</button>
+            ${hasNext ? `<button class="btn secondary" type="button" id="next-btn">Next: ${LEVELS[state.level + 1].name}</button>` : ''}
+            <button class="btn secondary" type="button" id="levels-btn">Levels</button>
+        </div>
+    `, retryLevel);
+    el('retry-btn').addEventListener('click', retryLevel);
+    if (hasNext) el('next-btn').addEventListener('click', nextLevel);
+    el('levels-btn').addEventListener('click', goLevels);
+}
 function runOver() {
     state.phase = 'runOver';
     setPlayingUi(false);
@@ -1955,14 +2033,14 @@ function runOver() {
         <span class="eyebrow">Run over</span>
         <h2>${C.label.replace(' closing in', '')} got you!</h2>
         <p>Full Throttle means getting caught ends the run. Tuck to outrun it, or try Whole Lotta Lives.</p>
-        <dl class="stats"><dt>Made it to</dt><dd>${LEVELS[state.level].name}</dd><dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd></dl>
+        ${state.runType === 'single' ? '' : `<dl class="stats"><dt>Made it to</dt><dd>${LEVELS[state.level].name}</dd><dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd></dl>`}
         <div class="btn-row">
             <button class="btn primary" type="button" id="retry-btn">Retry level</button>
-            <button class="btn secondary" type="button" id="quit-btn">Quit to title</button>
+            <button class="btn secondary" type="button" id="quit-btn">${state.runType === 'single' ? 'Levels' : 'Quit to title'}</button>
         </div>
     `, retryLevel);
     el('retry-btn').addEventListener('click', retryLevel);
-    el('quit-btn').addEventListener('click', toTitle);
+    el('quit-btn').addEventListener('click', state.runType === 'single' ? goLevels : toTitle);
 }
 function retryLevel() { sfx.select(); startLevel(state.level, true); }
 function victory() {
@@ -1997,23 +2075,23 @@ function togglePause() {
         showPanel(`
             <span class="eyebrow">Paused</span>
             <h2>${LEVELS[state.level].name}</h2>
-            <dl class="stats"><dt>Level time</dt><dd>${fmtTime(levelTime())}</dd><dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd></dl>
+            <dl class="stats"><dt>Level time</dt><dd>${fmtTime(levelTime())}</dd>${state.runType === 'single' ? '' : `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>`}</dl>
             <div class="btn-row">
                 <button class="btn primary" type="button" id="resume-btn">Resume</button>
                 <button class="btn secondary" type="button" id="restart-btn">Restart level</button>
-                <button class="btn secondary" type="button" id="ptitle-btn">Quit</button>
+                <button class="btn secondary" type="button" id="ptitle-btn">${state.runType === 'single' ? 'Levels' : 'Quit'}</button>
             </div>
         `, resume);
         el('resume-btn').addEventListener('click', resume);
         el('restart-btn').addEventListener('click', retryLevel);
-        el('ptitle-btn').addEventListener('click', toTitle);
+        el('ptitle-btn').addEventListener('click', state.runType === 'single' ? goLevels : toTitle);
     } else if (state.phase === 'paused') resume();
 }
 function resume() { hidePanel(); recalibrateTilt(); state.phase = state.prevPhase || 'playing'; lastT = 0; }
 el('pause-btn').addEventListener('click', () => { ensureAudio(); togglePause(); });
 
 // Title screen
-const titleEl = el('title'), howtoEl = el('howto');
+const titleEl = el('title'), howtoEl = el('howto'), levelsEl = el('levels');
 function syncMode() {
     document.querySelectorAll('.seg-opt').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false'));
 }
@@ -2023,21 +2101,52 @@ document.querySelectorAll('.seg-opt').forEach(b => b.addEventListener('click', (
 function toTitle() {
     hidePanel();
     state.phase = 'title';
-    titleEl.hidden = false; howtoEl.hidden = true;
+    titleEl.hidden = false; howtoEl.hidden = true; levelsEl.hidden = true;
     setPlayingUi(false);
     const pb = HS.getBoard(SLUG).personalBest.score;
-    el('title-best').textContent = pb ? 'Your best full run: ' + HS.formatScore(SLUG, pb) : '';
+    el('title-best').textContent = pb ? 'Your best Mega Run: ' + HS.formatScore(SLUG, pb) : '';
     startLevel(0, false);
     hidePanel(); state.phase = 'title';
     setTimeout(() => el('start-btn').focus({ preventScroll: true }), 30);
 }
-function startRun() {
+// 'mega' runs all nine levels for the leaderboard; 'single' plays one level from Level Select.
+function startRun(type, level) {
     ensureAudio(); enableTilt(); sfx.select();
-    titleEl.hidden = true;
+    titleEl.hidden = true; levelsEl.hidden = true;
+    state.runType = type === 'single' ? 'single' : 'mega';
     state.runTime = 0; state.runDist = 0; state.levelResults = [];
-    startLevel(0, false);
+    startLevel(level || 0, false);
 }
-el('start-btn').addEventListener('click', startRun);
+el('start-btn').addEventListener('click', () => startRun('mega'));
+
+// Level Select: every level is open; each tile shows your best time there.
+const LEVEL_ICON = ['tree', 'bearcub', 'cactus', 'babydragon', 'sheep', 'harp', 'penguin', 'marshmallow', 'kitten'];
+function renderLevels() {
+    el('levels-grid').innerHTML = LEVELS.map((L, i) => {
+        const best = bestFor(i), T = THEMES[L.theme];
+        const bg = T.edge === 'void' ? `linear-gradient(160deg, ${T.sky2}, ${T.sky})` : T.ground;
+        return `<button type="button" class="level-tile${L.theme === 'lava' ? ' dark' : ''}" data-level="${i}" style="background:${bg}">
+            <svg aria-hidden="true" viewBox="0 0 100 100">${SPRITE_SVG[LEVEL_ICON[i]]}</svg>
+            <span class="lt-num">${L.bonus ? 'Bonus' : 'Level ' + (i + 1)}</span>
+            <span class="lt-name">${L.name.replace('Bonus: ', '')}</span>
+            <span class="lt-best">${L.bonus ? '40 s sugar rush' : best !== null ? 'Best ' + fmtTime(best) : 'No time yet'}</span>
+        </button>`;
+    }).join('');
+}
+el('levels-grid').addEventListener('click', (e) => {
+    const t = e.target.closest('.level-tile');
+    if (t) startRun('single', +t.dataset.level);
+});
+function openLevels() {
+    titleEl.hidden = true; levelsEl.hidden = false; state.phase = 'levels';
+    renderLevels(); fitScreens();
+    const first = levelsEl.querySelector('.level-tile');
+    if (first) first.focus({ preventScroll: true });
+}
+function closeLevels() { levelsEl.hidden = true; titleEl.hidden = false; state.phase = 'title'; el('select-btn').focus({ preventScroll: true }); }
+function goLevels() { sfx.select(); toTitle(); openLevels(); }
+el('select-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); openLevels(); });
+el('levels-back').addEventListener('click', () => { sfx.select(); closeLevels(); });
 el('howto-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); titleEl.hidden = true; howtoEl.hidden = false; state.phase = 'howto'; fitScreens(); el('howto-close').focus({ preventScroll: true }); });
 function closeHowto() { howtoEl.hidden = true; titleEl.hidden = false; state.phase = 'title'; el('howto-btn').focus({ preventScroll: true }); }
 el('howto-close').addEventListener('click', closeHowto);
@@ -2090,6 +2199,7 @@ function fitScreens() {
     document.body.classList.toggle('compact', window.innerWidth < 700 || window.innerHeight < 560);
     fitCard(document.querySelector('#title .card'));
     fitCard(document.querySelector('#howto .card'));
+    fitCard(document.querySelector('#levels .card'));
     fitCard(panelCard);
 }
 
@@ -2153,6 +2263,8 @@ updateMute();
 syncMode();
 uiReady = true;
 loadSprites().then(() => { toTitle(); fitScreens(); requestAnimationFrame(loop); });
+// Web fonts change text heights, so fit the screens again once they've loaded.
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitScreens());
 
 </script>
 </body>

@@ -200,7 +200,9 @@ Drag a cartridge into the console (or tap one) to play.
    Lotta Lives** it costs 10 s. PC: arrows to steer, ↓ to tuck, SPACE to
    jump, X for tricks; phones: tilt to steer (or hold either side of the
    screen) with on-screen Tuck / Trick / Jump. Your fastest full run goes on
-   the arcade leaderboard, ranked by time.
+   the arcade leaderboard, ranked by time. Two ways to play: **Mega Run**
+   (all nine levels back to back, for the leaderboard) or **Level Select**
+   (jump straight into any level and chase your best time there).
 
 ## Planned Enhancements
 
