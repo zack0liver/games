@@ -200,7 +200,14 @@ Drag a cartridge into the console (or tap one) to play.
    Lotta Lives** it costs 10 s. PC: arrows to steer, ↓ to tuck, SPACE to
    jump, X for tricks; phones: tilt to steer (or hold either side of the
    screen) with on-screen Tuck / Trick / Jump. Your fastest full run goes on
-   the arcade leaderboard, ranked by time.
+   the arcade leaderboard, ranked by time. Two ways to play: **Mega Run**
+   (all nine levels back to back, for the leaderboard) or **Level Select**
+   (jump straight into any level and chase your best time there).
+   Every level hides one **golden snowflake** off the main line (−15 s, and the
+   game remembers which secrets you've found), and the slope reacts to you:
+   sheep scatter, penguins toboggan away, balloons pop, kites tug, baby
+   dragons hiccup smoke, the stowaway kitten chases your tracks, harps play a
+   chord, geysers rumble before they erupt, and thin ice cracks behind you.
 
 ## Planned Enhancements
 

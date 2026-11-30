@@ -5,6 +5,48 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: Mega Run and Level Select
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #32)
+
+### What shipped
+
+- **Two ways to play on the title screen:**
+  - **Mega Run** is the existing nine-level run. Its total time goes on the
+    leaderboard.
+  - **Level Select** plays any single level. Nothing is locked.
+- The Full Throttle / Whole Lotta Lives choice applies to both. Its label
+  now reads "When something catches you".
+- **"Pick a slope" screen:**
+  - nine tiles tinted with each level's ground colour
+  - a character from each level as its icon
+  - your best time on each level
+- **Level Select results:** Try again / Next level / Levels.
+  - It never enters the leaderboard.
+  - The pause menu and the "caught" screen offer Levels instead of Quit.
+  - "Run so far" is hidden.
+- **Yeti rule in Level Select:** a level starts with the distance of the
+  levels before it, so "the yeti shows up after 2,000 m" works the same as
+  in a Mega Run.
+- **Screen fitting:** phone screens re-fit after web fonts load. The title
+  card was 2 px too tall on iPhone SE.
+
+### Verification
+
+- 14 new flow checks pass:
+  - all 9 tiles are open
+  - intro and results text
+  - the yeti distance rule
+  - best time shown on the tile
+  - no leaderboard for single levels
+  - Try again, Next, pause → Levels, Back
+  - Mega Run unchanged
+- The title, How to play and Pick a slope screens fit iPhone 13 (portrait and
+  landscape) and iPhone SE.
+- The 26 gameplay checks, 7 tap checks and the phone layout checks still
+  pass.
+
+
 ## 2026-11-30 — Shred Zeppelin: tilt steering fixed at the root
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #31)
@@ -366,6 +408,41 @@ win.
 - Testing tip: Maze runs as an ES module, so tests reach it only through
   `window.game` (take the `Bullet` class from a fired bullet's
   `constructor`; read the view size from the canvas style).
+
+
+### Also on this branch: golden snowflakes and obstacles that react
+
+- **Golden snowflakes:**
+  - One per level, seeded so it's in the same place every run. It sits
+    toward one side of the wide course (65–85% of the half-width), with
+    obstacles cleared around it and kept out of lava rivers and cloud gaps.
+  - It hovers, spins and sparkles. A soft gold glow at the screen edge hints
+    when it's nearby but off screen.
+  - Grabbing it, even mid-jump, takes −15 s. Found levels are saved in
+    `sz_flakes`.
+  - The intro card mentions it. Results show "Golden snowflake: Found! /
+    Still hidden" and "Secrets found n / 9". Level Select has a
+    "Secrets n / 9" pill and a snowflake badge on found levels.
+- **Obstacles that react:**
+  - Cloud sheep scatter (bleat).
+  - Penguins flop and toboggan away (snow spray).
+  - Balloons pop (−0.5 s, no bounce).
+  - Kites tug as you pass.
+  - Baby dragons hiccup smoke.
+  - The stowaway kitten chases your tracks after you pass. It can't hit you
+    while chasing.
+  - Golden harps play a chord with floating notes.
+  - Lava geysers rest, rumble, then erupt in a 3.6 s cycle, and only cost
+    +1 s while erupting.
+  - Thin ice cracks behind you on the Ice level.
+- **Particles:** a small, capped particle system (puffs, sparks, notes,
+  pops), plus crack decals that fade after 3 s.
+- **Verification:**
+  - 19 new checks pass: one fair snowflake per level, collecting on the
+    ground and mid-jump, the edge hint, each reaction, and the results and
+    Level Select displays.
+  - All earlier suites pass.
+  - Slow-phone fps is unchanged (48–60 by level).
 
 ---
 
