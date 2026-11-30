@@ -5,6 +5,67 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: bigger art (outfits, landmarks, life, postcards, ghosts)
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #35)
+
+### What shipped
+
+- **Skier outfits for each level:** the design skier is recoloured and given
+  an accessory:
+
+  | Level | Outfit |
+  |---|---|
+  | Wilderness | beanie and green jacket |
+  | Sand Dunes | sun hat |
+  | Lava Mountain | silver heat suit and gold visor |
+  | Clouds | propeller cap |
+  | Stairway to Heaven | halo and white jacket |
+  | Ice | striped scarf and earmuffs |
+  | Bonus | party hat and pink jacket |
+  | Zeppelin | aviator cap, brass goggles and a flowing scarf |
+
+  The outfit also shows in the ice reflection and on the postcards.
+- **Landmarks:** two per level.
+  - One keeps watch about 260 px uphill of the golden snowflake, so
+    explorers have something to spot. The other sits on the far side.
+  - They are solid: hitting one costs +5 s. The snowflake's approach is
+    still clear.
+  - They animate: smoke from the cabin chimney, "z"s from the sleeping
+    dragon, notes and a chord from the cherub choir, a waving captain, and a
+    camel caravan pacing by the oasis.
+- **Background life:**
+  - snowfall on Snow Slopes
+  - deer and fluttering butterflies in Wilderness
+  - an aurora over Ice (CSS layer)
+  - gumdrop rain and confetti bursts on pickups in the Bonus round
+  - a deep lower cloud layer and distant airships on Clouds and the Zeppelin
+  - spinning propellers and flapping pennants along the zeppelin hull
+- **Postcards:** every intro card (levels and slalom) opens with a
+  "Greetings from…" postcard. It shows the level's outfit, landmark,
+  characters and a stamp, and scales to fit phones.
+- **Ghost runs:**
+  - Every run records the skier 10× a second.
+  - A new best time (per level, or per slalom course) saves that run.
+  - Next time, a see-through "Best" skier races alongside you, and the
+    intro card says so.
+
+### Verification
+
+- 13 new checks pass:
+  - all sprites render
+  - every level has an outfit and two landmarks, one 200–330 px from the
+    snowflake
+  - snowflakes stay clear, and landmarks are solid
+  - postcards appear on level and slalom intro cards
+  - a ghost is saved on a best, loads next time and skis during the run
+- How to play and intro cards still fit iPhone 13 (portrait and landscape)
+  and iPhone SE. The landscape postcard is capped at 64 px.
+- Slow-phone fps is unchanged (46–59).
+- All earlier suites pass: 26 gameplay, 7 tap, 19 snowflake/reaction,
+  14 level-select and 20 slalom checks.
+
+
 ## 2026-11-30 — Shred Zeppelin: more forgiving gates
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #34)

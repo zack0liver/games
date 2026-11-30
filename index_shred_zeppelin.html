@@ -34,6 +34,14 @@
     }
     #fx.clouds { --ray: rgba(255,255,255,0.16); }
     #fx.heaven { --ray: rgba(255,233,168,0.24); }
+    /* Aurora over the ice. */
+    #fx.ice { display: block; }
+    #fx.ice::after {
+        content: ''; position: absolute; left: -30%; right: -30%; top: 0; height: 42%;
+        background: repeating-linear-gradient(100deg, rgba(124,245,200,0) 0 80px, rgba(124,245,200,0.22) 130px, rgba(179,157,255,0.18) 200px, rgba(124,245,200,0) 260px 360px);
+        -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent);
+        animation: rays 16s ease-in-out infinite alternate; will-change: transform;
+    }
     @keyframes rays { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
 
     /* ---- Glass HUD cards (Modern artboard) ---- */
@@ -179,6 +187,8 @@
     .tag-spin { background: #DCEFFF; color: #1E46B0; }
     .small-note { font-size: 13px; color: var(--muted); }
     .card.card-wide { width: min(760px, 100%); }
+    .postcard { display: block; width: 100%; height: auto; aspect-ratio: 600 / 140; border-radius: 14px; box-shadow: 0 0 0 4px #FFFFFF, 0 6px 18px rgba(20,33,61,0.14); transform: rotate(-0.6deg); flex: none; }
+    body.compact .postcard { border-radius: 10px; }
     .choose-label { margin: 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15px; color: var(--ink) !important; }
     .play-modes { display: flex; flex-direction: column; gap: 10px; }
     .play-mode {
@@ -277,6 +287,7 @@
         body.compact #howto header > div { flex-direction: row !important; align-items: baseline; gap: 12px !important; }
         body.compact .cast { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
         body.compact .card.card-wide { width: min(820px, 100%); }
+        body.compact .postcard { max-height: 64px; }
     }
     .cast-title { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15px; color: var(--ink); margin: 0; }
     .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
@@ -942,6 +953,24 @@ function paintGround(T, top, bot, half) {
 // Screen-space light and particles drawn over the scene.
 function paintOverlay(T) {
     const t = state.t;
+    if (T.paint === 'snow') {
+        // gently falling snowflakes
+        const p = B.fill('rgba(170,196,226,0.75)');
+        for (let k = 0; k < 34; k++) {
+            const x = ((k * 137 + Math.sin(t * 0.8 + k) * 30 + VW * 4) % VW), y = ((t * (28 + (k % 5) * 9) + k * 71) % (VH + 20)) - 10, r = 1.6 + (k % 3);
+            p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2);
+        }
+        B.flush();
+    } else if (T.paint === 'bonus') {
+        // gumdrop rain
+        const cols = ['#FF5A4E', '#FFC93C', '#34B36E', '#3D7BFF', '#B39DFF'];
+        for (let k = 0; k < 16; k++) {
+            const x = (k * 173 + VW * 4) % VW, y = ((t * (60 + (k % 4) * 15) + k * 97) % (VH + 40)) - 20;
+            const p = B.fill(cols[k % cols.length]);
+            p.moveTo(x - 7, y + 5); p.quadraticCurveTo(x - 7, y - 7, x, y - 7); p.quadraticCurveTo(x + 7, y - 7, x + 7, y + 5); p.closePath();
+        }
+        B.flush();
+    }
     if (T.paint === 'dunes') {
         const p = B.stroke('rgba(255,255,255,0.45)', 2);
         for (let k = 0; k < 10; k++) { const x = ((k * 211 + t * (160 + k * 20)) % (VW + 200)) - 100, y = (k * 137) % VH; p.moveTo(x, y); p.lineTo(x + 50, y - 3); }
@@ -975,7 +1004,9 @@ const ROLES = {
     blizzard:    { tier: 'weather', size: 120, hw: 0, hd: 0 },
     patch:       { tier: 'zone', size: 220, hw: 0.44, hd: 40, zone: 0.55 },
     flake:       { tier: 'secret', size: 64, hw: 0, hd: 0 },
-    slick:       { tier: 'slick', size: 110, hw: 0.4, hd: 16 }
+    slick:       { tier: 'slick', size: 110, hw: 0.4, hd: 16 },
+    landmark:    { tier: 'hard', size: 210, hw: 0.3, hd: 14, low: false },
+    decor:       { tier: 'decor', size: 70, hw: 0, hd: 0 }
 };
 const HARD_PEN = 5, CATCH_PEN = 10, PX_PER_M = 40;
 
@@ -1230,6 +1261,23 @@ function buildLevel(i) {
     while (bands.some(b => fy > b.y - 260 && fy < b.y + b.h + 160)) fy += 300;
     for (let k = objs.length - 1; k >= 0; k--) if (Math.hypot(objs[k].x - fx, objs[k].y - fy) < 170) objs.splice(k, 1);
     add('flake', fx, fy);
+    // Landmarks: one keeps watch just uphill of the snowflake, another sits on the far side.
+    const clearAround = (x, y, rad) => { for (let k = objs.length - 1; k >= 0; k--) if (objs[k].role !== 'flake' && Math.hypot(objs[k].x - x, objs[k].y - y) < rad) objs.splice(k, 1); };
+    const lmKey = LANDMARK[i], spots = [[fx - side * 150, fy - 230]];
+    let ly2 = len * (fr() < 0.5 ? 0.18 : 0.86);
+    while (bands.some(b => ly2 > b.y - 300 && ly2 < b.y + b.h + 200)) ly2 += 300;
+    spots.push([-side * (halfW - 140), ly2]);
+    for (const [lx, ly] of spots) {
+        clearAround(lx, ly, 190);
+        objs.push({ role: 'landmark', key: lmKey, x: lx, y: ly, size: 210, hit: false, used: false, vx: 0, vy: 0, t: fr() * 10, scale: 1 });
+        if (lmKey === 'oasis') for (let k = 0; k < 3; k++) objs.push({ role: 'decor', key: 'camel', x: lx + (lx > 0 ? -1 : 1) * (150 + k * 70), y: ly + 70 + k * 8, x0: lx + (lx > 0 ? -1 : 1) * 200, size: 76, dir: lx > 0 ? -1 : 1, harmless: true, t: k, scale: 1 });
+    }
+    // Background life that never gets in your way.
+    const dr = rng(L.seed * 17 + 9);
+    if (L.theme === 'wild') {
+        for (let k = 0; k < 5; k++) { const dx = (dr() < 0.5 ? -1 : 1) * (halfW * (0.62 + dr() * 0.3)), dy = 1200 + dr() * (len - 2000); objs.push({ role: 'decor', key: 'deer', x: dx, y: dy, size: 86, dir: dx > 0 ? -1 : 1, harmless: true, t: dr() * 10, scale: 1 }); }
+        for (let k = 0, n = Math.round(len / 1400); k < n; k++) { const bx = (dr() * 2 - 1) * halfW * 0.9, by = 900 + dr() * (len - 1400); objs.push({ role: 'decor', key: 'butterfly', x: bx, y: by, x0: bx, y0: by, size: 30, harmless: true, t: dr() * 10, scale: 1, hue: Math.floor(dr() * 4) }); }
+    }
     objs.sort((a, b) => a.y - b.y);
     // Stairs (heaven): lines across the corridor.
     const steps = [];
@@ -1245,7 +1293,7 @@ function startLevel(i, keepRun) {
     const course = state.runType === 'slalom' ? buildSlalom(i) : buildLevel(i);
     Object.assign(state, {
         objs: course.objs, bands: course.bands, steps: course.steps, finishY: course.len, halfW: course.halfW,
-        elapsed: 0, pen: 0, bon: 0, weather: 0, levelDist: 0, lastSafeX: 0, parts: [], decals: [], flakeTaken: false, crackDist: 0, gust: null, gustTimer: 6 + Math.random() * 3,
+        elapsed: 0, pen: 0, bon: 0, weather: 0, levelDist: 0, lastSafeX: 0, parts: [], decals: [], rec: [], recT: 0, flakeTaken: false, crackDist: 0, gust: null, gustTimer: 6 + Math.random() * 3,
         trail: [], warnedBaby: new Set(), lastSafeY: 0, bonusLeft: LEVELS[i].bonus || 0
     });
     state.sk = newSkier();
@@ -1253,6 +1301,7 @@ function startLevel(i, keepRun) {
     const L = LEVELS[i];
     state.chaser = null;
     state.slalom = state.runType === 'slalom' ? { total: SLALOM_GATES, passed: 0, missed: 0, next: 0 } : null;
+    state.ghost = loadGhost();
     if (L.chaser && !state.slalom) state.chaser = { kind: L.chaser, y: -80 * PX_PER_M, active: false, startAt: 0.12 * course.len };
     if (!keepRun) state.runDist = state.runDist || 0;
     updateHud(true);
@@ -1283,6 +1332,10 @@ function penalize(sec, msg, hard) {
 }
 function bonus(sec, msg) {
     state.bon += sec;
+    if (LEVELS[state.level].theme === 'bonus' && state.sk) {
+        // confetti burst on every sweet pickup
+        for (const c of ['255,90,78', '255,201,60', '61,123,255', '52,179,110', '179,157,255']) emit('conf', state.sk.x, state.sk.y - 70, 4, { color: c, speed: 220, life: 0.9, size: 7, g: 400 });
+    }
     toast(msg + ' −' + sec + ' s', true, 1.2);
     sfx.ding();
 }
@@ -1577,6 +1630,7 @@ function update(dt) {
 
     updateObjects(dt);
     sweepSlalom();
+    recordGhost(dt);
     if (L.theme === 'ice' && sk.z <= 0 && sk.tumble <= 0 && sk.speed > 220) {
         state.crackDist += sk.speed * dt;
         if (state.crackDist > 95) { state.crackDist = 0; state.decals.push({ x: sk.x, y: sk.y - 8, a: Math.PI + (Math.random() - 0.5), t: 0, seed: Math.floor(Math.random() * 1e6) }); if (state.decals.length > 40) state.decals.shift(); }
@@ -1675,6 +1729,11 @@ function drawParts() {
             ctx.fillStyle = ctx.strokeStyle = `rgba(${p.color},${a.toFixed(2)})`; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.ellipse(p.x, p.y, 5, 4, -0.4, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.moveTo(p.x + 4.5, p.y - 1); ctx.lineTo(p.x + 4.5, p.y - 18); ctx.lineTo(p.x + 11, p.y - 14); ctx.stroke();
+        } else if (p.kind === 'z') {
+            ctx.fillStyle = `rgba(${p.color},${a.toFixed(2)})`; ctx.font = `700 ${Math.round(p.size * 2)}px 'Fredoka', sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('z', p.x, p.y);
+        } else if (p.kind === 'conf') {
+            ctx.fillStyle = `rgba(${p.color},${a.toFixed(2)})`; ctx.fillRect(p.x, p.y, p.size, p.size * 0.55);
         } else if (p.kind === 'pop') {
             ctx.strokeStyle = `rgba(${p.color},${a.toFixed(2)})`; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (2.2 - a * 1.6), 0, Math.PI * 2); ctx.stroke();
@@ -1738,6 +1797,23 @@ function react(o, dt, sk) {
         case 'kite':
             o.tug = near ? 1 : Math.max(0, (o.tug || 0) - dt);
             break;
+        case 'cabin':
+            if ((o.smoke = (o.smoke || 0) - dt) <= 0) { o.smoke = 0.45; emit('puff', o.x + 0.19 * s, o.y - 0.74 * s, 1, { color: '200,207,218', ang: -Math.PI / 2 - 0.3, spread: 0.5, speed: 30, life: 2.2, size: 9 }); }
+            break;
+        case 'sleepingdragon':
+            if ((o.snore = (o.snore || 0) - dt) <= 0) { o.snore = 1.3; emit('z', o.x - 0.24 * s, o.y - 0.36 * s, 1, { color: '255,255,255', ang: -Math.PI / 2 - 0.4, spread: 0.3, speed: 26, life: 2.2, size: 9 }); }
+            break;
+        case 'choir':
+            if ((o.sing = (o.sing || 0) - dt) <= 0) { o.sing = 0.8; emit('note', o.x + (Math.random() - 0.5) * s * 0.6, o.y - 0.62 * s, 1, { color: '224,169,46', ang: -Math.PI / 2, spread: 0.8, speed: 40, life: 1.6 }); }
+            if (near && !o.played) { o.played = true; sfx.chord(); }
+            break;
+        case 'camel':
+            o.x += o.dir * 22 * dt;
+            if (Math.abs(o.x - o.x0) > 160) o.dir = Math.sign(o.x0 - o.x);
+            break;
+        case 'butterfly':
+            o.x = o.x0 + Math.sin(o.t * 0.7) * 70; o.y = o.y0 + Math.sin(o.t * 1.1) * 40;
+            break;
         case 'geyser': {
             const ph = geyserPhase(o);
             if (ph !== o.lastPh) { if (ph === 'erupt' && Math.abs(dy) < VH) sfx.steam(); o.lastPh = ph; }
@@ -1779,6 +1855,113 @@ function drawFlakeHint(ox, oy) {
     const g = ctx.createRadialGradient(ex, sy, 4, ex, sy, 90);
     g.addColorStop(0, `rgba(255,201,60,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,201,60,0)');
     ctx.fillStyle = g; ctx.fillRect(ex - 90, sy - 90, 180, 180);
+}
+
+// ==== Bigger art: outfits, landmarks, background life, postcards, ghosts ====
+
+// ---- Skier outfits per level (recolour the design skier, then add a hat or accessory) ----
+const GOGGLES = '<rect x="36" y="18" width="24" height="9" rx="4.5" fill="#2B3A67"/><rect x="40" y="20" width="8" height="3" rx="1.5" fill="#7FB2FF"/>';
+const OUTFITS = {
+    wild: [{ '#FF5A4E': '#2A9A5F', '#E04236': '#1E7A4C' },
+        '<path d="M34 20 Q34 6 48 6 Q62 6 62 20 Z" fill="#FF9440"/><rect x="33" y="15" width="30" height="6" rx="3" fill="#E07A24"/><circle cx="48" cy="6" r="5" fill="#FFFFFF"/>' + GOGGLES],
+    dunes: [{ '#FF5A4E': '#FFC93C', '#E04236': '#F0B020' },
+        '<ellipse cx="48" cy="14" rx="25" ry="6" fill="#E2C17A"/><path d="M38 14 Q38 2 48 2 Q58 2 58 14 Z" fill="#EBD08F"/><rect x="38" y="10" width="20" height="3" fill="#FF5A4E"/>' + GOGGLES],
+    lava: [{ '#FF5A4E': '#C9CED8', '#E04236': '#AEB5C2', '#FFC93C': '#FF5A4E' },
+        '<rect x="35" y="16" width="26" height="11" rx="5" fill="#FFB45C" stroke="#C2410C" stroke-width="2"/><rect x="39" y="18" width="7" height="3" rx="1.5" fill="#FFF3C4"/>'],
+    clouds: [{ '#FF5A4E': '#7FB2FF', '#E04236': '#3D7BFF' },
+        '<path d="M34 20 Q34 6 48 6 Q62 6 62 20 Z" fill="#FFC93C"/><path d="M48 6 L48 20 M34 20 Q41 10 48 6 Q55 10 62 20" stroke="#FF5A4E" stroke-width="3" fill="none"/><rect x="47" y="0" width="2" height="7" fill="#4A5675"/><ellipse cx="48" cy="1.5" rx="12" ry="2.5" fill="#FF5A4E"/>' + GOGGLES],
+    heaven: [{ '#FF5A4E': '#FFFDF7', '#E04236': '#F2C94C' },
+        '<ellipse cx="48" cy="4" rx="13" ry="4" fill="none" stroke="#F2C94C" stroke-width="3"/>'],
+    ice: [{},
+        '<path d="M32 34 Q48 42 64 34 L64 40 Q48 48 32 40 Z" fill="#3D7BFF"/><path d="M38 37 L38 43 M48 39 L48 45 M58 37 L58 43" stroke="#FFFFFF" stroke-width="2"/><path d="M58 40 L66 58 L60 60 L53 43 Z" fill="#3D7BFF"/><path d="M35 20 Q48 4 61 20" stroke="#FF9EC4" stroke-width="3" fill="none"/><circle cx="34" cy="22" r="5" fill="#FF9EC4"/><circle cx="62" cy="22" r="5" fill="#FF9EC4"/>'],
+    bonus: [{ '#FF5A4E': '#FF9EC4', '#E04236': '#F07FAE' },
+        '<path d="M40 12 L48 -2 L56 12 Z" fill="#B39DFF"/><path d="M42 9 L54 9 M44 5 L52 5" stroke="#FFFFFF" stroke-width="2"/><circle cx="48" cy="1" r="3" fill="#FFC93C"/>' + GOGGLES],
+    zeppelin: [{ '#FF5A4E': '#A86A38', '#E04236': '#8A5A2B' },
+        '<path d="M34 22 Q34 6 48 6 Q62 6 62 22 L62 28 L58 28 L58 20 L38 20 L38 28 L34 28 Z" fill="#8A5A33"/><circle cx="42" cy="15" r="5" fill="#7FB2FF" stroke="#C98B52" stroke-width="2.5"/><circle cx="54" cy="15" r="5" fill="#7FB2FF" stroke="#C98B52" stroke-width="2.5"/><path d="M58 36 Q76 34 86 46 Q72 42 62 42 Z" fill="#FFFFFF"/>' + GOGGLES]
+};
+for (const [theme, [rc, extra]] of Object.entries(OUTFITS)) SPRITE_SVG['skier_' + theme] = recolor(SPRITE_SVG.skierBody, rc) + extra;
+function skierKey(theme) { return SPRITE_SVG['skier_' + theme] ? 'skier_' + theme : 'skierBody'; }
+
+// ---- Landmarks and background characters ----
+const palm = (x, y) => `<path d="M${x} ${y} Q${x - 6} ${y - 30} ${x + 4} ${y - 52}" stroke="#A86A38" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+    [[-1, 1], [1, 1], [-1, -0.4], [1, -0.4]].map(([sx, sy]) => `<path d="M${x + 4} ${y - 52} Q${x + 4 + sx * 16} ${y - 58 - sy * 4} ${x + 4 + sx * 24} ${y - 46 + sy * 4} Q${x + 4 + sx * 12} ${y - 52} ${x + 4} ${y - 52} Z" fill="#3E9B5C"/>`).join('');
+Object.assign(SPRITE_SVG, {
+    snowmen: SH(46) + '<circle cx="30" cy="74" r="17" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><circle cx="30" cy="48" r="12" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><rect x="22" y="28" width="16" height="11" fill="#2B3A67"/><rect x="19" y="37" width="22" height="3" fill="#2B3A67"/><path d="M30 49 L39 51 L30 52 Z" fill="#FF9440"/><circle cx="26" cy="45" r="1.8" fill="#14213D"/><circle cx="34" cy="45" r="1.8" fill="#14213D"/><path d="M20 58 Q30 63 40 58 L40 62 Q30 67 20 62 Z" fill="#FF5A4E"/><circle cx="66" cy="80" r="13" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><circle cx="66" cy="60" r="9" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><path d="M58 55 Q66 44 74 55 Z" fill="#3D7BFF"/><circle cx="66" cy="46" r="2.5" fill="#FFFFFF"/><path d="M66 61 L73 62 L66 63 Z" fill="#FF9440"/><circle cx="63" cy="58" r="1.5" fill="#14213D"/><circle cx="69" cy="58" r="1.5" fill="#14213D"/><circle cx="48" cy="86" r="8" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><circle cx="48" cy="74" r="6" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><circle cx="46" cy="73" r="1.2" fill="#14213D"/><circle cx="50" cy="73" r="1.2" fill="#14213D"/><path d="M48 74.5 L52 75 L48 75.8 Z" fill="#FF9440"/><path d="M18 68 L8 60 M42 68 L52 62 M56 76 L50 70" stroke="#7A4E2D" stroke-width="2" stroke-linecap="round"/>',
+    cabin: SH(46) + '<rect x="16" y="50" width="68" height="40" fill="#A86E3F"/><path d="M16 58 L84 58 M16 66 L84 66 M16 74 L84 74 M16 82 L84 82" stroke="#7A4E2D" stroke-width="2"/><rect x="64" y="24" width="10" height="20" fill="#7C879C"/><rect x="62" y="22" width="14" height="4" fill="#FFFFFF"/><path d="M8 52 L50 22 L92 52 Z" fill="#7A4E2D"/><path d="M14 50 L50 25 L86 50" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linejoin="round"/><rect x="42" y="68" width="16" height="22" rx="2" fill="#5E3F22"/><circle cx="55" cy="80" r="1.5" fill="#FFC93C"/><rect x="22" y="62" width="14" height="12" fill="#FFE08A" stroke="#5E3F22" stroke-width="2"/><rect x="64" y="62" width="14" height="12" fill="#FFE08A" stroke="#5E3F22" stroke-width="2"/>',
+    oasis: SH(46, '#D9B988') + '<ellipse cx="50" cy="80" rx="40" ry="12" fill="#7FC8E8" stroke="#E9D1A6" stroke-width="3"/><ellipse cx="44" cy="78" rx="18" ry="4" fill="#BFE7F7"/>' + palm(22, 80) + palm(76, 76) + '<circle cx="34" cy="86" r="4" fill="#3E9B5C"/><circle cx="64" cy="88" r="3" fill="#3E9B5C"/>',
+    camel: SH(26, '#D9B988') + '<rect x="30" y="70" width="5" height="22" fill="#C99A5E"/><rect x="40" y="70" width="5" height="22" fill="#B88A50"/><rect x="58" y="70" width="5" height="22" fill="#C99A5E"/><rect x="66" y="70" width="5" height="22" fill="#B88A50"/><path d="M26 72 Q26 56 38 54 Q44 40 52 54 Q58 44 66 56 Q74 58 74 72 Z" fill="#D9B07A"/><path d="M72 62 Q82 54 80 40 L86 38 Q90 42 88 46 L84 46 Q86 60 76 70 Z" fill="#D9B07A"/><circle cx="85" cy="41" r="1.3" fill="#14213D"/><path d="M40 56 Q46 48 52 56 Z" fill="#E04236"/>',
+    sleepingdragon: SH(46, '#2A2530', 0.6) + '<path d="M84 78 Q98 80 94 90 Q88 84 80 86 Z" fill="#4A8F4F"/><path d="M14 80 Q6 60 24 52 Q40 46 60 52 Q86 58 86 76 Q86 90 60 90 L26 90 Q14 90 14 80 Z" fill="#5DA862"/><path d="M30 52 L34 42 L40 50 Z M46 48 L50 37 L56 48 Z M62 52 L68 42 L71 55 Z" fill="#3E7A42"/><ellipse cx="50" cy="80" rx="24" ry="8" fill="#FFE9A8"/><path d="M48 54 Q58 46 70 58" stroke="#4A8F4F" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="22" cy="68" r="14" fill="#7BC47F"/><path d="M14 58 L12 48 L20 56 Z M28 56 L32 47 L33 58 Z" fill="#FFE9A8"/><path d="M14 67 Q18 70 22 67 M24 67 Q28 70 32 67" stroke="#14213D" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M16 76 Q22 79 28 76" stroke="#14213D" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+    cloudcastle: '<ellipse cx="50" cy="92" rx="46" ry="6" fill="#BFD1E6" opacity="0.6"/><circle cx="18" cy="84" r="13" fill="#FFFFFF"/><circle cx="82" cy="84" r="13" fill="#FFFFFF"/><circle cx="50" cy="86" r="16" fill="#FFFFFF"/><rect x="20" y="44" width="16" height="40" fill="#F3F0FF"/><rect x="64" y="44" width="16" height="40" fill="#F3F0FF"/><rect x="34" y="52" width="32" height="34" fill="#EAE4FF"/><path d="M18 46 L28 26 L38 46 Z M62 46 L72 26 L82 46 Z M32 54 L50 32 L68 54 Z" fill="#B39DFF"/><path d="M28 26 L28 16 L36 19 L28 22 M72 26 L72 16 L80 19 L72 22 M50 32 L50 20 L59 23 L50 26" stroke="#FF5A4E" stroke-width="2" fill="#FF5A4E"/><path d="M44 86 L44 72 Q50 64 56 72 L56 86 Z" fill="#B39DFF"/><rect x="25" y="56" width="6" height="8" rx="3" fill="#B39DFF"/><rect x="69" y="56" width="6" height="8" rx="3" fill="#B39DFF"/><circle cx="30" cy="90" r="9" fill="#FFFFFF"/><circle cx="70" cy="90" r="9" fill="#FFFFFF"/>',
+    choir: SH(44, '#E8D3A0') + '<g transform="translate(-2 40) scale(0.5)">' + SPRITE_SVG.cherub + '</g><g transform="translate(25 32) scale(0.56)">' + SPRITE_SVG.cherub + '</g><g transform="translate(52 40) scale(0.5)">' + SPRITE_SVG.cherub + '</g><path d="M50 92 L50 80 M44 80 L56 80 L58 72 L42 72 Z" stroke="#E0A92E" stroke-width="2.5" fill="#F2C94C"/>',
+    igloo: SH(46, '#9CC3E6') + '<path d="M12 90 Q12 36 52 36 Q92 36 92 90 Z" fill="#FFFFFF" stroke="#CFE5F6" stroke-width="2"/><path d="M14 74 L90 74 M18 58 L86 58 M30 44 L74 44 M32 90 L32 74 M52 74 L52 58 M72 90 L72 74 M40 58 L40 44 M64 58 L64 44" stroke="#CFE5F6" stroke-width="2"/><path d="M40 90 L40 76 Q52 64 64 76 L64 90 Z" fill="#2B3A67"/><g transform="translate(70 62) scale(0.3)">' + SPRITE_SVG.penguin + '</g>',
+    gingerhouse: SH(46) + '<rect x="18" y="52" width="64" height="38" fill="#C98B52"/><path d="M10 54 L50 20 L90 54 Z" fill="#A86A38"/><path d="M12 52 L50 22 L88 52" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linejoin="round" stroke-dasharray="6 3"/><circle cx="36" cy="40" r="4" fill="#FF5A4E"/><circle cx="50" cy="32" r="4" fill="#34B36E"/><circle cx="64" cy="40" r="4" fill="#FFC93C"/><path d="M18 56 Q26 62 34 56 Q42 62 50 56 Q58 62 66 56 Q74 62 82 56" stroke="#FFFFFF" stroke-width="3" fill="none"/><rect x="42" y="66" width="16" height="24" rx="8" fill="#FF7CA8"/><circle cx="29" cy="70" r="6" fill="#FFFFFF"/><circle cx="29" cy="70" r="3" fill="#34B36E"/><circle cx="71" cy="70" r="6" fill="#FFFFFF"/><circle cx="71" cy="70" r="3" fill="#FF5A4E"/><path d="M14 90 L14 70 Q14 64 20 64" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M14 86 L14 84 M14 78 L14 76 M14 72 L16 66" stroke="#FF5A4E" stroke-width="4" stroke-linecap="round"/>',
+    captain: SH(40, '#8A96AB') + '<ellipse cx="50" cy="84" rx="32" ry="9" fill="#5D677C"/><ellipse cx="50" cy="82" rx="25" ry="6" fill="#14213D"/><rect x="38" y="56" width="24" height="26" rx="8" fill="#2B3A67"/><path d="M42 58 L50 66 L58 58" stroke="#FFC93C" stroke-width="2" fill="none"/><circle cx="50" cy="46" r="12" fill="#F7C7A0"/><path d="M39 49 Q50 66 61 49 Q56 56 50 56 Q44 56 39 49 Z" fill="#FFFFFF"/><path d="M36 34 Q50 24 64 34 L64 38 L36 38 Z" fill="#14213D"/><rect x="34" y="36" width="32" height="4" rx="2" fill="#14213D"/><rect x="46" y="31" width="8" height="4" fill="#FFC93C"/><circle cx="46" cy="45" r="1.6" fill="#14213D"/><circle cx="54" cy="45" r="1.6" fill="#14213D"/><path d="M38 62 L30 70" stroke="#2B3A67" stroke-width="6" stroke-linecap="round"/>',
+    deer: SH(24) + '<rect x="36" y="64" width="4" height="26" fill="#8A5A33"/><rect x="44" y="66" width="4" height="24" fill="#7A4E2D"/><rect x="60" y="64" width="4" height="26" fill="#8A5A33"/><rect x="66" y="66" width="4" height="24" fill="#7A4E2D"/><ellipse cx="52" cy="62" rx="22" ry="11" fill="#B07A45"/><circle cx="44" cy="60" r="1.8" fill="#F3D9B5"/><circle cx="52" cy="57" r="1.8" fill="#F3D9B5"/><circle cx="58" cy="62" r="1.8" fill="#F3D9B5"/><path d="M30 60 Q22 66 20 76 L26 78 Q28 68 36 64 Z" fill="#B07A45"/><ellipse cx="20" cy="80" rx="7" ry="5" fill="#B07A45"/><circle cx="16" cy="81" r="1.5" fill="#14213D"/><circle cx="20" cy="78" r="1.2" fill="#14213D"/><path d="M74 58 Q78 56 78 60" stroke="#F3D9B5" stroke-width="3" fill="none"/>'
+});
+Object.assign(NAMES, { snowmen: 'Snowman family', cabin: 'Log cabin', oasis: 'Oasis', sleepingdragon: 'Sleeping dragon', cloudcastle: 'Cloud castle',
+    choir: 'Cherub choir', igloo: 'Igloo', gingerhouse: 'Gingerbread house', captain: 'The captain', camel: 'Camel', deer: 'Deer', butterfly: 'Butterfly' });
+const LANDMARK = ['snowmen', 'cabin', 'oasis', 'sleepingdragon', 'cloudcastle', 'choir', 'igloo', 'gingerhouse', 'captain'];
+
+// ---- Postcards on the intro cards ----
+const POSTCARD = [
+    { sky: ['#CFE6FA', '#F4F8FC'], ink: '#14213D', props: ['tree', 'tree'], sun: '#FFE08A' },
+    { sky: ['#BFE3F7', '#E8F4FB'], ink: '#14213D', props: ['oak', 'deer'], sun: '#FFE08A' },
+    { sky: ['#FF9C6B', '#FFD9A8'], ink: '#14213D', props: ['cactus', 'camel'], sun: '#FFF3C4' },
+    { sky: ['#2A2530', '#7A3B2E'], ink: '#FFFFFF', props: ['deadtree', 'babydragon'], sun: '#FF8A3D' },
+    { sky: ['#8EC0F0', '#D7EAFB'], ink: '#14213D', props: ['bird', 'balloon'], sun: '#FFE08A' },
+    { sky: ['#FFE08A', '#FFF9EC'], ink: '#8A5A00', props: ['dove', 'harp'], sun: '#FFFFFF' },
+    { sky: ['#1E2A55', '#5B8FC7'], ink: '#FFFFFF', props: ['icetree', 'penguin'], sun: '#E8F6FD', aurora: true },
+    { sky: ['#FFB8D6', '#FFE3EF'], ink: '#14213D', props: ['lollipop', 'marshmallow'], sun: '#FFFFFF' },
+    { sky: ['#8EC0F0', '#CFE5FA'], ink: '#14213D', props: ['crate', 'kitten'], sun: '#FFE08A', ship: true }
+];
+function postcardSvg(i) {
+    const L = LEVELS[i], P = POSTCARD[i], T = THEMES[L.theme];
+    const ground = T.hull ? '#C9CED8' : T.edge === 'void' ? '#FFFFFF' : T.ground;
+    const S = (k, x, y, w) => `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100">${SPRITE_SVG[k]}</svg>`;
+    const name = L.name.replace('Bonus: ', '');
+    return `<svg class="postcard" viewBox="0 0 600 140" role="img" aria-label="Postcard: greetings from ${name}">
+        <defs><linearGradient id="pcsky${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sky[0]}"/><stop offset="1" stop-color="${P.sky[1]}"/></linearGradient></defs>
+        <rect width="600" height="140" fill="url(#pcsky${i})"/>
+        ${P.aurora ? '<path d="M200 20 Q300 0 400 24 Q480 40 600 16 L600 44 Q480 66 400 46 Q300 26 200 48 Z" fill="#7CF5C8" opacity="0.35"/>' : ''}
+        <circle cx="500" cy="34" r="17" fill="${P.sun}" opacity="0.9"/>
+        ${P.ship ? '<ellipse cx="250" cy="28" rx="36" ry="11" fill="#FFFFFF" opacity="0.8"/><rect x="242" y="38" width="16" height="6" rx="2" fill="#FFFFFF" opacity="0.8"/>' : ''}
+        <path d="M0 98 Q150 74 300 92 T600 84 L600 140 L0 140 Z" fill="${ground}"/>
+        ${S(LANDMARK[i], 340, 22, 122)}${S(P.props[0], 278, 66, 64)}${S(skierKey(L.theme), 206, 54, 80)}${S(P.props[1], 466, 76, 56)}
+        <text x="18" y="32" font-family="Fredoka, sans-serif" font-weight="600" font-size="13" fill="${P.ink}" opacity="0.85">Greetings from</text>
+        <text x="18" y="58" font-family="Fredoka, sans-serif" font-weight="700" font-size="${name.length > 14 ? 19 : 24}" fill="${P.ink}">${name}</text>
+        <rect x="552" y="10" width="38" height="44" rx="4" fill="#FFFFFF" stroke="#FF5A4E" stroke-width="2" stroke-dasharray="3 2"/>${S(LEVEL_ICON[i], 556, 15, 30)}
+    </svg>`;
+}
+
+// ---- Ghost runs: race your best ----
+const GHOST_DT = 0.1;
+function ghostKey() { return 'sz_ghost_' + (state.runType === 'slalom' ? 'slalom' : 'level') + '_' + state.level; }
+function loadGhost() {
+    if (bonusRound()) return null;
+    try { const g = JSON.parse(lsGet(ghostKey()) || 'null'); return Array.isArray(g) && g.length > 2 ? g : null; } catch (e) { return null; }
+}
+function saveGhost() { if (state.rec && state.rec.length > 2) lsSet(ghostKey(), JSON.stringify(state.rec)); }
+function recordGhost(dt) {
+    state.recT += dt;
+    while (state.recT >= GHOST_DT) {
+        state.recT -= GHOST_DT;
+        const sk = state.sk;
+        if (state.rec.length < 4000) state.rec.push([Math.round(sk.x), Math.round(sk.y), Math.round(sk.h * 100), Math.round(sk.z)]);
+    }
+}
+function ghostPose() {
+    const g = state.ghost;
+    if (!g || (state.phase !== 'playing' && state.phase !== 'paused')) return null;
+    const f = state.elapsed / GHOST_DT, i = Math.floor(f);
+    if (i >= g.length - 1) return null;
+    const a = g[i], b = g[i + 1], k = f - i;
+    return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: (a[2] + (b[2] - a[2]) * k) / 100, z: a[3] + (b[3] - a[3]) * k };
+}
+function drawGhost(gp) {
+    drawSprite(skierKey(LEVELS[state.level].theme), gp.x, gp.y - gp.z, 125, { rot: gp.h * 0.35, alpha: 0.32 });
+    ctx.font = "600 13px 'Fredoka', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(20,33,61,0.55)'; ctx.beginPath(); ctx.roundRect(gp.x - 20, gp.y - gp.z - 140, 40, 18, 9); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText('Best', gp.x, gp.y - gp.z - 131);
 }
 
 
@@ -1896,6 +2079,22 @@ function render() {
         const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, T.sky); g.addColorStop(1, T.sky2);
         ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
         // drifting background clouds
+        // a lower, faster cloud layer far below (deep sky feel)
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        for (let i = 0; i < 6; i++) {
+            const cy = ((i * 310 - camera.y * 0.75) % (VH + 300) + VH + 300) % (VH + 300) - 150, cx = (i * 517 + 180) % VW;
+            ctx.beginPath(); ctx.ellipse(cx, cy, 140, 34, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        // distant airships drifting by
+        if (T.paint === 'clouds' || T.hull) {
+            for (let k = 0; k < 2; k++) {
+                const ax = ((state.t * (10 + k * 6) + k * 700) % (VW + 400)) - 200, ay = ((k * 380 + 120 - camera.y * 0.12) % (VH + 200) + VH + 200) % (VH + 200) - 100;
+                ctx.fillStyle = 'rgba(127,166,217,0.45)';
+                ctx.beginPath(); ctx.ellipse(ax, ay, 46, 15, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(ax - 40, ay); ctx.lineTo(ax - 56, ay - 12); ctx.lineTo(ax - 56, ay + 12); ctx.closePath(); ctx.fill();
+                ctx.fillRect(ax - 9, ay + 13, 18, 6);
+            }
+        }
         ctx.fillStyle = 'rgba(255,255,255,0.55)';
         for (let i = 0; i < 8; i++) {
             const cy = ((i * 260 - camera.y * 0.4) % (VH + 300) + VH + 300) % (VH + 300) - 150;
@@ -1922,6 +2121,26 @@ function render() {
             const r0 = Math.floor(top / 160) * 160;
             for (let y = r0; y < bot; y += 160) for (let x = -half + 50; x < half; x += 100) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
             ctx.fillStyle = '#AEB5C2'; ctx.fillRect(-half - 16, top, 16, bot - top); ctx.fillRect(half, top, 16, bot - top);
+            // Pennants flap along the hull rails; propellers spin on outriggers.
+            const pn = B.fill('#FF5A4E'), pb = B.fill('#FFC93C');
+            for (let y = Math.floor(top / 140) * 140; y < bot; y += 140) {
+                for (const sd of [-1, 1]) {
+                    const x0 = sd * (half + 16), f = Math.sin(state.t * 8 + y * 0.05) * 6;
+                    const p = (Math.round(y / 140) % 2) ? pn : pb;
+                    p.moveTo(x0, y); p.lineTo(x0 + sd * (24 + f), y + 7); p.lineTo(x0, y + 14); p.closePath();
+                }
+            }
+            B.flush();
+            for (let y = Math.floor(top / 700) * 700 + 350; y < bot; y += 700) {
+                for (const sd of [-1, 1]) {
+                    const px = sd * (half + 70);
+                    ctx.fillStyle = '#5D677C'; ctx.fillRect(Math.min(px, sd * (half + 16)), y - 4, 54, 8);
+                    ctx.fillStyle = 'rgba(220,227,238,0.35)'; ctx.beginPath(); ctx.ellipse(px, y, 34, 34, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#4A5675'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath();
+                    for (let b = 0; b < 3; b++) { const a = state.t * 18 * sd + b * 2.094; ctx.moveTo(px, y); ctx.lineTo(px + Math.cos(a) * 32, y + Math.sin(a) * 32); }
+                    ctx.stroke(); ctx.fillStyle = '#FFC93C'; ctx.beginPath(); ctx.arc(px, y, 6, 0, Math.PI * 2); ctx.fill();
+                }
+            }
         } else {
             // puffy cloud platform with scalloped edges
             ctx.fillRect(-half, top, half * 2, bot - top);
@@ -2031,9 +2250,12 @@ function render() {
         }
     }
     if (sk) draw.push({ skier: true, y: sk.y });
+    const gp = ghostPose();
+    if (gp) draw.push({ ghost: gp, y: gp.y });
     draw.sort((a, b) => a.y - b.y);
     for (const d of draw) {
         if (d.skier) drawSkier();
+        else if (d.ghost) drawGhost(d.ghost);
         else if (d.wall) drawSprite(d.key, d.x, d.y, d.size);
         else drawObj(d);
     }
@@ -2117,6 +2339,25 @@ function drawObj(o) {
         return;
     }
     if (o.role === 'flake') { if (!o.used) drawFlake(o); return; }
+    if (o.key === 'butterfly') {
+        const flap = 0.25 + Math.abs(Math.sin(o.t * 16)) * 0.75, cy = o.y - 26 - Math.sin(o.t * 3) * 6;
+        const col = ['#FF7CA8', '#FFC93C', '#7FB2FF', '#B39DFF'][o.hue || 0];
+        ctx.fillStyle = 'rgba(191,209,230,0.5)'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 6, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(o.x - 6 * flap, cy, 6 * flap, 8, 0, 0, Math.PI * 2); ctx.ellipse(o.x + 6 * flap, cy, 6 * flap, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#14213D'; ctx.fillRect(o.x - 1, cy - 6, 2, 12);
+        return;
+    }
+    if (o.key === 'camel' || o.key === 'deer') { drawSprite(o.key, o.x, o.y - (o.key === 'camel' ? Math.abs(Math.sin(o.t * 5)) * 2 : 0), s, { flip: o.dir < 0 }); return; }
+    if (o.key === 'captain') {
+        drawSprite(o.key, o.x, o.y, s);
+        // The captain waves from the hatch.
+        const sx0 = o.x + 0.12 * s, sy0 = o.y - 0.32 * s, ang = -1.1 + Math.sin(o.t * 6) * 0.45, len = 0.17 * s;
+        ctx.strokeStyle = '#2B3A67'; ctx.lineWidth = 0.06 * s; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + Math.cos(ang) * len, sy0 + Math.sin(ang) * len); ctx.stroke();
+        ctx.fillStyle = '#F7C7A0'; ctx.beginPath(); ctx.arc(sx0 + Math.cos(ang) * len, sy0 + Math.sin(ang) * len, 0.035 * s, 0, Math.PI * 2); ctx.fill();
+        return;
+    }
     if (o.role === 'gate') {
         drawSprite(o.key, o.x, o.y, s, { sx: GATE_W });
         if (o.slalom) drawSlalomMark(o, s);
@@ -2162,8 +2403,8 @@ function drawSkier() {
     if (sk.spinT > 0 || sk.noSteer > 0) rot += sk.spin || state.t * 12;
     const blink = sk.inv > 0 && sk.tumble <= 0 && Math.floor(state.t * 12) % 2 === 0;
     // The frozen lake mirrors the skier.
-    if (THEMES[LEVELS[state.level].theme].mirror && sk.tumble <= 0) drawSprite('skierBody', sk.x, sk.y + sk.z + size * 0.88, size, { rot: -rot, sy: -sy, alpha: 0.16 });
-    drawSprite('skierBody', sk.x, sk.y - sk.z, size, { rot, sy, alpha: blink ? 0.45 : 1 });
+    if (THEMES[LEVELS[state.level].theme].mirror && sk.tumble <= 0) drawSprite(skierKey('ice'), sk.x, sk.y + sk.z + size * 0.88, size, { rot: -rot, sy: -sy, alpha: 0.16 });
+    drawSprite(skierKey(LEVELS[state.level].theme), sk.x, sk.y - sk.z, size, { rot, sy, alpha: blink ? 0.45 : 1 });
     if (sk.tumble > 0) {
         ctx.fillStyle = '#FFC93C';
         for (let i = 0; i < 3; i++) {
@@ -2277,10 +2518,12 @@ function showLevelIntro() {
     if (state.runType === 'slalom') {
         const sb = slalomBest(state.level);
         showPanel(`
+            ${postcardSvg(state.level)}
             <span class="eyebrow">Slalom challenge</span>
             <h2>${L.name.replace('Bonus: ', '')} slalom</h2>
             <p>Ski through all ${SLALOM_GATES} gates as fast as you can. The next gate glows. Touching a pole is fine; missing a gate costs +${SLALOM_MISS} s.</p>
             <dl class="stats"><dt>Gates</dt><dd>${SLALOM_GATES}</dd>${sb !== null ? `<dt>Your best here</dt><dd>${fmtTime(sb)}</dd>` : ''}</dl>
+            ${state.ghost ? '<p class="small-note">Your best run\u2019s ghost skis with you. Beat it!</p>' : ''}
             <div class="btn-row"><button class="btn primary" type="button" id="go-btn">Go!</button></div>
         `, beginCountdown);
         el('go-btn').addEventListener('click', () => { ensureAudio(); beginCountdown(); });
@@ -2288,6 +2531,7 @@ function showLevelIntro() {
     }
     const best = bestFor(state.level);
     showPanel(`
+        ${postcardSvg(state.level)}
         <span class="eyebrow">${state.runType === 'single' ? 'Level select \u00b7 ' : ''}${L.bonus ? 'Bonus round' : 'Level ' + (state.level + 1) + ' of ' + LEVELS.length}</span>
         <h2>${L.name}</h2>
         <p>${L.intro}</p>
@@ -2298,6 +2542,7 @@ function showLevelIntro() {
             ${state.level > 0 && state.runType !== 'single' ? `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>` : ''}
             ${best !== null && !L.bonus ? `<dt>Your best here</dt><dd>${fmtTime(best)}</dd>` : ''}
         </dl>
+        ${state.ghost ? '<p class="small-note">Your best run\u2019s ghost skis with you. Beat it!</p>' : ''}
         <p class="cast-title">Meet the cast</p>
         <div class="cast">${castHtml(L)}</div>
         <div class="btn-row"><button class="btn primary" type="button" id="go-btn">Go!</button></div>
@@ -2324,7 +2569,7 @@ function finishLevel() {
     let isBest = false;
     if (!L.bonus) {
         const prev = bestFor(state.level);
-        if (prev === null || t < prev) { lsSet(LS.best(state.level), t.toFixed(1)); isBest = prev !== null; }
+        if (prev === null || t < prev) { lsSet(LS.best(state.level), t.toFixed(1)); isBest = prev !== null; saveGhost(); }
     }
     state.levelResults[state.level] = t;
     if (state.runType === 'single') { showSingleDone(L, t, isBest); return; }
@@ -2354,7 +2599,7 @@ function showSlalomDone(L, t) {
     setPlayingUi(false);
     sfx.fanfare();
     const S = state.slalom, prev = slalomBest(state.level), isBest = prev === null || t < prev;
-    if (isBest) lsSet('sz_slalom_' + state.level, t.toFixed(1));
+    if (isBest) { lsSet('sz_slalom_' + state.level, t.toFixed(1)); saveGhost(); }
     showPanel(`
         <span class="eyebrow">Slalom challenge \u00b7 complete</span>
         <h2>${L.name.replace('Bonus: ', '')} slalom</h2>
@@ -2584,7 +2829,7 @@ function fitCard(card) {
     const cs = getComputedStyle(scr);
     const avail = scr.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const h = card.getBoundingClientRect().height;
-    if (h > avail) card.style.zoom = Math.max(0.55, avail / h).toFixed(3);
+    if (h > avail) card.style.zoom = Math.max(0.55, Math.floor(avail / h * 1000) / 1000 - 0.002);
 }
 function fitScreens() {
     document.body.classList.toggle('compact', window.innerWidth < 700 || window.innerHeight < 560);
