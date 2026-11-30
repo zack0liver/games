@@ -692,7 +692,8 @@ const ROLL_COLOR = {};
 
 // ---- Gates and slick patches are separate obstacles ----
 // Each gate sprite loses its built-in slick; the slick becomes its own patch with the same colours.
-const GATE_W = 4 / 3;            // gates are drawn a third wider than the art
+const GATE_W = 1.6;              // gates are drawn 60% wider than the art
+const SKIER_HALF_W = 22;         // half the skier's body width: any overlap with the opening counts
 const SLICK_KEY = {};            // gate key -> its level's slick patch key
 (function () {
     const re = /<ellipse cx="50" cy="82"[^>]*fill="([^"]+)"[^>]*\/><ellipse cx="44" cy="(?:79|80)"[^>]*fill="([^"]+)"[^>]*\/>/;
@@ -715,7 +716,7 @@ const SLALOM_GATES = 30, SLALOM_GAP = 460, SLALOM_MISS = 3;
 function buildSlalom(i) {
     const L = LEVELS[i], r = rng(L.seed * 13 + 5), halfW = L.halfW || 700;
     const objs = [], gateKey = keyFor(L, 'gate');
-    const amp = Math.min(300, halfW - 140);
+    const amp = Math.min(240, halfW - 160);
     let side = r() < 0.5 ? -1 : 1, y = 900;
     for (let n = 0; n < SLALOM_GATES; n++) {
         const x = side * (amp * (0.45 + r() * 0.55));
@@ -1778,10 +1779,10 @@ function collide(o) {
         return;
     }
     if (o.role === 'gate') {
-        // Gates never penalize a pole touch. Most of the skier between the poles counts as through.
+        // Gates never penalize a pole touch. Any part of the skier between the poles counts as through.
         if (!o.used && dy >= 0 && dy < 30) {
             o.used = true;
-            const through = Math.abs(dx) <= s * 0.36 * GATE_W - 2;
+            const through = Math.abs(dx) <= s * 0.36 * GATE_W + SKIER_HALF_W;
             if (o.slalom) slalomGate(o, through);
             else if (through) bonus(1, 'Gate');
         }

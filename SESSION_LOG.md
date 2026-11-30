@@ -5,6 +5,24 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: more forgiving gates
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #34)
+
+- Gates are drawn 60% wider than the art (`GATE_W` 1.6, was 1.33).
+- A gate counts if **any part** of the skier passes between the poles: the
+  centre within the pole line plus half the skier's width
+  (`SKIER_HALF_W` 22). Touching a pole still never costs anything.
+- Slalom gates swing less far side to side (amplitude 240, was 300), so
+  they're easier to reach.
+- **Verification:**
+  - Gate checks: well inside, on the pole and overlapping the opening all
+    count. Fully outside doesn't. None of them penalize.
+  - A steering bot using the real physics (hold left or right toward the
+    next gate) cleared the Snow slalom 30/30.
+  - All earlier suites pass.
+
+
 ## 2026-11-30 — Shred Zeppelin: Mega Run and Level Select
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #32)
