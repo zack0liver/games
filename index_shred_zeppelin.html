@@ -1106,7 +1106,9 @@ function fall(msg) {
 // ---- Input ----
 const keys = { left: false, right: false, down: false };
 const touch = { left: false, right: false, pointers: new Map() };
-const tilt = { on: false, base: null, steer: 0, tuck: false, raw: null };
+const tilt = { on: false, base: null, steer: 0, steerRaw: 0, tuck: false, raw: null, holdUntil: 0 };
+// Tilt tuning: degrees of phone turn ignored, then degrees more for full lock.
+const TILT_DEAD = 3, TILT_RANGE = 12;
 let tuckBtnHeld = false;
 
 function steerInput() {
@@ -1159,7 +1161,7 @@ canvas.addEventListener('pointerdown', (e) => {
     if (tilt.on) {
         // Tilt steers, so the whole screen is a button: tap to jump, tap again in the air to trick.
         if (state.phase !== 'playing') return;
-        ensureAudio();
+        ensureAudio(); freezeTilt();
         if (state.sk.air > 0) doTrick(); else doJump();
         return;
     }
@@ -1174,8 +1176,8 @@ function holdButton(el, down, up) {
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
     el.addEventListener('click', (e) => { if (e.detail === 0) down(); }); // keyboard activation
 }
-holdButton(document.getElementById('jump-btn'), () => { if (state.phase === 'playing') doJump(); });
-holdButton(document.getElementById('trick-btn'), () => { if (state.phase === 'playing') doTrick(); });
+holdButton(document.getElementById('jump-btn'), () => { freezeTilt(); if (state.phase === 'playing') doJump(); });
+holdButton(document.getElementById('trick-btn'), () => { freezeTilt(); if (state.phase === 'playing') doTrick(); });
 holdButton(document.getElementById('tuck-btn'), () => { tuckBtnHeld = true; }, () => { tuckBtnHeld = false; });
 
 // Tilt to steer: gamma (portrait) or beta (landscape) maps to a target heading.
@@ -1184,19 +1186,30 @@ function screenAngle() {
 }
 function onOrient(e) {
     if (e.gamma === null || e.beta === null) return;
-    const ang = ((screenAngle() % 360) + 360) % 360;
-    let lr, fb;
-    if (ang === 90) { lr = e.beta; fb = -e.gamma; }
-    else if (ang === 270) { lr = -e.beta; fb = e.gamma; }
-    else { lr = e.gamma; fb = e.beta; }
+    // Raw beta/gamma misbehave when a phone is held near upright (gamma races to ±90 and
+    // flips sign just past vertical), so steer from the direction of gravity instead.
+    const rad = Math.PI / 180, b = e.beta * rad, g = e.gamma * rad;
+    const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g); // world-up in phone axes
+    const a = (((screenAngle() % 360) + 360) % 360) * rad;
+    const sx = ux * Math.cos(a) - uy * Math.sin(a), sy = ux * Math.sin(a) + uy * Math.cos(a); // ...in screen axes
+    // Turning the phone like a steering wheel reads true at any holding angle; when the phone
+    // lies nearly flat, fall back to how far one edge dips.
+    const wheel = Math.atan2(-sx, sy), dip = Math.asin(Math.max(-1, Math.min(1, -sx)));
+    const w = Math.max(0, Math.min(1, (sy - 0.3) / 0.4));
+    const lr = (w * wheel + (1 - w) * dip) / rad;
+    const fb = Math.atan2(Math.hypot(sx, sy), uz) / rad; // degrees up from lying flat
     tilt.raw = { lr, fb };
     if (!tilt.base) tilt.base = { lr, fb };
     let d = lr - tilt.base.lr;
-    if (Math.abs(d) < 4) d = 0; else d -= Math.sign(d) * 4;
-    tilt.steer = Math.max(-1, Math.min(1, d / 22));
-    tilt.tuck = (fb - tilt.base.fb) < -10;
-    if (!tilt.on) { tilt.on = true; document.body.classList.add('tilt'); }
+    if (Math.abs(d) < TILT_DEAD) d = 0; else d -= Math.sign(d) * TILT_DEAD;
+    tilt.steerRaw = Math.max(-1, Math.min(1, d / TILT_RANGE));
+    // Lean the top away to tuck; a little hysteresis so it doesn't flicker at the edge.
+    const lean = fb - tilt.base.fb;
+    tilt.tuck = tilt.tuck ? lean < -6 : lean < -10;
+    if (!tilt.on) { tilt.on = true; tilt.steer = tilt.steerRaw; document.body.classList.add('tilt'); }
 }
+// A tap jolts the phone; hold the steering target steady for a moment so taps don't swerve you.
+function freezeTilt() { tilt.holdUntil = performance.now() + 140; }
 function enableTilt() {
     if (!('DeviceOrientationEvent' in window)) return;
     if (!matchMedia('(pointer: coarse)').matches) return;
@@ -1205,7 +1218,7 @@ function enableTilt() {
         DeviceOrientationEvent.requestPermission().then(p => { if (p === 'granted') go(); }).catch(() => {});
     } else go();
 }
-function recalibrateTilt() { tilt.base = tilt.raw ? Object.assign({}, tilt.raw) : null; }
+function recalibrateTilt() { tilt.base = tilt.raw ? Object.assign({}, tilt.raw) : null; tilt.steer = tilt.steerRaw = 0; tilt.tuck = false; }
 
 function doJump() {
     const sk = state.sk;
@@ -1274,13 +1287,16 @@ function update(dt) {
         sk.tuck = wantTuck() && sk.z <= 0;
         const turnRate = sk.tuck ? 1.5 : 2.7;
         const maxH = 1.31;
+        // Smooth sensor jitter (~50 ms), except while a tap's jolt is being ignored.
+        if (tilt.on && performance.now() >= tilt.holdUntil) tilt.steer += (tilt.steerRaw - tilt.steer) * (1 - Math.exp(-dt / 0.05));
+        // An ice-slick spin ends facing the way you were going, not wherever the spin stopped.
+        if (sk.spinFromH !== undefined && sk.noSteer <= 0) { sk.h = sk.spinFromH; sk.spinFromH = undefined; }
         if (sk.noSteer <= 0) {
             const s = steerInput();
             if (s !== 0) sk.h += s * turnRate * dt;
             else if (tilt.on) sk.h += Math.max(-turnRate * dt, Math.min(turnRate * dt, tilt.steer * maxH - sk.h));
         } else sk.h += 9 * dt; // ice-slick spin
         if (sk.noSteer <= 0) sk.h = Math.max(-maxH, Math.min(maxH, sk.h));
-        else if (sk.noSteer < 0.05) sk.h = 0;
         if (sk.wobble > 0) sk.h += Math.sin(state.t * 40) * 0.6 * dt;
 
         // Speed along heading
@@ -1438,7 +1454,7 @@ function collide(o) {
             const poleX = s * 0.36;
             if (Math.abs(dx) < poleX - 8) {
                 bonus(1, 'Gate');
-                if (Math.abs(dx) < s * 0.12 && sk.z <= 0) { sk.noSteer = 0.6; toast(SLICK_MSG[o.key] || 'Spin!', true, 1); }
+                if (Math.abs(dx) < s * 0.12 && sk.z <= 0) { sk.spinFromH = sk.h; sk.noSteer = 0.6; toast(SLICK_MSG[o.key] || 'Spin!', true, 1); }
             } else if (Math.abs(Math.abs(dx) - poleX) < 12 && sk.z <= 0 && sk.inv <= 0) {
                 o.hit = true; penalize(1, 'Clipped the pole', false);
             }
