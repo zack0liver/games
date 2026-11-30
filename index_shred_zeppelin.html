@@ -1626,11 +1626,12 @@ function react(o, dt, sk) {
     }
 }
 
-// ---- Golden snowflakes: one hidden per level, -3 s, remembered once found ----
+// ---- Golden snowflakes: one hidden per level, -15 s, remembered once found ----
+const FLAKE_BONUS = 15; // seconds off for finding a level's golden snowflake
 function foundFlakes() { try { return new Set(JSON.parse(lsGet(LS.flakes) || '[]')); } catch (e) { return new Set(); } }
 function collectFlake(o) {
     o.used = true; state.flakeTaken = true;
-    bonus(3, 'Golden snowflake!');
+    bonus(FLAKE_BONUS, 'Golden snowflake!');
     sfx.chime();
     emit('spark', o.x, o.y - 40, 14, { color: '242,201,76', speed: 140, life: 0.9, size: 7 });
     emit('pop', o.x, o.y - 40, 1, { color: '255,224,138', speed: 0, life: 0.6, size: 16 });
@@ -2147,7 +2148,7 @@ function showLevelIntro() {
         <span class="eyebrow">${state.runType === 'single' ? 'Level select \u00b7 ' : ''}${L.bonus ? 'Bonus round' : 'Level ' + (state.level + 1) + ' of ' + LEVELS.length}</span>
         <h2>${L.name}</h2>
         <p>${L.intro}</p>
-        <p class="flake-note"><svg aria-hidden="true" viewBox="0 0 100 100" width="20" height="20">${SPRITE_SVG.goldflake}</svg>${foundFlakes().has(state.level) ? 'You found this level\u2019s golden snowflake. It\u2019s still worth \u22123 s.' : 'A golden snowflake is hidden off the main line. Find it for \u22123 s.'}</p>
+        <p class="flake-note"><svg aria-hidden="true" viewBox="0 0 100 100" width="20" height="20">${SPRITE_SVG.goldflake}</svg>${foundFlakes().has(state.level) ? 'You found this level\u2019s golden snowflake. It\u2019s still worth \u2212' + FLAKE_BONUS + ' s.' : 'A golden snowflake is hidden off the main line. Find it for \u2212' + FLAKE_BONUS + ' s.'}</p>
         <dl class="stats">
             <dt>Length</dt><dd>${L.len.toLocaleString()} m</dd>
             ${L.chaser ? `<dt>Chaser</dt><dd>${CHASERS[L.chaser].label.replace(' closing in', '')}</dd>` : ''}
@@ -2194,7 +2195,7 @@ function finishLevel() {
             <dt>Skiing</dt><dd>${fmtTime(state.elapsed)}</dd>
             <dt>Penalties</dt><dd>+${state.pen.toFixed(1)} s</dd>
             <dt>Bonuses</dt><dd>−${state.bon.toFixed(1)} s</dd>`}
-            <dt>Golden snowflake</dt><dd>${state.flakeTaken ? 'Found! \u22123 s' : 'Still hidden'}</dd>
+            <dt>Golden snowflake</dt><dd>${state.flakeTaken ? 'Found! \u2212' + FLAKE_BONUS + ' s' : 'Still hidden'}</dd>
             <dt>Secrets found</dt><dd>${foundFlakes().size} / ${LEVELS.length}</dd>
             <dt>Run total</dt><dd>${fmtTime(state.runTime)}</dd>
         </dl>
@@ -2217,7 +2218,7 @@ function showSingleDone(L, t, isBest) {
             <dt>Penalties</dt><dd>+${state.pen.toFixed(1)} s</dd>
             <dt>Bonuses</dt><dd>\u2212${state.bon.toFixed(1)} s</dd>
             <dt>Your best here</dt><dd>${fmtTime(best)}</dd>`}
-            <dt>Golden snowflake</dt><dd>${state.flakeTaken ? 'Found! \u22123 s' : 'Still hidden'}</dd>
+            <dt>Golden snowflake</dt><dd>${state.flakeTaken ? 'Found! \u2212' + FLAKE_BONUS + ' s' : 'Still hidden'}</dd>
             <dt>Secrets found</dt><dd>${foundFlakes().size} / ${LEVELS.length}</dd>
         </dl>
         ${isBest ? '<span class="pill tag-bonus" style="align-self:flex-start">New personal best!</span>' : ''}

@@ -418,7 +418,7 @@ win.
     obstacles cleared around it and kept out of lava rivers and cloud gaps.
   - It hovers, spins and sparkles. A soft gold glow at the screen edge hints
     when it's nearby but off screen.
-  - Grabbing it, even mid-jump, takes −3 s. Found levels are saved in
+  - Grabbing it, even mid-jump, takes −15 s. Found levels are saved in
     `sz_flakes`.
   - The intro card mentions it. Results show "Golden snowflake: Found! /
     Still hidden" and "Secrets found n / 9". Level Select has a
