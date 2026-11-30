@@ -716,13 +716,31 @@ const SLALOM_GATES = 30, SLALOM_GAP = 460, SLALOM_MISS = 3;
 function buildSlalom(i) {
     const L = LEVELS[i], r = rng(L.seed * 13 + 5), halfW = L.halfW || 700;
     const objs = [], gateKey = keyFor(L, 'gate');
-    const amp = Math.min(240, halfW - 160);
-    let side = r() < 0.5 ? -1 : 1, y = 900;
-    for (let n = 0; n < SLALOM_GATES; n++) {
-        const x = side * (amp * (0.45 + r() * 0.55));
-        objs.push({ role: 'gate', key: gateKey, x, y, size: ROLES.gate.size, hit: false, used: false, vx: 0, vy: 0, t: r() * 10, scale: 1, slalom: true, n });
-        side = -side; y += SLALOM_GAP * (0.85 + r() * 0.3);
+    // Mostly gentle swings, some straighter runs with a slight weave, and the odd wide swing.
+    const maxX = halfW - 150;
+    const SECTIONS = [
+        { w: 0.52, len: [4, 7], amp: [60, 110] },    // gentle slalom
+        { w: 0.30, len: [3, 5], amp: [20, 45] },     // straighter run, slight weave
+        { w: 0.18, len: [1, 2], amp: [190, 240] }    // occasional wide swing
+    ];
+    let side = r() < 0.5 ? -1 : 1, y = 900, cx = 0, n = 0, last = 1, wide = 0;
+    while (n < SLALOM_GATES) {
+        let v = r(), sec = SECTIONS[0];
+        for (const S of SECTIONS) { if ((v -= S.w) <= 0) { sec = S; break; } }
+        if (sec === SECTIONS[2] && last === 2) sec = SECTIONS[0];   // never two wide sections back to back
+        if (last !== 2 && ((n >= 9 && wide === 0) || (n >= 20 && wide < 2))) sec = SECTIONS[2];   // at least two wide swings per course
+        if (sec === SECTIONS[2]) wide++;
+        last = SECTIONS.indexOf(sec);
+        const count = Math.min(SLALOM_GATES - n, sec.len[0] + Math.floor(r() * (sec.len[1] - sec.len[0] + 1)));
+        for (let k = 0; k < count; k++, n++) {
+            cx = Math.max(-140, Math.min(140, cx + (r() * 2 - 1) * 40));   // the course line drifts slowly
+            const amp = sec.amp[0] + r() * (sec.amp[1] - sec.amp[0]);
+            const x = Math.max(-maxX, Math.min(maxX, cx + side * amp));
+            objs.push({ role: 'gate', key: gateKey, x, y, size: ROLES.gate.size, hit: false, used: false, vx: 0, vy: 0, t: r() * 10, scale: 1, slalom: true, n });
+            side = -side; y += SLALOM_GAP * (0.85 + r() * 0.3);
+        }
     }
+    const amp = 240; // scenery stays clear of the widest swings
     // A little scenery well off the gate line, so each slope still looks like itself.
     if ((THEMES[L.theme].edge) !== 'void') {
         const deco = ['tree', 'rock', 'bush'].filter(k => L.mix[k] || k === 'tree');
