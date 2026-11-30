@@ -211,6 +211,14 @@ Drag a cartridge into the console (or tap one) to play.
    sheep scatter, penguins toboggan away, balloons pop, kites tug, baby
    dragons hiccup smoke, the stowaway kitten chases your tracks, harps play a
    chord, geysers rumble before they erupt, and thin ice cracks behind you.
+   Every level has its own look for the skier (beanie, sun hat, heat suit,
+   propeller cap, halo, scarf and earmuffs, party hat, aviator cap), a
+   landmark or two off the main line (snowman family, smoking log cabin, oasis
+   with a camel caravan, a snoring dragon, cloud castle, cherub choir, igloo,
+   gingerbread house, the zeppelin's waving captain), background life
+   (snowfall, deer and butterflies, aurora, gumdrop rain, spinning
+   propellers) and a postcard on its intro card. Set a best time and your
+   **ghost** skis with you on the next attempt.
 
 ## Planned Enhancements
 
