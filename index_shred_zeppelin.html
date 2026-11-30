@@ -54,6 +54,9 @@
         background: var(--chip); font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 14px; color: var(--chip-ink);
     }
     .chip.bonus { background: var(--good-bg); color: var(--good); }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip.tuck { background: #DCE9FF; color: #1E46B0; }
+    #tuck-btn.on { background: #DCE9FF; border-color: #3D7BFF; color: #1E46B0; }
     .chip[hidden] { display: none; }
 
     #hud-chase {
@@ -259,6 +262,8 @@
     @media (max-width: 600px) {
         #hud-clock, #hud-right { top: max(12px, env(safe-area-inset-top)); }
         #hud-clock { left: 12px; padding: 10px 14px; min-width: 150px; }
+        #hud-clock { max-width: calc(100vw - 196px); }
+        #hud-clock .chip { font-size: 12px; padding: 3px 8px; }
         #clock { font-size: 30px; }
         #clock-sub { font-size: 12px; }
         #hud-right { right: 12px; gap: 8px; }
@@ -274,6 +279,11 @@
         .ob { padding: 14px; }
         .ob-art { height: 104px; }
         .ob-art svg { width: 88px; height: 88px; }
+    }
+    /* Very narrow phones: the clock card already says the level, so drop the level card. */
+    @media (max-width: 360px) {
+        #level-card { display: none; }
+        #hud-clock { max-width: calc(100vw - 84px); }
     }
     /* Short screens (phones in landscape): compact HUD so the slope stays visible. */
     @media (max-height: 500px) {
@@ -309,7 +319,7 @@
 <div id="hud-clock" class="hud glass">
     <span id="clock">0:00.0</span>
     <span id="clock-sub">0 / 600 m · Level 1</span>
-    <span id="pen-chip" class="chip" hidden></span>
+    <span class="chip-row"><span id="pen-chip" class="chip" hidden></span><span id="tuck-chip" class="chip tuck" hidden>Tucked &middot; fast</span></span>
 </div>
 <div id="hud-chase" class="hud glass" hidden>
     <svg id="chase-icon" aria-hidden="true" viewBox="0 0 100 100" width="36" height="36"></svg>
@@ -370,10 +380,10 @@
         </header>
         <div class="howto-controls">
             <div><b>Keyboard:</b> ← → steer · ↓ tuck for speed · Space jump · X trick in the air · P pause</div>
-            <div><b>Phone:</b> tilt to steer, hold Tuck to go faster, tap Jump and Trick. No tilt? Hold the left or right side of the screen.</div>
+            <div><b>Phone:</b> tilt to steer. <b>Tap anywhere</b> to jump, tap again in the air for a trick. Hold <b>Tuck</b> (or lean the top of the phone away from you) to go faster. No tilt? Hold the left or right side of the screen to steer and use the Jump and Trick buttons.</div>
         </div>
         <p class="compact-only rules-line">Race the clock. Soft hit <b>+1&ndash;2&nbsp;s</b> &middot; hard hit <b>+5&nbsp;s</b> &middot; gates &amp; tricks <b>&minus;1&nbsp;s</b></p>
-        <p class="compact-only ctl-line ctl-touch"><b>Tilt</b> to steer &middot; hold <b>Tuck</b> for speed &middot; <b>Jump</b> &middot; <b>Trick</b> in the air</p>
+        <p class="compact-only ctl-line ctl-touch"><b>Tilt</b> to steer &middot; <b>tap</b> to jump &middot; <b>tap again</b> in the air to trick &middot; hold <b>Tuck</b> or lean forward to go fast</p>
         <p class="compact-only ctl-line ctl-keys"><b>&larr; &rarr;</b> steer &middot; <b>&darr;</b> tuck &middot; <b>Space</b> jump &middot; <b>X</b> trick</p>
         <div id="howto-grid" class="grid"></div>
         <p id="howto-caption" class="compact-only howto-caption" aria-live="polite">Tap a character to see what it does.</p>
@@ -1146,6 +1156,13 @@ function updateTouchSides() {
 }
 canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
+    if (tilt.on) {
+        // Tilt steers, so the whole screen is a button: tap to jump, tap again in the air to trick.
+        if (state.phase !== 'playing') return;
+        ensureAudio();
+        if (state.sk.air > 0) doTrick(); else doJump();
+        return;
+    }
     touch.pointers.set(e.pointerId, e.clientX); updateTouchSides();
 });
 canvas.addEventListener('pointermove', (e) => { if (touch.pointers.has(e.pointerId)) { touch.pointers.set(e.pointerId, e.clientX); updateTouchSides(); } });
@@ -1725,6 +1742,16 @@ function drawObj(o) {
 
 function drawSkier() {
     const sk = state.sk, size = 125;
+    if (sk.tuck && sk.speed > 300 && state.phase === 'playing') {
+        const theme = LEVELS[state.level].theme;
+        const p = B.stroke(theme === 'lava' || theme === 'zeppelin' ? 'rgba(255,255,255,0.55)' : 'rgba(127,166,217,0.6)', 3);
+        for (let k = 0; k < 7; k++) {
+            const lx = sk.x + ((k * 37) % 120) - 60 + (k % 2 ? 50 : -50) * 0.6;
+            const ly = sk.y - 40 - ((state.t * 900 + k * 61) % 220);
+            p.moveTo(lx, ly); p.lineTo(lx, ly + 26 + (k % 3) * 8);
+        }
+        B.flush();
+    }
     const sh = 1 - Math.min(0.5, sk.z / 140);
     ctx.fillStyle = 'rgba(191,209,230,0.7)';
     ctx.beginPath(); ctx.ellipse(sk.x, sk.y, 30 * sh, 6 * sh, 0, 0, Math.PI * 2); ctx.fill();
@@ -1769,7 +1796,7 @@ function drawChaser() {
 
 // ---- HUD ----
 const el = (id) => document.getElementById(id);
-const clockEl = el('clock'), subEl = el('clock-sub'), chipEl = el('pen-chip'), levelCardEl = el('level-card');
+const clockEl = el('clock'), subEl = el('clock-sub'), chipEl = el('pen-chip'), levelCardEl = el('level-card'), tuckChipEl = el('tuck-chip'), tuckBtnEl = el('tuck-btn');
 const chaseEl = el('hud-chase'), chaseLabel = el('chase-label'), chaseDist = el('chase-dist'), chaseFill = el('chase-fill'), chaseIcon = el('chase-icon');
 let lastChaseKind = null;
 function updateHud() {
@@ -1786,6 +1813,9 @@ function updateHud() {
         chipEl.textContent = net > 0 ? `+${net.toFixed(1)} s penalties` : `−${(-net).toFixed(1)} s bonus`;
     }
     levelCardEl.textContent = `Level ${state.level + 1} / ${LEVELS.length}`;
+    const tucked = !!(state.sk && state.sk.tuck && state.phase === 'playing');
+    if (tuckChipEl.hidden === tucked) tuckChipEl.hidden = !tucked;
+    tuckBtnEl.classList.toggle('on', tucked);
     const c = state.chaser;
     if (c && c.active && state.phase === 'playing') {
         chaseEl.hidden = false;
@@ -2071,7 +2101,10 @@ function loop(ts) {
         if (n !== state.countShown) {
             state.countShown = n;
             if (n > 0) { toast(String(n), true, 1); sfx.tick(); }
-            else { state.phase = 'playing'; toast('Go!', true, 0.8); sfx.go(); }
+            else {
+                state.phase = 'playing'; sfx.go();
+                if (tilt.on && state.level === 0) toast('Go! Tap anywhere to jump', true, 2.2); else toast('Go!', true, 0.8);
+            }
         }
         if (state.toastT > 0) { state.toastT -= dt; if (state.toastT <= 0) toastEl.classList.add('off'); }
     } else if (state.phase === 'playing') {

@@ -5,6 +5,38 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: tap to jump, tap again to trick, visible tuck
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #30)
+
+### What shipped
+
+- **Tap controls with tilt:** while tilt steers, tapping anywhere on the slope
+  jumps, and tapping again in the air does a trick. It fires on touch-down,
+  so there is no delay. With no tilt sensor, the screen halves still steer,
+  so taps don't jump. The Jump and Trick buttons stay.
+- **Tuck is visible:**
+  - a blue "Tucked · fast" chip in the clock card
+  - the Tuck button lights up, including when you tuck by leaning the phone
+  - speed lines stream past the skier
+  - Tuck itself is unchanged: hold the button or tip the top of the phone
+    away from you by more than 10°.
+- **How to play explains the phone controls:** tap to jump, tap again to
+  trick, hold Tuck or lean forward. Level 1 says "Go! Tap anywhere to jump"
+  when tilt is on.
+- **The HUD fits narrow phones:** the clock card wraps its chips instead of
+  running under the level card. On phones 360 px wide or narrower, the
+  level card hides, because the clock card already shows the level.
+
+### Verification
+
+- 7 new phone checks pass: tap jumps without steering, a second tap in the
+  air tricks (−1 s), the tuck chip and button react to leaning, and the
+  halves still steer without tilt.
+- The 26 gameplay checks pass. How to play still fits three phone sizes.
+- There is no HUD overlap on iPhone 13, iPhone SE, Pixel 7 and landscape.
+
+
 ## 2026-11-30 — Shred Zeppelin: smooth steering again (performance fix)
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #29)
