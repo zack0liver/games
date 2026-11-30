@@ -176,14 +176,23 @@
     .tag-chaser { background: #E8E1FF; color: #4B32A8; }
     .tag-weather { background: #E3E8F2; color: #14213D; }
     .tag-player { background: #E3E8F2; color: #14213D; }
+    .tag-spin { background: #DCEFFF; color: #1E46B0; }
     .small-note { font-size: 13px; color: var(--muted); }
     .card.card-wide { width: min(760px, 100%); }
-    .play-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choose-label { margin: 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15px; color: var(--ink) !important; }
+    .play-modes { display: flex; flex-direction: column; gap: 10px; }
     .play-mode {
-        all: unset; cursor: pointer; box-sizing: border-box; border-radius: 18px; padding: 14px 16px;
-        display: flex; flex-direction: column; gap: 4px; border: 2px solid var(--line); background: #FFFFFF;
+        all: unset; cursor: pointer; box-sizing: border-box; border-radius: 18px; padding: 10px 16px 10px 10px;
+        display: flex; align-items: center; gap: 12px; border: 2px solid var(--line); background: #FFFFFF;
     }
+    .pm-icon { width: 54px; height: 54px; flex: none; background: var(--snow); border-radius: 14px; }
+    .play-mode.primary .pm-icon { background: rgba(255,255,255,0.92); }
+    .pm-text { display: flex; flex-direction: column; gap: 2px; }
     .play-mode b { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 21px; color: var(--ink); }
+    .chaser-setting .seg-opt { padding: 8px 12px; border-radius: 12px; }
+    .chaser-setting .seg-opt b { font-size: 15px; }
+    .chaser-setting .seg-opt span { font-size: 12px; }
+    .muted-note { font-weight: 400; }
     .play-mode span { font-size: 13px; line-height: 1.35; color: var(--muted); }
     .play-mode.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 10px 24px rgba(255,90,78,0.3); }
     .play-mode.primary b, .play-mode.primary span { color: #FFFFFF; }
@@ -203,6 +212,7 @@
     .level-tile.dark { color: #FFFFFF; }
     .level-tile { position: relative; }
     .level-tile .lt-flake { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; grid-row: auto; }
+    .secrets-pill[hidden] { display: none; }
     .secrets-pill { background: #FFF3C4; color: #8A5A00; font-size: 13px; padding: 6px 12px; margin-left: auto; align-self: center; }
     .flake-note { display: flex; align-items: center; gap: 8px; }
     .flake-note svg { flex: none; }
@@ -237,10 +247,12 @@
     body.compact .ob[aria-pressed="true"] { outline: 2px solid var(--accent); }
     body.compact .ob, body.compact .cast-item { box-shadow: inset 0 -3px 0 var(--tagc, transparent), 0 1px 2px rgba(20,33,61,0.06); }
     [data-tag="soft"] { --tagc: #F2C94C; } [data-tag="hard"] { --tagc: #FF5A4E; } [data-tag="bonus"] { --tagc: #34B36E; }
-    [data-tag="chaser"] { --tagc: #8B6FE0; } [data-tag="weather"] { --tagc: #9AA8C0; } [data-tag="player"] { --tagc: #14213D; }
+    [data-tag="chaser"] { --tagc: #8B6FE0; } [data-tag="weather"] { --tagc: #9AA8C0; } [data-tag="spin"] { --tagc: #7FB2FF; } [data-tag="player"] { --tagc: #14213D; }
     body.compact .howto-caption { margin: 0; min-height: 2.8em; padding: 8px 12px; border-radius: 12px; background: var(--snow); font-size: 13px; color: var(--ink); }
     body.compact .stats { gap: 2px 12px; font-size: 13px; }
-    body.compact .play-mode { padding: 10px 12px; border-radius: 14px; }
+    body.compact .play-mode { padding: 8px 12px 8px 8px; border-radius: 14px; gap: 10px; }
+    body.compact .pm-icon { width: 44px; height: 44px; border-radius: 11px; }
+    body.compact .choose-label { font-size: 14px; }
     body.compact .play-mode b { font-size: 17px; }
     body.compact .play-mode span { font-size: 12px; }
     body.compact .level-grid { gap: 6px; }
@@ -392,17 +404,19 @@
             <span class="eyebrow">Downhill time trial</span>
             <h1 id="title-h">Shred Zeppelin</h1>
         </div>
-        <p>Nine runs from snowy slopes to the top of an airship. Finish fast. Crashes cost seconds, and something is always chasing you.</p>
-        <div class="seg" role="group" aria-labelledby="mode-label">
-            <span class="seg-label" id="mode-label">When something catches you</span>
-            <div class="seg-opts">
-                <button type="button" class="seg-opt" data-mode="full" aria-pressed="true"><b>Full Throttle</b><span>Get caught and your run is over.</span></button>
-                <button type="button" class="seg-opt" data-mode="lives" aria-pressed="false"><b>Whole Lotta Lives</b><span>Get caught, lose 10 s, keep going.</span></button>
-            </div>
-        </div>
+        <p>Race nine slopes from snowy hills to the top of an airship. Crashes cost seconds, and something is always chasing you.</p>
+        <p class="choose-label">How do you want to ride?</p>
         <div class="play-modes">
-            <button id="start-btn" class="play-mode primary" type="button"><b>Mega Run</b><span>All 9 levels back to back. Your total time goes on the leaderboard.</span></button>
-            <button id="select-btn" class="play-mode" type="button"><b>Level Select</b><span>Play any level on its own and beat your best time.</span></button>
+            <button id="start-btn" class="play-mode primary" type="button"><svg aria-hidden="true" viewBox="0 0 100 100" class="pm-icon"></svg><span class="pm-text"><b>Mega Run</b><span>All 9 levels in a row. Your total time goes on the leaderboard.</span></span></button>
+            <button id="select-btn" class="play-mode" type="button"><svg aria-hidden="true" viewBox="0 0 100 100" class="pm-icon"></svg><span class="pm-text"><b>Pick a Level</b><span>Play any level. Beat your best time and hunt for golden snowflakes.</span></span></button>
+            <button id="slalom-btn" class="play-mode" type="button"><svg aria-hidden="true" viewBox="0 0 100 100" class="pm-icon"></svg><span class="pm-text"><b>Slalom Challenge</b><span>Race through 30 gates on any slope. No chasers.</span></span></button>
+        </div>
+        <div class="seg chaser-setting" role="group" aria-labelledby="mode-label">
+            <span class="seg-label" id="mode-label">If a chaser catches you <span class="muted-note">(Mega Run and levels)</span></span>
+            <div class="seg-opts">
+                <button type="button" class="seg-opt" data-mode="full" aria-pressed="true"><b>Full Throttle</b><span>Run over</span></button>
+                <button type="button" class="seg-opt" data-mode="lives" aria-pressed="false"><b>Whole Lotta Lives</b><span>Lose 10 s, keep going</span></button>
+            </div>
         </div>
         <div class="btn-row"><button id="howto-btn" class="btn secondary" type="button">How to play</button></div>
         <p id="title-best" class="small-note"></p>
@@ -437,7 +451,7 @@
     <div class="card card-wide">
         <header class="levels-head">
             <div style="display:flex;flex-direction:column;gap:8px">
-                <span class="eyebrow">Level select</span>
+                <span class="eyebrow" id="levels-eyebrow">Pick a level</span>
                 <h1 id="levels-h">Pick a slope</h1>
             </div>
             <span id="levels-secrets" class="pill secrets-pill"></span>
@@ -676,6 +690,80 @@ const ROLL_COLOR = {};
     }
 })();
 
+// ---- Gates and slick patches are separate obstacles ----
+// Each gate sprite loses its built-in slick; the slick becomes its own patch with the same colours.
+const GATE_W = 4 / 3;            // gates are drawn a third wider than the art
+const SLICK_KEY = {};            // gate key -> its level's slick patch key
+(function () {
+    const re = /<ellipse cx="50" cy="82"[^>]*fill="([^"]+)"[^>]*\/><ellipse cx="44" cy="(?:79|80)"[^>]*fill="([^"]+)"[^>]*\/>/;
+    for (const g of ['gate', 'loggate', 'sandgate', 'torchgate', 'rainbowgate', 'goldgate', 'icegate', 'candygate', 'buntinggate']) {
+        const m = SPRITE_SVG[g].match(re);
+        if (!m) continue;
+        SPRITE_SVG[g] = SPRITE_SVG[g].replace(re, '');
+        const k = g === 'gate' ? 'slick' : g.replace('gate', '') + 'slick';
+        SLICK_KEY[g] = k;
+        SPRITE_SVG[k] = `<ellipse cx="50" cy="70" rx="46" ry="17" fill="${m[1]}"/><ellipse cx="50" cy="72" rx="34" ry="10" fill="${m[1]}" opacity="0.6"/><ellipse cx="40" cy="65" rx="18" ry="5" fill="${m[2]}"/><ellipse cx="64" cy="76" rx="9" ry="2.5" fill="${m[2]}"/>`;
+    }
+})();
+Object.assign(NAMES, { slick: 'Ice slick', logslick: 'Icy puddle', sandslick: 'Sand swirl', torchslick: 'Lava slick', rainbowslick: 'Rainbow puddle',
+    goldslick: 'Cloud swirl', iceslick: 'Ice slick', candyslick: 'Sugar slick', buntingslick: 'Oil slick' });
+const SLICK_SPIN_MSG = { slick: 'Ice slick! Spin!', logslick: 'Icy puddle! Spin!', sandslick: 'Sand swirl! Spin!', torchslick: 'Lava slick! Spin!',
+    rainbowslick: 'Rainbow spin!', goldslick: 'Cloud spin!', iceslick: 'Ice slick! Spin!', candyslick: 'Sugar slick! Spin!', buntingslick: 'Oil slick! Spin!' };
+
+// ---- Slalom Challenge: a gate course on any of the nine slopes ----
+const SLALOM_GATES = 30, SLALOM_GAP = 460, SLALOM_MISS = 3;
+function buildSlalom(i) {
+    const L = LEVELS[i], r = rng(L.seed * 13 + 5), halfW = L.halfW || 700;
+    const objs = [], gateKey = keyFor(L, 'gate');
+    const amp = Math.min(300, halfW - 140);
+    let side = r() < 0.5 ? -1 : 1, y = 900;
+    for (let n = 0; n < SLALOM_GATES; n++) {
+        const x = side * (amp * (0.45 + r() * 0.55));
+        objs.push({ role: 'gate', key: gateKey, x, y, size: ROLES.gate.size, hit: false, used: false, vx: 0, vy: 0, t: r() * 10, scale: 1, slalom: true, n });
+        side = -side; y += SLALOM_GAP * (0.85 + r() * 0.3);
+    }
+    // A little scenery well off the gate line, so each slope still looks like itself.
+    if ((THEMES[L.theme].edge) !== 'void') {
+        const deco = ['tree', 'rock', 'bush'].filter(k => L.mix[k] || k === 'tree');
+        for (let yy = 700; yy < y; yy += 260) {
+            const role = deco[Math.floor(r() * deco.length)];
+            const x = (r() < 0.5 ? -1 : 1) * (amp + 190 + r() * Math.max(40, halfW - amp - 260));
+            if (Math.abs(x) < halfW - 40) objs.push({ role, key: keyFor(L, role, r), x, y: yy, size: ROLES[role].size, hit: false, used: false, vx: 0, vy: 0, t: 0, scale: 1 });
+        }
+    }
+    objs.sort((a, b) => a.y - b.y);
+    return { objs, bands: [], steps: [], len: y + 500, halfW };
+}
+function slalomGate(o, through) {
+    const S = state.slalom;
+    if (!S) return;
+    o.used = true;
+    if (through) { o.passed = true; S.passed++; sfx.ding(); }
+    else { o.missed = true; S.missed++; state.pen += SLALOM_MISS; toast(`Missed gate +${SLALOM_MISS} s`, false, 1.2); sfx.bump(); }
+    S.next = o.n + 1;
+}
+function sweepSlalom() {
+    if (!state.slalom) return;
+    for (const o of state.objs) if (o.slalom && !o.used && state.sk.y - o.y > 40) slalomGate(o, false);
+}
+// The next gate glows; passed gates get a green tick, missed ones a red cross.
+function drawSlalomMark(o, s) {
+    const w = s * 0.36 * GATE_W;
+    if (!o.used && state.slalom && o.n === state.slalom.next) {
+        ctx.strokeStyle = `rgba(255,90,78,${(0.45 + 0.35 * Math.sin(state.t * 6)).toFixed(2)})`; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(o.x, o.y - 6, w, 14, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (o.passed || o.missed) {
+        const y = o.y - s * 1.0;
+        ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = o.passed ? '#2A9A5F' : '#E04236';
+        ctx.beginPath();
+        if (o.passed) { ctx.moveTo(o.x - 9, y); ctx.lineTo(o.x - 2, y + 7); ctx.lineTo(o.x + 10, y - 7); }
+        else { ctx.moveTo(o.x - 8, y - 8); ctx.lineTo(o.x + 8, y + 8); ctx.moveTo(o.x + 8, y - 8); ctx.lineTo(o.x - 8, y + 8); }
+        ctx.stroke();
+    }
+}
+function slalomBest(i) { const v = parseFloat(lsGet('sz_slalom_' + i)); return isFinite(v) ? v : null; }
+
 // ---- Ground art: each level paints its own surface (world space) ----
 // Painters add shapes to batched paths (one fill or stroke per colour per frame),
 // which keeps hundreds of grass blades, ripples and sprinkles cheap on phones.
@@ -867,7 +955,8 @@ const ROLES = {
     ramp:        { tier: 'ramp', size: 110, hw: 0.4, hd: 26 },
     blizzard:    { tier: 'weather', size: 120, hw: 0, hd: 0 },
     patch:       { tier: 'zone', size: 220, hw: 0.44, hd: 40, zone: 0.55 },
-    flake:       { tier: 'secret', size: 64, hw: 0, hd: 0 }
+    flake:       { tier: 'secret', size: 64, hw: 0, hd: 0 },
+    slick:       { tier: 'slick', size: 110, hw: 0.4, hd: 16 }
 };
 const HARD_PEN = 5, CATCH_PEN = 10, PX_PER_M = 40;
 
@@ -940,6 +1029,7 @@ const LEVELS = [
 // Sprite key for a role on a level (a swap can list several looks; r picks one).
 function keyFor(L, role, r) {
     if (role === 'flake') return 'goldflake';
+    if (role === 'slick') return SLICK_KEY[keyFor(L, 'gate')] || 'slick';
     const v = L.swap[role];
     if (!v) return role;
     return Array.isArray(v) ? v[Math.floor((r ? r() : 0) * v.length)] : v;
@@ -1010,13 +1100,13 @@ function drawSprite(key, x, y, size, opts) {
     const c = sprite(key, size);
     if (!c) return;
     const o = opts || {};
-    if (o.rot || o.flip || o.sy || o.alpha !== undefined || o.pivot !== undefined) {
+    if (o.rot || o.flip || o.sy || o.sx || o.alpha !== undefined || o.pivot !== undefined) {
         ctx.save();
         if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
         const pv = o.pivot === undefined ? 0.5 : o.pivot;
         ctx.translate(x, y - size * (0.94 - pv));
         if (o.rot) ctx.rotate(o.rot);
-        ctx.scale(o.flip ? -1 : 1, o.sy || 1);
+        ctx.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
         ctx.drawImage(c, -size / 2, -size * pv, size, size);
         ctx.restore();
     } else {
@@ -1052,9 +1142,10 @@ function fmtTime(sec) {
     const m = Math.floor(tenths / 600), s = Math.floor((tenths % 600) / 10);
     return (neg ? '−' : '') + m + ':' + String(s).padStart(2, '0') + '.' + (tenths % 10);
 }
+function bonusRound() { return !!LEVELS[state.level].bonus && state.runType !== 'slalom'; }
 function levelTime() {
     const L = LEVELS[state.level];
-    if (L.bonus) return -state.bon;
+    if (bonusRound()) return -state.bon;
     return Math.max(0, state.elapsed + state.pen - state.bon);
 }
 
@@ -1103,6 +1194,16 @@ function buildLevel(i) {
         }
     }
     for (const f of L.babies) add('baby', (r() * 2 - 1) * (halfW - 200), len * f, { dir: r() < 0.5 ? -1 : 1 });
+    // Slick patches (once part of the gates) are their own spots on the slope.
+    if (!L.bonus) {
+        const sr = rng(L.seed * 11 + 7);
+        for (let k = 0, n = Math.round(L.len / 110); k < n; k++) {
+            const sx = (sr() * 2 - 1) * (halfW - 120), sy = 900 + sr() * (len - 1400);
+            if (bands.some(b => sy > b.y - 120 && sy < b.y + b.h + 60)) continue;
+            if (objs.some(o => Math.abs(o.x - sx) < 110 && Math.abs(o.y - sy) < 90)) continue;
+            add('slick', sx, sy);
+        }
+    }
     // One golden snowflake per level, tucked toward a side of the wide course.
     const fr = rng(L.seed * 7 + 3), side = fr() < 0.5 ? -1 : 1;
     const fx = side * (halfW - 90 - fr() * 70);
@@ -1122,7 +1223,7 @@ function startLevel(i, keepRun) {
     // In Level Select, count the distance of earlier levels so "the yeti shows up after 2,000 m" still holds.
     if (state.runType === 'single') state.runDist = LEVELS.slice(0, i).reduce((a, L) => a + L.len, 0);
     el('fx').className = LEVELS[i].theme;
-    const course = buildLevel(i);
+    const course = state.runType === 'slalom' ? buildSlalom(i) : buildLevel(i);
     Object.assign(state, {
         objs: course.objs, bands: course.bands, steps: course.steps, finishY: course.len, halfW: course.halfW,
         elapsed: 0, pen: 0, bon: 0, weather: 0, levelDist: 0, lastSafeX: 0, parts: [], decals: [], flakeTaken: false, crackDist: 0, gust: null, gustTimer: 6 + Math.random() * 3,
@@ -1132,7 +1233,8 @@ function startLevel(i, keepRun) {
     state.flakeObj = state.objs.find(o => o.role === 'flake');
     const L = LEVELS[i];
     state.chaser = null;
-    if (L.chaser) state.chaser = { kind: L.chaser, y: -80 * PX_PER_M, active: false, startAt: 0.12 * course.len };
+    state.slalom = state.runType === 'slalom' ? { total: SLALOM_GATES, passed: 0, missed: 0, next: 0 } : null;
+    if (L.chaser && !state.slalom) state.chaser = { kind: L.chaser, y: -80 * PX_PER_M, active: false, startAt: 0.12 * course.len };
     if (!keepRun) state.runDist = state.runDist || 0;
     updateHud(true);
     showLevelIntro();
@@ -1346,7 +1448,7 @@ muteBtn.addEventListener('click', () => { ensureAudio(); muted = !muted; lsSet(L
 function update(dt) {
     const L = LEVELS[state.level], sk = state.sk;
     state.elapsed += dt;
-    if (L.bonus) { state.bonusLeft -= dt; if (state.bonusLeft <= 0) { finishLevel(); return; } }
+    if (bonusRound()) { state.bonusLeft -= dt; if (state.bonusLeft <= 0) { finishLevel(); return; } }
     const speedScale = L.speed || 1;
 
     // Timers
@@ -1455,6 +1557,7 @@ function update(dt) {
     if (state.weather > 0) state.weather -= dt;
 
     updateObjects(dt);
+    sweepSlalom();
     if (L.theme === 'ice' && sk.z <= 0 && sk.tumble <= 0 && sk.speed > 220) {
         state.crackDist += sk.speed * dt;
         if (state.crackDist > 95) { state.crackDist = 0; state.decals.push({ x: sk.x, y: sk.y - 8, a: Math.PI + (Math.random() - 0.5), t: 0, seed: Math.floor(Math.random() * 1e6) }); if (state.decals.length > 40) state.decals.shift(); }
@@ -1675,15 +1778,19 @@ function collide(o) {
         return;
     }
     if (o.role === 'gate') {
+        // Gates never penalize a pole touch. Most of the skier between the poles counts as through.
         if (!o.used && dy >= 0 && dy < 30) {
             o.used = true;
-            const poleX = s * 0.36;
-            if (Math.abs(dx) < poleX - 8) {
-                bonus(1, 'Gate');
-                if (Math.abs(dx) < s * 0.12 && sk.z <= 0) { sk.spinFromH = sk.h; sk.noSteer = 0.6; toast(SLICK_MSG[o.key] || 'Spin!', true, 1); }
-            } else if (Math.abs(Math.abs(dx) - poleX) < 12 && sk.z <= 0 && sk.inv <= 0) {
-                o.hit = true; penalize(1, 'Clipped the pole', false);
-            }
+            const through = Math.abs(dx) <= s * 0.36 * GATE_W - 2;
+            if (o.slalom) slalomGate(o, through);
+            else if (through) bonus(1, 'Gate');
+        }
+        return;
+    }
+    if (o.role === 'slick') {
+        if (!o.used && sk.z <= 0 && Math.abs(dx) < s * R.hw && Math.abs(dy + s * 0.24) < R.hd + 6) {
+            o.used = true; sk.spinFromH = sk.h; sk.noSteer = 0.6;
+            toast(SLICK_SPIN_MSG[o.key] || 'Spin!', true, 1);
         }
         return;
     }
@@ -1888,7 +1995,7 @@ function render() {
     for (const o of state.objs) {
         if (o.y < top) continue;
         if (o.y > bot + 100) break;
-        if (o.role === 'patch' || o.role === 'ditch') { drawObj(o); continue; } // flat, always under
+        if (o.role === 'patch' || o.role === 'ditch' || o.role === 'slick') { drawObj(o); continue; } // flat, always under
         draw.push(o);
     }
     // Edge walls
@@ -1991,6 +2098,11 @@ function drawObj(o) {
         return;
     }
     if (o.role === 'flake') { if (!o.used) drawFlake(o); return; }
+    if (o.role === 'gate') {
+        drawSprite(o.key, o.x, o.y, s, { sx: GATE_W });
+        if (o.slalom) drawSlalomMark(o, s);
+        return;
+    }
     if (o.key === 'penguin' && o.slid > 0) { drawSprite(o.key, o.x, o.y, s, { rot: o.fdir * 1.35, pivot: 0.7 }); return; }
     if (o.role === 'toddler') { drawSprite(o.key, o.x, o.y - Math.abs(Math.sin(o.t * (o.fled > 0 ? 16 : 8))) * (o.fled > 0 ? 12 : 4), s, { flip: o.vx < 0 }); return; }
     if (o.role === 'baby') { drawSprite(o.key, o.x, o.y, s, { flip: o.dir < 0 }); return; }
@@ -2072,11 +2184,11 @@ const chaseEl = el('hud-chase'), chaseLabel = el('chase-label'), chaseDist = el(
 let lastChaseKind = null;
 function updateHud() {
     const L = LEVELS[state.level];
-    if (L.bonus) clockEl.textContent = fmtTime(Math.max(0, state.bonusLeft));
+    if (bonusRound()) clockEl.textContent = fmtTime(Math.max(0, state.bonusLeft));
     else clockEl.textContent = fmtTime(levelTime());
     const d = Math.min(L.len, Math.round(state.levelDist || 0));
-    subEl.textContent = L.bonus ? `${d.toLocaleString()} / ${L.len.toLocaleString()} m · Bonus` : `${d.toLocaleString()} / ${L.len.toLocaleString()} m · Level ${state.level + 1}`;
-    const net = L.bonus ? -state.bon : state.pen - state.bon;
+    subEl.textContent = state.slalom ? `Gate ${Math.min(state.slalom.passed + state.slalom.missed + 1, state.slalom.total)} / ${state.slalom.total} \u00b7 Slalom` : bonusRound() ? `${d.toLocaleString()} / ${L.len.toLocaleString()} m · Bonus` : `${d.toLocaleString()} / ${L.len.toLocaleString()} m · Level ${state.level + 1}`;
+    const net = bonusRound() ? -state.bon : state.pen - state.bon;
     if (Math.abs(net) < 0.05) chipEl.hidden = true;
     else {
         chipEl.hidden = false;
@@ -2122,14 +2234,14 @@ function setPlayingUi(on) {
 function bestFor(i) { const v = parseFloat(lsGet(LS.best(i))); return isFinite(v) ? v : null; }
 
 // The level's own obstacles, so players meet them before the race.
-const CAST_ORDER = ['tree', 'rock', 'flag', 'bush', 'ditch', 'snowball', 'owl', 'toddler', 'baby', 'gate', 'marshmallow', 'ramp', 'blizzard'];
-const TAGS = { hard: ['hard', 'Hard'], soft: ['soft', 'Soft'], bonus: ['bonus', 'Bonus'], ramp: ['bonus', 'Bonus'], weather: ['weather', 'Weather'] };
+const CAST_ORDER = ['tree', 'rock', 'flag', 'bush', 'ditch', 'snowball', 'owl', 'toddler', 'baby', 'gate', 'slick', 'marshmallow', 'ramp', 'blizzard'];
+const TAGS = { slick: ['spin', 'Spin'], hard: ['hard', 'Hard'], soft: ['soft', 'Soft'], bonus: ['bonus', 'Bonus'], ramp: ['bonus', 'Bonus'], weather: ['weather', 'Weather'] };
 function castHtml(L) {
     const items = [];
     for (const role of CAST_ORDER) {
-        const present = role === 'baby' ? L.babies.length > 0 : L.mix[role] > 0;
+        const present = role === 'baby' ? L.babies.length > 0 : role === 'slick' ? !L.bonus : L.mix[role] > 0;
         if (!present) continue;
-        const v = L.swap[role];
+        const v = role === 'slick' ? keyFor(L, 'slick') : L.swap[role];
         const keys = Array.isArray(v) ? v : [v || role];
         const tag = role === 'baby' ? ['hard', 'Avoid!'] : TAGS[ROLES[role].tier];
         for (const k of keys) items.push([k, tag]);
@@ -2143,6 +2255,18 @@ function showLevelIntro() {
     const L = LEVELS[state.level];
     state.phase = 'intro';
     setPlayingUi(false);
+    if (state.runType === 'slalom') {
+        const sb = slalomBest(state.level);
+        showPanel(`
+            <span class="eyebrow">Slalom challenge</span>
+            <h2>${L.name.replace('Bonus: ', '')} slalom</h2>
+            <p>Ski through all ${SLALOM_GATES} gates as fast as you can. The next gate glows. Touching a pole is fine; missing a gate costs +${SLALOM_MISS} s.</p>
+            <dl class="stats"><dt>Gates</dt><dd>${SLALOM_GATES}</dd>${sb !== null ? `<dt>Your best here</dt><dd>${fmtTime(sb)}</dd>` : ''}</dl>
+            <div class="btn-row"><button class="btn primary" type="button" id="go-btn">Go!</button></div>
+        `, beginCountdown);
+        el('go-btn').addEventListener('click', () => { ensureAudio(); beginCountdown(); });
+        return;
+    }
     const best = bestFor(state.level);
     showPanel(`
         <span class="eyebrow">${state.runType === 'single' ? 'Level select \u00b7 ' : ''}${L.bonus ? 'Bonus round' : 'Level ' + (state.level + 1) + ' of ' + LEVELS.length}</span>
@@ -2172,6 +2296,7 @@ function beginCountdown() {
 function finishLevel() {
     const L = LEVELS[state.level];
     const t = levelTime();
+    if (state.runType === 'slalom') { showSlalomDone(L, t); return; }
     state.runTime += t;
     state.runDist += L.len;
     state.phase = 'levelDone';
@@ -2205,6 +2330,33 @@ function finishLevel() {
     el('next-btn').addEventListener('click', nextLevel);
 }
 function nextLevel() { sfx.select(); startLevel(state.level + 1, true); }
+function showSlalomDone(L, t) {
+    state.phase = 'levelDone';
+    setPlayingUi(false);
+    sfx.fanfare();
+    const S = state.slalom, prev = slalomBest(state.level), isBest = prev === null || t < prev;
+    if (isBest) lsSet('sz_slalom_' + state.level, t.toFixed(1));
+    showPanel(`
+        <span class="eyebrow">Slalom challenge \u00b7 complete</span>
+        <h2>${L.name.replace('Bonus: ', '')} slalom</h2>
+        <dl class="stats">
+            <dt>Time</dt><dd class="big">${fmtTime(t)}</dd>
+            <dt>Gates made</dt><dd>${S.passed} / ${S.total}</dd>
+            <dt>Missed gates</dt><dd>${S.missed}${S.missed ? ` (+${S.missed * SLALOM_MISS} s)` : ''}</dd>
+            <dt>Your best here</dt><dd>${fmtTime(Math.min(t, prev === null ? t : prev))}</dd>
+        </dl>
+        <div class="btn-row" style="gap:6px">
+            ${S.missed === 0 ? '<span class="pill tag-bonus">Clean run!</span>' : ''}
+            ${isBest && prev !== null ? '<span class="pill tag-bonus">New personal best!</span>' : ''}
+        </div>
+        <div class="btn-row">
+            <button class="btn primary" type="button" id="retry-btn">Try again</button>
+            <button class="btn secondary" type="button" id="courses-btn">Courses</button>
+        </div>
+    `, retryLevel);
+    el('retry-btn').addEventListener('click', retryLevel);
+    el('courses-btn').addEventListener('click', goSlalom);
+}
 // Level Select results: retry, carry on to the next level, or pick another.
 function showSingleDone(L, t, isBest) {
     const best = bestFor(state.level), hasNext = state.level < LEVELS.length - 1;
@@ -2284,16 +2436,16 @@ function togglePause() {
         showPanel(`
             <span class="eyebrow">Paused</span>
             <h2>${LEVELS[state.level].name}</h2>
-            <dl class="stats"><dt>Level time</dt><dd>${fmtTime(levelTime())}</dd>${state.runType === 'single' ? '' : `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>`}</dl>
+            <dl class="stats"><dt>Level time</dt><dd>${fmtTime(levelTime())}</dd>${state.runType !== 'mega' ? '' : `<dt>Run so far</dt><dd>${fmtTime(state.runTime)}</dd>`}</dl>
             <div class="btn-row">
                 <button class="btn primary" type="button" id="resume-btn">Resume</button>
                 <button class="btn secondary" type="button" id="restart-btn">Restart level</button>
-                <button class="btn secondary" type="button" id="ptitle-btn">${state.runType === 'single' ? 'Levels' : 'Quit'}</button>
+                <button class="btn secondary" type="button" id="ptitle-btn">${state.runType === 'single' ? 'Levels' : state.runType === 'slalom' ? 'Courses' : 'Quit'}</button>
             </div>
         `, resume);
         el('resume-btn').addEventListener('click', resume);
         el('restart-btn').addEventListener('click', retryLevel);
-        el('ptitle-btn').addEventListener('click', state.runType === 'single' ? goLevels : toTitle);
+        el('ptitle-btn').addEventListener('click', state.runType === 'single' ? goLevels : state.runType === 'slalom' ? goSlalom : toTitle);
     } else if (state.phase === 'paused') resume();
 }
 function resume() { hidePanel(); recalibrateTilt(); state.phase = state.prevPhase || 'playing'; lastT = 0; }
@@ -2322,42 +2474,50 @@ function toTitle() {
 function startRun(type, level) {
     ensureAudio(); enableTilt(); sfx.select();
     titleEl.hidden = true; levelsEl.hidden = true;
-    state.runType = type === 'single' ? 'single' : 'mega';
+    state.runType = type === 'single' || type === 'slalom' ? type : 'mega';
     state.runTime = 0; state.runDist = 0; state.levelResults = [];
     startLevel(level || 0, false);
 }
 el('start-btn').addEventListener('click', () => startRun('mega'));
+[['start-btn', 'skierBody'], ['select-btn', 'tree'], ['slalom-btn', 'gate']].forEach(([id, k]) => { el(id).querySelector('.pm-icon').innerHTML = SPRITE_SVG[k]; });
 
 // Level Select: every level is open; each tile shows your best time there.
 const LEVEL_ICON = ['tree', 'bearcub', 'cactus', 'babydragon', 'sheep', 'harp', 'penguin', 'marshmallow', 'kitten'];
 function renderLevels() {
-    const found = foundFlakes();
+    const found = foundFlakes(), slalom = state.picker === 'slalom';
     el('levels-grid').innerHTML = LEVELS.map((L, i) => {
-        const best = bestFor(i), T = THEMES[L.theme];
+        const best = slalom ? slalomBest(i) : bestFor(i), T = THEMES[L.theme];
         const bg = T.edge === 'void' ? `linear-gradient(160deg, ${T.sky2}, ${T.sky})` : T.ground;
+        const bestText = !slalom && L.bonus ? '40 s sugar rush' : best !== null ? 'Best ' + fmtTime(best) : 'No time yet';
         return `<button type="button" class="level-tile${L.theme === 'lava' ? ' dark' : ''}" data-level="${i}" style="background:${bg}">
-            <svg aria-hidden="true" viewBox="0 0 100 100">${SPRITE_SVG[LEVEL_ICON[i]]}</svg>
-            <span class="lt-num">${L.bonus ? 'Bonus' : 'Level ' + (i + 1)}</span>
+            <svg aria-hidden="true" viewBox="0 0 100 100">${SPRITE_SVG[slalom ? keyFor(L, 'gate') : LEVEL_ICON[i]]}</svg>
+            <span class="lt-num">${slalom ? 'Course ' + (i + 1) : L.bonus ? 'Bonus' : 'Level ' + (i + 1)}</span>
             <span class="lt-name">${L.name.replace('Bonus: ', '')}</span>
-            <span class="lt-best">${L.bonus ? '40 s sugar rush' : best !== null ? 'Best ' + fmtTime(best) : 'No time yet'}</span>
-            ${found.has(i) ? `<svg class="lt-flake" role="img" aria-label="Golden snowflake found" viewBox="0 0 100 100">${SPRITE_SVG.goldflake}</svg>` : ''}
+            <span class="lt-best">${bestText}</span>
+            ${!slalom && found.has(i) ? `<svg class="lt-flake" role="img" aria-label="Golden snowflake found" viewBox="0 0 100 100">${SPRITE_SVG.goldflake}</svg>` : ''}
         </button>`;
     }).join('');
     el('levels-secrets').textContent = `Secrets ${found.size} / ${LEVELS.length}`;
+    el('levels-secrets').hidden = slalom;
+    el('levels-eyebrow').textContent = slalom ? 'Slalom challenge' : 'Pick a level';
+    el('levels-h').textContent = slalom ? 'Pick a course' : 'Pick a slope';
 }
 el('levels-grid').addEventListener('click', (e) => {
     const t = e.target.closest('.level-tile');
-    if (t) startRun('single', +t.dataset.level);
+    if (t) startRun(state.picker === 'slalom' ? 'slalom' : 'single', +t.dataset.level);
 });
-function openLevels() {
+function openLevels(kind) {
+    state.picker = kind === 'slalom' ? 'slalom' : 'levels';
     titleEl.hidden = true; levelsEl.hidden = false; state.phase = 'levels';
     renderLevels(); fitScreens();
     const first = levelsEl.querySelector('.level-tile');
     if (first) first.focus({ preventScroll: true });
 }
-function closeLevels() { levelsEl.hidden = true; titleEl.hidden = false; state.phase = 'title'; el('select-btn').focus({ preventScroll: true }); }
-function goLevels() { sfx.select(); toTitle(); openLevels(); }
-el('select-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); openLevels(); });
+function closeLevels() { levelsEl.hidden = true; titleEl.hidden = false; state.phase = 'title'; el(state.picker === 'slalom' ? 'slalom-btn' : 'select-btn').focus({ preventScroll: true }); }
+function goLevels() { sfx.select(); toTitle(); openLevels('levels'); }
+function goSlalom() { sfx.select(); toTitle(); openLevels('slalom'); }
+el('select-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); openLevels('levels'); });
+el('slalom-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); openLevels('slalom'); });
 el('levels-back').addEventListener('click', () => { sfx.select(); closeLevels(); });
 el('howto-btn').addEventListener('click', () => { ensureAudio(); sfx.select(); titleEl.hidden = true; howtoEl.hidden = false; state.phase = 'howto'; fitScreens(); el('howto-close').focus({ preventScroll: true }); });
 function closeHowto() { howtoEl.hidden = true; titleEl.hidden = false; state.phase = 'title'; el('howto-btn').focus({ preventScroll: true }); }
@@ -2366,7 +2526,7 @@ el('howto-close').addEventListener('click', closeHowto);
 // How-to grid: the 16 "Meet the slope" cards with time-trial tags.
 const HOWTO = [
     ['skier', 'Skier', 'player', 'Player', 'That’s you. Steer, tuck and jump.'],
-    ['gate', 'Gate', 'bonus', 'Bonus', 'Ski between the poles for −1 s. The ice slick spins you.'],
+    ['gate', 'Gate', 'bonus', 'Bonus', 'Ski between the poles for −1 s. Touching a pole is fine.'],
     ['flag', 'Flag', 'soft', 'Soft', 'Course marker. Clip it: +1 s and you wobble.'],
     ['yeti', 'Yeti', 'chaser', 'Chaser', 'Shows up after 2,000 m. Grumpy and very fast.'],
     ['rock', 'Rock', 'hard', 'Hard', '+5 s and a wipeout. Jump it!'],

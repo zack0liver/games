@@ -444,6 +444,42 @@ win.
   - All earlier suites pass.
   - Slow-phone fps is unchanged (48–60 by level).
 
+
+### Also on this branch: wider gates, separate slicks, Slalom Challenge, clearer modes
+
+- **Gates:**
+  - Drawn a third wider (`GATE_W`).
+  - Touching a pole never costs time or speed.
+  - The −1 s bonus counts when the skier's centre passes between the poles,
+    so most of the skier is through.
+- **Slick patches** are separated from the gates and are now their own
+  obstacle: ice slick, icy puddle, sand swirl, lava slick, rainbow puddle,
+  cloud swirl, oil slick. They're placed with their own RNG, so the existing
+  course layouts don't change. They spin you for 0.6 s with no time penalty,
+  and there are none in the bonus round. They're tagged "Spin" in the cast.
+- **Slalom Challenge:**
+  - 30 alternating gates on any of the nine slopes, with themed scenery off
+    the line and no chasers.
+  - The next gate glows; cleared gates get a green tick and missed ones a red
+    cross. A miss costs +3 s (`SLALOM_MISS`). Gates skipped during a tumble
+    still count as missed.
+  - The HUD shows "Gate n / 30". Results show the time, gates made and missed
+    and the best per course (`sz_slalom_<n>`), with Try again or Courses.
+  - It never enters the leaderboard. The bonus slope's 40 s timer doesn't
+    apply.
+- **Title screen:** three picture cards (Mega Run, Pick a Level, Slalom
+  Challenge). The chaser setting is a small row labelled "If a chaser catches
+  you (Mega Run and levels)". One picker screen serves both "Pick a slope"
+  and "Pick a course".
+- **Verification:** 19 new checks pass:
+  - gate inside, on and outside the pole, with no penalty or slowdown
+  - slicks separated and spinning, on every level but the bonus round
+  - the slalom flow: clean gates, a miss, a tumble skip, results, the course
+    best, no bonus timer, and Courses in the pause menu
+  - the title and pickers fit three phones
+
+  All earlier suites pass.
+
 ---
 
 ## 2026-07-16 — Asteroids: Gauntlet (new game)
