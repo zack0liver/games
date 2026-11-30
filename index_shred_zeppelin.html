@@ -22,6 +22,19 @@
     }
     button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     #game { position: fixed; inset: 0; display: block; }
+    /* Screen-wide light effects live in CSS, so the phone composites them instead of repainting them. */
+    #fx { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: none; overflow: hidden; }
+    #fx.dunes { display: block; background: linear-gradient(180deg, rgba(255,140,70,0.16) 0%, rgba(255,140,70,0) 60%); }
+    #fx.heaven { display: block; background: radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,233,168,0.5), rgba(255,233,168,0) 70%); }
+    #fx.clouds { display: block; }
+    #fx.clouds::after, #fx.heaven::after {
+        content: ''; position: absolute; top: -10%; bottom: -10%; left: -40%; right: -40%;
+        background: repeating-linear-gradient(104deg, rgba(255,255,255,0) 0 140px, var(--ray) 140px 220px, rgba(255,255,255,0) 220px 420px);
+        animation: rays 18s ease-in-out infinite alternate; will-change: transform;
+    }
+    #fx.clouds { --ray: rgba(255,255,255,0.16); }
+    #fx.heaven { --ray: rgba(255,233,168,0.24); }
+    @keyframes rays { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
 
     /* ---- Glass HUD cards (Modern artboard) ---- */
     .glass {
@@ -287,6 +300,7 @@
 </head>
 <body class="playing-off">
 <canvas id="game" aria-label="Shred Zeppelin slope"></canvas>
+<div id="fx" aria-hidden="true"></div>
 
 <a id="back-to-arcade" class="glass" href="index.html" aria-label="Back to arcade">&#8249; Arcade</a>
 <button id="mute-btn" class="glass icon-btn" type="button" aria-label="Mute sound"></button>
@@ -595,113 +609,128 @@ const ROLL_COLOR = {};
 })();
 
 // ---- Ground art: each level paints its own surface (world space) ----
+// Painters add shapes to batched paths (one fill or stroke per colour per frame),
+// which keeps hundreds of grass blades, ripples and sprinkles cheap on phones.
 function hash(i, j, k) {
     let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k || 0, 1442695041)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
 }
-function blob(x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
-function glint(x, y, r, col, a) {
-    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke(); ctx.restore();
+const B = {
+    batches: new Map(),
+    get(kind, style, width) {
+        const key = kind + '|' + style + '|' + (width || 0);
+        let b = this.batches.get(key);
+        if (!b) { b = { kind, style, width, path: new Path2D() }; this.batches.set(key, b); }
+        return b.path;
+    },
+    fill(style) { return this.get('f', style); },
+    stroke(style, width) { return this.get('s', style, width); },
+    flush() {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (const b of this.batches.values()) {
+            if (b.kind === 'f') { ctx.fillStyle = b.style; ctx.fill(b.path); }
+            else { ctx.strokeStyle = b.style; ctx.lineWidth = b.width; ctx.stroke(b.path); }
+        }
+        this.batches.clear();
+    }
+};
+function blob(x, y, rx, ry, col) { const p = B.fill(col); p.moveTo(x + rx, y); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+// Animated alpha is snapped to a few steps so glints share batches.
+const step = (a) => Math.round(Math.max(0, Math.min(1, a)) * 4) / 4;
+function glint(x, y, r, rgb, a) {
+    const al = step(a); if (!al) return;
+    const p = B.stroke(`rgba(${rgb},${al})`, 2);
+    p.moveTo(x - r, y); p.lineTo(x + r, y); p.moveTo(x, y - r); p.lineTo(x, y + r);
 }
-// Each painter gets a cell's random point (x, y) and three random numbers.
+// Each painter gets a cell's random point (x, y) and two random numbers.
 const PAINT = {
     snow: {
         big(x, y, a, b) { if (a < 0.45) { blob(x, y + 4, 64 + b * 30, 18, '#E1EAF5'); blob(x - 6, y - 4, 40 + b * 18, 7, '#FFFFFF'); } },
-        small(x, y, a, b, i, j) { if (a < 0.14) glint(x, y, 3 + b * 3, '#9CC3E6', 0.35 + 0.35 * Math.sin(state.t * 3 + i * 7 + j * 3)); }
+        live(x, y, a, b, i, j) { if (a < 0.14) glint(x, y, 3 + b * 3, '156,195,230', 0.35 + 0.35 * Math.sin(state.t * 3 + i * 7 + j * 3)); }
     },
     wild: {
+        before(top, bot) {
+            // A winding dirt trail runs the length of the course.
+            const tx = (y) => 260 * Math.sin(y / 1700) + 120 * Math.sin(y / 610 + 1);
+            for (const [w, c] of [[86, '#D2BC9C'], [62, '#DECBB0']]) {
+                const p = B.stroke(c, w); p.moveTo(tx(top - 40), top - 40);
+                for (let y = top - 10; y <= bot + 40; y += 30) p.lineTo(tx(y), y);
+            }
+        },
         big(x, y, a, b) {
-            if (a < 0.42) { const c = '#F7FAFD'; blob(x, y, 70 + b * 40, 30, c); blob(x + 40, y - 16, 44, 22, c); blob(x - 46, y + 10, 40, 18, c); blob(x, y + 26, 80, 6, '#DCE7F3'); }
+            if (a < 0.42) { const c = '#F7FAFD'; blob(x, y + 26, 80, 6, '#DCE7F3'); blob(x, y, 70 + b * 40, 30, c); blob(x + 40, y - 16, 44, 22, c); blob(x - 46, y + 10, 40, 18, c); }
         },
         small(x, y, a, b) {
-            if (a < 0.45) { ctx.strokeStyle = '#93C27F'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x - 8, y - 9); ctx.moveTo(x, y); ctx.lineTo(x, y - 11); ctx.moveTo(x + 5, y); ctx.lineTo(x + 8, y - 9); ctx.stroke(); }
+            if (a < 0.45) { const p = B.stroke('#93C27F', 3); p.moveTo(x - 5, y); p.lineTo(x - 8, y - 9); p.moveTo(x, y); p.lineTo(x, y - 11); p.moveTo(x + 5, y); p.lineTo(x + 8, y - 9); }
             else if (a < 0.6) {
                 const col = ['#FF7CA8', '#FFC93C', '#FFFFFF', '#B39DFF'][Math.floor(b * 4)];
                 for (let k = 0; k < 5; k++) blob(x + Math.cos(k * 1.26) * 4, y + Math.sin(k * 1.26) * 4, 3, 3, col);
                 blob(x, y, 2.5, 2.5, '#FFC93C');
             } else if (a < 0.67) { blob(x, y, 6, 4, '#BFB3A3'); blob(x + 9, y + 3, 4, 3, '#CFC4B6'); }
-        },
-        before(top, bot) {
-            // A winding dirt trail runs the length of the course.
-            const tx = (y) => 260 * Math.sin(y / 1700) + 120 * Math.sin(y / 610 + 1);
-            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-            for (const [w, c] of [[86, '#D2BC9C'], [62, '#DECBB0']]) {
-                ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
-                for (let y = top - 40; y <= bot + 40; y += 30) ctx.lineTo(tx(y), y);
-                ctx.stroke();
-            }
         }
     },
     dunes: {
         big(x, y, a, b) {
             if (a < 0.5) {
                 const w = 130 + b * 80;
-                ctx.fillStyle = '#EAD3A8'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y - 46, x + w, y); ctx.quadraticCurveTo(x, y + 26, x - w, y); ctx.fill();
-                ctx.strokeStyle = '#FBEFD6'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y - 46, x + w, y); ctx.stroke();
+                const f = B.fill('#EAD3A8'); f.moveTo(x - w, y); f.quadraticCurveTo(x, y - 46, x + w, y); f.quadraticCurveTo(x, y + 26, x - w, y);
+                const s = B.stroke('#FBEFD6', 4); s.moveTo(x - w, y); s.quadraticCurveTo(x, y - 46, x + w, y);
             }
         },
         small(x, y, a) {
-            if (a < 0.7) {
-                ctx.strokeStyle = '#E6CFA3'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-                for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x - 30, y + k * 9); ctx.quadraticCurveTo(x, y + k * 9 - 6, x + 30, y + k * 9); ctx.stroke(); }
-            }
+            if (a < 0.5) { const p = B.stroke('#E6CFA3', 2.5); for (let k = 0; k < 2; k++) { p.moveTo(x - 30, y + k * 9); p.quadraticCurveTo(x, y + k * 9 - 6, x + 30, y + k * 9); } }
         }
     },
     lava: {
         big(x, y, a, b, i, j) {
-            // Jagged cracks in the basalt whose cores glow and pulse.
-            const arms = 3 + Math.floor(a * 2), paths = [];
+            // Jagged cracks in the basalt with glowing cores.
+            const arms = 3 + Math.floor(a * 2);
+            const dark = B.stroke('#3A3340', 7), glow = B.stroke(`rgba(255,122,47,${step(0.4 + 0.25 * hash(i, j, 9))})`, 2.5);
             for (let k = 0; k < arms; k++) {
-                let ang = k / arms * Math.PI * 2 + b * 3, px = x, py = y; const pts = [[px, py]];
-                for (let n = 0; n < 4; n++) { ang += (hash(i, j, 10 + k * 4 + n) - 0.5) * 1.1; const len = 26 + hash(i, j, 40 + k * 4 + n) * 26; px += Math.cos(ang) * len; py += Math.sin(ang) * len * 0.7; pts.push([px, py]); }
-                paths.push(pts);
-            }
-            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-            const glow = 0.35 + 0.3 * Math.sin(state.t * 2 + i + j * 2);
-            for (const [w, c] of [[7, '#3A3340'], [2.5, `rgba(255,122,47,${glow})`]]) {
-                ctx.strokeStyle = c; ctx.lineWidth = w;
-                for (const pts of paths) { ctx.beginPath(); pts.forEach(([px, py], n) => n ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke(); }
+                let ang = k / arms * Math.PI * 2 + b * 3, px = x, py = y;
+                dark.moveTo(px, py); glow.moveTo(px, py);
+                for (let n = 0; n < 4; n++) {
+                    ang += (hash(i, j, 10 + k * 4 + n) - 0.5) * 1.1; const len = 26 + hash(i, j, 40 + k * 4 + n) * 26;
+                    px += Math.cos(ang) * len; py += Math.sin(ang) * len * 0.7; dark.lineTo(px, py); glow.lineTo(px, py);
+                }
             }
         },
         small(x, y, a) { if (a < 0.5) { blob(x, y, 2.5, 2.5, '#6B6375'); blob(x + 7, y + 4, 2, 2, '#6B6375'); blob(x - 5, y + 6, 1.5, 1.5, '#8E8698'); } }
     },
     clouds: {
-        big(x, y, a, b) {
-            if (a < 0.55) { blob(x, y + 14, 70, 12, '#E3ECF6'); blob(x - 30, y, 34, 24, '#F3F7FC'); blob(x + 26, y - 4, 40, 28, '#F3F7FC'); blob(x, y - 14, 30, 22, '#F8FBFE'); }
-        },
-        small(x, y, a, b, i, j) { if (a < 0.08) glint(x, y, 4, '#FFFFFF', 0.6 + 0.4 * Math.sin(state.t * 2 + i + j)); }
+        big(x, y, a) { if (a < 0.55) { blob(x, y + 14, 70, 12, '#E3ECF6'); blob(x - 30, y, 34, 24, '#F3F7FC'); blob(x + 26, y - 4, 40, 28, '#F3F7FC'); blob(x, y - 14, 30, 22, '#F8FBFE'); } },
+        live(x, y, a, b, i, j) { if (a < 0.08) glint(x, y, 4, '255,255,255', 0.6 + 0.4 * Math.sin(state.t * 2 + i + j)); }
     },
     heaven: {
-        big(x, y, a, b) {
-            if (a < 0.5) { ctx.strokeStyle = 'rgba(214,191,140,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 80, y); ctx.bezierCurveTo(x - 30, y - 30 * b, x + 20, y + 30, x + 90, y - 10); ctx.stroke(); }
-        },
-        small(x, y, a, b, i, j) { if (a < 0.1) glint(x, y, 3 + b * 3, '#F2C94C', 0.4 + 0.4 * Math.sin(state.t * 2.5 + i * 5 + j)); }
+        big(x, y, a, b) { if (a < 0.5) { const p = B.stroke('rgba(214,191,140,0.45)', 1.5); p.moveTo(x - 80, y); p.bezierCurveTo(x - 30, y - 30 * b, x + 20, y + 30, x + 90, y - 10); } },
+        live(x, y, a, b, i, j) { if (a < 0.1) glint(x, y, 3 + b * 3, '242,201,76', 0.4 + 0.4 * Math.sin(state.t * 2.5 + i * 5 + j)); }
     },
     ice: {
         big(x, y, a, b, i, j) {
             if (a < 0.45) {
                 // Cracks in the frozen lake.
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
                 const pts = [[x - 80, y]];
                 for (let k = 1; k <= 5; k++) pts.push([x - 80 + k * 32, y + (hash(i, j, k) - 0.5) * 40]);
-                for (const [w, c, dy] of [[3, '#8FC1E8', 2], [2.5, '#FFFFFF', 0]]) {
-                    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
-                    pts.forEach(([px, py], k) => k ? ctx.lineTo(px, py + dy) : ctx.moveTo(px, py + dy)); ctx.stroke();
-                }
-                ctx.beginPath(); ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[2][0] + 14, pts[2][1] + 26); ctx.stroke();
-            } else if (a < 0.6) {
-                // A fish swimming under the ice.
-                const fx = x + Math.sin(state.t * 0.6 + b * 10) * 50, dir = Math.cos(state.t * 0.6 + b * 10) >= 0 ? 1 : -1;
-                ctx.fillStyle = 'rgba(70,120,180,0.28)';
-                ctx.beginPath(); ctx.ellipse(fx, y, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.moveTo(fx - 16 * dir, y); ctx.lineTo(fx - 28 * dir, y - 8); ctx.lineTo(fx - 28 * dir, y + 8); ctx.closePath(); ctx.fill();
+                const sh = B.stroke('#8FC1E8', 3), hi = B.stroke('#FFFFFF', 2.5);
+                sh.moveTo(pts[0][0], pts[0][1] + 2); hi.moveTo(pts[0][0], pts[0][1]);
+                for (let k = 1; k < pts.length; k++) { sh.lineTo(pts[k][0], pts[k][1] + 2); hi.lineTo(pts[k][0], pts[k][1]); }
+                hi.moveTo(pts[2][0], pts[2][1]); hi.lineTo(pts[2][0] + 14, pts[2][1] + 26);
             }
         },
         small(x, y, a) {
             if (a < 0.25) blob(x, y, 2, 2, 'rgba(255,255,255,0.9)');
-            else if (a < 0.33) { ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y + 20); ctx.lineTo(x + 50, y - 4); ctx.stroke(); }
+            else if (a < 0.33) { const p = B.stroke('rgba(255,255,255,0.75)', 5); p.moveTo(x, y + 20); p.lineTo(x + 50, y - 4); }
+        },
+        liveCell: 320, liveSalt: 1,
+        live(x, y, a, b) {
+            if (a >= 0.45 && a < 0.6) {
+                // A fish swimming under the ice.
+                const fx = x + Math.sin(state.t * 0.6 + b * 10) * 50, dir = Math.cos(state.t * 0.6 + b * 10) >= 0 ? 1 : -1;
+                const p = B.fill('rgba(70,120,180,0.28)');
+                p.moveTo(fx + 18, y); p.ellipse(fx, y, 18, 7, 0, 0, Math.PI * 2);
+                p.moveTo(fx - 16 * dir, y); p.lineTo(fx - 28 * dir, y - 8); p.lineTo(fx - 28 * dir, y + 8); p.closePath();
+            }
         }
     },
     bonus: {
@@ -709,9 +738,9 @@ const PAINT = {
         small(x, y, a, b, i, j) {
             const cols = ['#FF5A4E', '#FFC93C', '#3D7BFF', '#34B36E', '#FFFFFF', '#B39DFF'];
             for (let k = 0; k < 4; k++) {
-                const h = hash(i, j, 20 + k);
-                ctx.save(); ctx.translate(x + (h - 0.5) * 90, y + (hash(i, j, 30 + k) - 0.5) * 90); ctx.rotate(h * 6.3);
-                ctx.fillStyle = cols[Math.floor(h * cols.length)]; ctx.beginPath(); ctx.roundRect(-5, -1.5, 10, 3, 1.5); ctx.fill(); ctx.restore();
+                const h = hash(i, j, 20 + k), cx = x + (h - 0.5) * 90, cy = y + (hash(i, j, 30 + k) - 0.5) * 90;
+                const c = Math.cos(h * 6.3), s = Math.sin(h * 6.3), p = B.stroke(cols[Math.floor(h * cols.length)], 3);
+                p.moveTo(cx - c * 4, cy - s * 4); p.lineTo(cx + c * 4, cy + s * 4);
             }
         }
     }
@@ -719,41 +748,36 @@ const PAINT = {
 function paintGround(T, top, bot, half) {
     const P = PAINT[T.paint];
     if (!P) return;
+    const x0 = camera.x - VW / 2 - 200, x1 = camera.x + VW / 2 + 200, y0 = camera.y - 260, y1 = camera.y + VH + 260;
     ctx.save();
-    if (T.edge === 'void') { ctx.beginPath(); ctx.rect(-half, top, half * 2, bot - top); ctx.clip(); }
-    const x0 = camera.x - VW / 2 - 200, x1 = camera.x + VW / 2 + 200;
-    if (P.before) P.before(top, bot);
-    for (const [cell, fn, salt] of [[320, P.big, 1], [120, P.small, 5]]) {
+    if (T.edge === 'void') { ctx.beginPath(); ctx.rect(-half, y0, half * 2, y1 - y0); ctx.clip(); }
+    if (P.before) P.before(camera.y - 60, camera.y + VH + 60);
+    const passes = [[320, P.big, 1], [120, P.small, 5], [P.liveCell || 120, P.live, P.liveSalt || 5]];
+    for (const [cell, fn, salt] of passes) {
         if (!fn) continue;
-        for (let j = Math.floor((top - 100) / cell); j <= Math.ceil((bot + 100) / cell); j++) {
+        for (let j = Math.floor(y0 / cell); j <= Math.ceil(y1 / cell); j++) {
             for (let i = Math.floor(x0 / cell); i <= Math.ceil(x1 / cell); i++) {
                 fn(i * cell + hash(i, j, salt) * cell, j * cell + hash(i, j, salt + 1) * cell, hash(i, j, salt + 2), hash(i, j, salt + 3), i, j);
             }
         }
     }
+    B.flush();
     ctx.restore();
 }
 // Screen-space light and particles drawn over the scene.
 function paintOverlay(T) {
     const t = state.t;
     if (T.paint === 'dunes') {
-        const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, 'rgba(255,140,70,0.16)'); g.addColorStop(0.6, 'rgba(255,140,70,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-        for (let k = 0; k < 10; k++) { const x = ((k * 211 + t * (160 + k * 20)) % (VW + 200)) - 100, y = (k * 137) % VH; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 50, y - 3); ctx.stroke(); }
+        const p = B.stroke('rgba(255,255,255,0.45)', 2);
+        for (let k = 0; k < 10; k++) { const x = ((k * 211 + t * (160 + k * 20)) % (VW + 200)) - 100, y = (k * 137) % VH; p.moveTo(x, y); p.lineTo(x + 50, y - 3); }
+        B.flush();
     } else if (T.paint === 'lava') {
         for (let k = 0; k < 36; k++) {
-            const x = (k * 97 + Math.sin(t * 1.3 + k) * 24 + VW * 4) % VW, y = VH - ((t * 40 * (1 + k % 3) + k * 53) % (VH + 40));
-            ctx.fillStyle = `rgba(255,${120 + (k % 4) * 25},60,${0.45 + 0.35 * Math.sin(t * 4 + k)})`;
-            ctx.beginPath(); ctx.arc(x, y, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill();
+            const x = (k * 97 + Math.sin(t * 1.3 + k) * 24 + VW * 4) % VW, y = VH - ((t * 40 * (1 + k % 3) + k * 53) % (VH + 40)), r = 1.5 + (k % 3);
+            const p = B.fill(`rgba(255,${120 + (k % 4) * 25},60,${step(0.45 + 0.35 * Math.sin(t * 4 + k))})`);
+            p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2);
         }
-    } else if (T.paint === 'clouds' || T.paint === 'heaven') {
-        const col = T.paint === 'heaven' ? '255,233,168' : '255,255,255';
-        for (let k = 0; k < 4; k++) {
-            const x = VW * (0.1 + k * 0.28) + Math.sin(t * 0.3 + k) * 40;
-            ctx.fillStyle = `rgba(${col},${T.paint === 'heaven' ? 0.22 : 0.16})`;
-            ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x + 70, -10); ctx.lineTo(x - 80 + 70, VH); ctx.lineTo(x - 160, VH); ctx.closePath(); ctx.fill();
-        }
+        B.flush();
     }
 }
 
@@ -868,8 +892,12 @@ function rng(seed) {
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let VW = 1280, VH = 720, viewScale = 1, dpr = 1, uiReady = false;
+// Adaptive resolution: if a device can't hold ~60 fps, render the canvas at a
+// slightly lower resolution so steering stays smooth; step back up when there's headroom.
+const quality = { steps: [1, 0.85, 0.72, 0.6], i: 0, t: 0, frames: 0, good: 0 };
 function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cap = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.max(1, cap * quality.steps[quality.i]);
     const w = window.innerWidth, h = window.innerHeight;
     viewScale = Math.min(w / 540, h / 720);
     VW = w / viewScale; VH = h / viewScale;
@@ -1014,6 +1042,7 @@ function buildLevel(i) {
 
 function startLevel(i, keepRun) {
     state.level = i;
+    el('fx').className = LEVELS[i].theme;
     const course = buildLevel(i);
     Object.assign(state, {
         objs: course.objs, bands: course.bands, steps: course.steps, finishY: course.len, halfW: course.halfW,
@@ -1524,11 +1553,6 @@ function render() {
             ctx.stroke();
         }
     }
-    if (T.glow) {
-        const g = ctx.createRadialGradient(camera.x, camera.y - 200, 50, camera.x, camera.y - 200, VH);
-        g.addColorStop(0, 'rgba(255,233,168,0.55)'); g.addColorStop(1, 'rgba(255,233,168,0)');
-        ctx.fillStyle = g; ctx.fillRect(camera.x - VW, top, VW * 2, bot - top);
-    }
 
     // Stairs
     // Stairs: the tread brightens toward a gold edge, then a tall shaded riser drops toward you.
@@ -2025,8 +2049,19 @@ function fitScreens() {
 
 // ---- Main loop ----
 let lastT = 0;
+function trackQuality(rawDt) {
+    if (state.phase !== 'playing' || rawDt > 0.25) return; // ignore pauses and tab switches
+    quality.t += rawDt; quality.frames++;
+    if (quality.t < 1) return;
+    const fps = quality.frames / quality.t;
+    quality.t = 0; quality.frames = 0;
+    const capped = Math.min(window.devicePixelRatio || 1, 2) * quality.steps[quality.i] <= 1;
+    if (fps < 48 && quality.i < quality.steps.length - 1 && !capped) { quality.i++; quality.good = 0; resize(); }
+    else if (fps > 57 && quality.i > 0 && ++quality.good >= 6) { quality.i--; quality.good = 0; resize(); }
+}
 function loop(ts) {
     const t = ts / 1000;
+    if (lastT) trackQuality(t - lastT);
     const dt = Math.min(0.05, lastT ? t - lastT : 0.016);
     lastT = t;
     state.t += dt;
@@ -2061,7 +2096,7 @@ window.__test = {
     clear() { state.objs = []; state.bands = []; state.steps = []; },
     level(n) { titleEl.hidden = true; startLevel(n, true); hidePanel(); state.phase = 'playing'; setPlayingUi(true); toastEl.classList.add('off'); },
     tilt(lr, fb) { onOrient({ gamma: lr, beta: fb }); },
-    jump: doJump, trick: doTrick, finishLevel, togglePause
+    jump: doJump, trick: doTrick, finishLevel, togglePause, quality
 };
 
 resize();

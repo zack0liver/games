@@ -5,6 +5,55 @@ top.
 
 ---
 
+## 2026-11-30 — Shred Zeppelin: smooth steering again (performance fix)
+
+**Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #29)
+
+### What happened
+
+- After #29 the user reported that tilt steering no longer felt smooth. No
+  input or steering code had changed. The cause was frame rate: the new
+  ground art cost fill time, and tilt turns a little each frame. On a
+  simulated slower phone (6× CPU throttle, iPhone 13 viewport), Sand Dunes
+  dropped from 60 to about 25 fps.
+- Two things did not help:
+  - Caching the ground into image tiles was slower: tile blits cost more than
+    the shapes they replaced.
+  - Batching draw calls barely helped. Profiling showed the JS draw time was
+    only 1–3 ms per frame, so the cost was in pixel fill.
+
+### What shipped
+
+- **CSS light layer:** the screen-wide effects (dunes sunset tint, cloud and
+  heaven light rays, heaven glow) moved from per-frame canvas fills to a CSS
+  layer (`#fx`) that the browser composites.
+- **Adaptive resolution:** while playing, if fps stays under about 48 for a
+  second, the canvas renders at a slightly lower resolution (100% → 85% →
+  72% → 60%, never below 1× device pixels). It steps back up after 6 seconds
+  of steady 57+ fps.
+- **Batched ground painters:** one fill or stroke per colour per frame.
+  Sand ripples are lighter.
+
+### Verification
+
+- Simulated slow phone, fps by level after the fix compared with #27 (before
+  the ground art):
+
+  | Level | After | #27 |
+  |---|---|---|
+  | Snow Slopes | 57 | 58 |
+  | Wilderness | 57 | 50 |
+  | Sand Dunes | 58 | 60 |
+  | Lava Mountain | 48 | 57 |
+  | Clouds | 57 | 47 |
+  | Stairway to Heaven | 59 | 43 |
+  | Ice | 57 | 58 |
+  | Bonus | 58 | 59 |
+  | Zeppelin | 53 | 34 |
+
+- 26 Playwright gameplay checks pass. The phone-fit screens are unchanged.
+
+
 ## 2026-11-29 — Shred Zeppelin: level art, downhill orientation, phone-fit screens
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #28)
