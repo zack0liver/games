@@ -56,9 +56,12 @@ Drag a cartridge into the console (or tap one) to play.
    terrain that craters on impact — ten battlefields (Hills, Beach, Mountains,
    Canyon, Sky Island, Clouds, Tree Canopy, Volcano, Moonscape, City) each
    have their own shape and look, with Sky Island, Clouds, and Tree Canopy
-   built from floating platforms over a bottomless void: drive off the edge
-   or get blasted through the ground and you're knocked back to your spawn
-   point and lose half your health, rather than dying outright. Wind pushes
+   built from floating platforms over a bottomless void (grassy rock islands
+   with waterfalls, puffy cumulus clouds, and leafy treetops on tall trunks).
+   The platforms really float: shells fly underneath them, and enough hits in
+   one spot blast a hole clean through. Drive off the edge or fall through a
+   hole and you're knocked back to your spawn point (or the nearest ground
+   still standing) and lose half your health, rather than dying outright. Wind pushes
    every shot off course, and captures are earned three ways: two power-ups
    granted per player each round, a bonus for landing a perfect direct hit with the
    standard shell, and crates scattered across the map that arm whoever
@@ -243,10 +246,11 @@ Drag a cartridge into the console (or tap one) to play.
 
 ### Tank Wars
 
-- **Void battlefields need more iteration**: Clouds, Tree Canopy, and Sky
-  Island got a first sculpting pass (puffy cumulus shapes for Clouds,
-  rounded treetop crowns for Canopy, full-width platform spread for all
-  three) but the look and layout still need work.
+- **Void battlefield extras**: the floating battlefields now have real
+  undersides and theme art. Possible next steps: gentle animation (drifting
+  clouds, falling water, swaying leaves — the terrain is baked once, so this
+  would be a separate overlay layer), and CPU players that deliberately
+  blast a hole under an enemy instead of only aiming at the tank.
 
 ### Galaga
 

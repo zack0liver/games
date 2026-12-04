@@ -5,6 +5,49 @@ top.
 
 ---
 
+## 2026-12-04 — Tank Wars: floating void battlefields (Sky Island, Clouds, Tree Canopy)
+
+**Branch:** `claude/funny-davinci-4zxuyy`
+
+### What shipped
+
+- **Platforms that really float.** Each column of a floating battlefield now
+  has an underside (`underside[]`) as well as a top. Before, every platform
+  was a pillar down to the bottom of the screen (Clouds only faded the
+  pillar out, and the invisible part still stopped shells).
+  - Shells fly under islands, clouds and leafy crowns (`solidAt()`, which the
+    CPU's dry-run shots use too).
+  - Enough blasts in one spot punch a hole clean through: the column turns
+    into void and a tank standing there falls into the abyss. A standard
+    shell takes about 4–7 hits through the thickest part, and fewer near
+    the thin edges. A Mega Cannon Bomb goes through in one.
+  - A blast from below takes a bite out of the underside without touching
+    the top.
+  - The abyss respawn now uses the nearest standing ground if the round-start
+    spot was blasted away (`nearestGroundX`). Spawns prefer columns at least
+    28 px thick.
+- **Sky Island:** grassy earth islands that narrow into a jagged rocky point,
+  with stalactites, grass tufts, dangling roots, rock seams, up to two
+  waterfalls spilling into the void, far-off islands and haze. There are now
+  3–4 islands with flatter tops, and any leftover width goes to the islands
+  so there are no big empty margins.
+- **Clouds:** cumulus clouds with puffy tops, round ends that thin to
+  nothing, a lumpy underside, soft shading and highlights, and a cloud sea
+  far below.
+- **Tree Canopy:** leafy crowns with dappled leaves and a lumpy underside,
+  on solid trunks (shells hit the trunk) with branches reaching up into the
+  crown, a faint forest behind and gloom rising from the forest floor.
+
+### Verified
+
+- Contact sheets before and after, at 2 and 4 players, 3 maps per theme.
+- In-page checks on each floating theme: open sky under a platform, solid
+  inside it, punch-through, the −50 HP abyss fall, and the respawn landing on
+  ground. Hills is still solid all the way down.
+- CPU-vs-CPU matches (4 hard CPUs, and 2-player runs) on all three themes
+  finish with no errors. 2-player matches open 0–52 void columns.
+- The other seven battlefields render as before.
+
 ## 2026-11-30 — Shred Zeppelin: bigger art (outfits, landmarks, life, postcards, ghosts)
 
 **Branch:** `claude/admiring-goldberg-yjio7s` (restarted from `main` after #35)
