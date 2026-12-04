@@ -6,3 +6,6 @@
 
 ## Git Workflow
 - Never push directly to main. Always create a feature branch and open a PR for changes.
+
+## Bugs & Enhancements
+- Log real bugs (something broken or not working as intended) in `BUGS.md`. Ideas and new features go in README.md under "Planned Enhancements".
