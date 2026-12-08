@@ -24,4 +24,9 @@ _None._
 
 ## Fixed
 
-_None._
+### BUG-001: Tank Wars award banners vanish instantly
+- **Found:** 2026-12-08
+- **What happens:** "PERFECT SHOT!", "FOUND <weapon>" (crate) and "FELL INTO THE ABYSS!" banners are replaced the same frame by the next player's "— YOUR TURN" banner, so nobody sees them.
+- **Expected:** the award message stays up long enough to read.
+- **Notes:** awards are processed and the turn advances in the same frame (`setPhase('awarding')` → `processTurnEnd()`), and both call `showBanner`.
+- **Fixed:** 2026-12-08 — important banners are marked `hold`; the "YOUR TURN" banner now waits behind them (`queueBanner`). Several awards from one shot are joined into one banner.

@@ -183,6 +183,7 @@
         }
         .inv-chip.sel { color: var(--g-bright); border-color: var(--g-bright); box-shadow: 0 0 6px var(--g-bright); }
         .inv-chip.trade-chip { border-color: var(--orange); color: var(--orange); }
+        .inv-chip.locked { opacity: 0.55; border-style: dashed; }
 
         /* --- Weapon illustration modal (double-click a weapon chip) --- */
         #weapon-illo {
@@ -551,6 +552,19 @@
     // Most special weapons can be stocked up to WEAPON_COUNT_MAX per player;
     // a few (like the Mega Cannon Bomb) are capped lower on the setup screen.
     const WEAPON_MAX_OVERRIDE = { mega: 1 };
+
+    // Mega Cannon Bomb rules (stop the "drive up, shield, point-blank Mega"
+    // rush): each round a player's Mega starts LOCKED and unlocks the first
+    // time one of their shots damages an enemy tank. Every Mega blast also
+    // throws out a wide fallout cloud that only harms the SHOOTER: inside it
+    // their raised shield is knocked off (or, with none raised, one spare
+    // shield is destroyed) and they take MEGA_FALLOUT_DMG. Everyone else
+    // wears a gas mask for it, but the core blast and outer ring still hit
+    // all tanks as usual.
+    const MEGA_FALLOUT_MULT = 2.5;    // fallout radius as a multiple of the Mega's core radius
+    const MEGA_FALLOUT_DMG = 15;
+    const megaFalloutRadius = () => WEAPONS.mega.dmgR * blastScale() * MEGA_FALLOUT_MULT;
+    const megaLocked = p => !p.megaUnlocked;
     const weaponMax = key => WEAPON_MAX_OVERRIDE[key] || WEAPON_COUNT_MAX;
 
     // The setup screen lets players set how many of each special weapon
@@ -1376,7 +1390,8 @@
                 hp: 100, alive: true, deathProcessed: false,
                 angle: 55, inventory: { twin: 0, triple: 0, big: 0, shrapnel: 0, rapidfire: 0, spray: 0, mega: 0, heatseeker: 0 },
                 selected: 'standard',
-                energy: ENERGY_MAX, shieldActive: false, shields: SHIELD_START, lastCharge: null
+                energy: ENERGY_MAX, shieldActive: false, shields: SHIELD_START, lastCharge: null,
+                megaUnlocked: false, gasMask: 0, coughing: 0
             });
         }
         state.scores = new Array(cfg.playerCount).fill(0);
@@ -1479,7 +1494,9 @@
         drive: () => tone(70, 0.05, 'square', 0.02),
         shieldUp: () => { tone(400, 0.08, 'sine', 0.06, 950); tone(750, 0.1, 'sine', 0.05, 1250, 0.05); },
         shieldPop: () => { tone(950, 0.12, 'sine', 0.08, 260); crunch(); },
-        voidFall: () => { tone(500, 0.35, 'sine', 0.08, 90); crunch(); }
+        voidFall: () => { tone(500, 0.35, 'sine', 0.08, 90); crunch(); },
+        cough: () => { crunch(); tone(180, 0.12, 'sawtooth', 0.05, 120, 0.18); tone(160, 0.12, 'sawtooth', 0.05, 100, 0.36); },
+        unlock: () => { tone(520, 0.08, 'square', 0.06); tone(780, 0.08, 'square', 0.06, null, 0.08); tone(1040, 0.14, 'square', 0.06, null, 0.16); }
     };
 
     // --- Particles ---------------------------------------------------------------
@@ -1499,6 +1516,18 @@
             p.life -= dt;
             if (p.life <= 0) { state.particles.splice(i, 1); continue; }
             if (p.type === 'dot') { p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+            if (p.type === 'cough') { p.x += p.vx * dt; p.y += p.vy * dt; }
+        }
+        for (const t of state.players) {
+            if (t.gasMask > 0) t.gasMask -= dt;
+            if (t.coughing > 0) {
+                const before = t.coughing;
+                t.coughing -= dt;
+                // a little green puff with each cough
+                if (Math.floor(before / 0.4) !== Math.floor(t.coughing / 0.4)) {
+                    state.particles.push({ x: t.x + 6, y: t.y - TANK_H - 4, vx: 14, vy: -22, life: 0.7, maxLife: 0.7, size: 3, type: 'cough' });
+                }
+            }
         }
     }
 
@@ -1509,6 +1538,21 @@
             if (p.type === 'ring') {
                 ctx.strokeStyle = GREEN_BRIGHT; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + 3 * (1 - a)), 0, Math.PI * 2); ctx.stroke();
+            } else if (p.type === 'fallout') {
+                // Sickly cloud that billows out to the fallout radius and fades.
+                const grow = Math.min(1, (1 - a) * 4), r = p.size * (0.35 + 0.65 * grow);
+                ctx.globalAlpha = Math.min(1, a * 1.4);
+                const grad = ctx.createRadialGradient(p.x, p.y, r * 0.2, p.x, p.y, r);
+                grad.addColorStop(0, 'rgba(200,235,70,0.20)');
+                grad.addColorStop(0.75, 'rgba(170,215,50,0.12)');
+                grad.addColorStop(1, 'rgba(170,215,50,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'rgba(210,240,90,0.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+                ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+            } else if (p.type === 'cough') {
+                ctx.fillStyle = 'rgba(200,235,70,0.8)';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + (1 - a) * 1.5), 0, Math.PI * 2); ctx.fill();
             } else {
                 ctx.fillStyle = GREEN_BRIGHT;
                 ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
@@ -1533,6 +1577,32 @@
         return false;
     }
 
+    // The shooter-only part of a Mega blast (see MEGA_FALLOUT_MULT).
+    function applyMegaFallout(x, y, ownerIdx) {
+        const R = megaFalloutRadius();
+        state.particles.push({ x, y, vx: 0, vy: 0, life: 1.6, maxLife: 1.6, size: R, type: 'fallout' });
+        for (const t of state.players) {
+            if (!t.alive) continue;
+            if (dist(t.x, t.y - TANK_H / 2, x, y) > R) continue;
+            if (t.idx !== ownerIdx) { t.gasMask = 1.8; continue; }   // immune: gas mask on
+            let lost = '';
+            if (t.shieldActive) {
+                t.shieldActive = false;
+                spawnParticles(t.x, t.y - TANK_H / 2, 10);
+                sfx.shieldPop();
+                lost = ', SHIELD LOST';
+            } else if (t.shields > 0) {
+                t.shields--;
+                lost = ', SPARE SHIELD LOST';
+            }
+            t.hp = Math.max(0, t.hp - MEGA_FALLOUT_DMG);
+            t.coughing = 1.6;
+            sfx.cough();
+            state._falloutBanner = nameOf(t) + ' CAUGHT IN THE FALLOUT! -' + MEGA_FALLOUT_DMG + lost;
+            showBanner(state._falloutBanner, 1.8, true);
+        }
+    }
+
     function explode(x, y, weaponKeyOrSpec, ownerIdx) {
         const spec = typeof weaponKeyOrSpec === 'string' ? WEAPONS[weaponKeyOrSpec] : weaponKeyOrSpec;
         const scale = blastScale();
@@ -1540,13 +1610,25 @@
         const innerR = spec.dmgR * scale;      // full-damage core (also carves terrain)
         const outerR = innerR * OUTER_MULT;    // wider, lighter-damage ring
         carveTerrain(x, y, carveR);
+        // Mega fallout runs first, so a shooter caught in it has already
+        // lost their shield when the core blast and outer ring land.
+        if (spec === WEAPONS.mega) applyMegaFallout(x, y, ownerIdx);
+        const owner = ownerIdx != null && ownerIdx >= 0 ? state.players[ownerIdx] : null;
         for (const t of state.players) {
             if (!t.alive) continue;
             const d = dist(t.x, t.y - TANK_H / 2, x, y);
             let dmg = 0;
             if (d <= innerR) dmg = spec.dmg * (1 - 0.35 * (d / innerR));                          // big hit, mild falloff
             else if (d <= outerR) dmg = spec.dmg * OUTER_FACTOR * (1 - (d - innerR) / (outerR - innerR)); // small hit
-            if (dmg > 0) applyDamage(t, dmg);
+            if (dmg > 0) {
+                applyDamage(t, dmg);
+                // Any damage to an enemy (even one their shield soaks) unlocks
+                // the shooter's Mega for the rest of the round.
+                if (owner && t !== owner && !owner.megaUnlocked) {
+                    owner.megaUnlocked = true;
+                    state.pendingAwards.push({ type: 'megaUnlock', playerIdx: owner.idx });
+                }
+            }
         }
         // A blast landing near a crate cracks it open, awarding the shooter —
         // a direct fly-through hit is not required (that hitbox is a thin
@@ -1587,6 +1669,7 @@
 
     function fire() {
         const p = currentPlayer();
+        if (p.selected === 'mega' && megaLocked(p)) p.selected = 'standard';
         const spec = WEAPONS[p.selected];
         const speed = 120 + state.charge * 480;
         p.lastCharge = state.charge;    // remembered for the power-meter reference marker
@@ -1751,7 +1834,9 @@
         const has = k => p.inventory[k] > 0;
         const targetHp = target.hp != null ? target.hp : 999;
         if (has('heatseeker') && Math.random() < 0.5) return 'heatseeker';
-        if (has('mega') && targetHp <= 90) return 'mega';
+        // Only once unlocked, and never from inside its own fallout.
+        if (has('mega') && !megaLocked(p) && targetHp <= 90 &&
+            dist(p.x, p.y, target.x, target.y) > megaFalloutRadius() + 15) return 'mega';
         if (has('rapidfire') && Math.random() < 0.6) return 'rapidfire';
         if (has('big') && targetHp <= 50) return 'big';
         if (has('shrapnel') && missDist > 30 && Math.random() < 0.4) return 'shrapnel';
@@ -1838,21 +1923,33 @@
     }
 
     function processAwards() {
+        const notes = [];
         for (const a of state.pendingAwards) {
             const player = state.players[a.playerIdx];
             if (!player) continue;
-            if (a.type === 'perfect') {
+            if (a.type === 'megaUnlock') {
+                // Announced only if they hold a Mega; one picked up later
+                // this round arrives already unlocked.
+                if (player.inventory.mega > 0) { notes.push(nameOf(player) + ' MEGA UNLOCKED!'); sfx.unlock(); }
+            } else if (a.type === 'perfect') {
                 const pool = activePowerupKeys();
                 const key = pool[Math.floor(Math.random() * pool.length)];
                 player.inventory[key]++;
-                showBanner('PERFECT SHOT! ' + nameOf(player) + ' +' + WEAPONS[key].name, 1.6);
+                notes.push('PERFECT SHOT! ' + nameOf(player) + ' +' + WEAPONS[key].name);
                 sfx.perfect();
             } else if (a.type === 'crate') {
                 player.inventory[a.weaponType]++;
-                showBanner(nameOf(player) + ' FOUND ' + WEAPONS[a.weaponType].name, 1.4);
+                notes.push(nameOf(player) + ' FOUND ' + WEAPONS[a.weaponType].name);
                 sfx.crate();
             }
         }
+        // One banner for everything this shot earned, so nothing gets
+        // overwritten (a fallout warning from this shot leads it).
+        if (notes.length) {
+            if (state._falloutBanner) notes.unshift(state._falloutBanner);
+            showBanner(notes.join(' · '), 1.4 + 0.6 * notes.length, true);
+        }
+        state._falloutBanner = null;
         state.pendingAwards = [];
         setPhase('turnEnd');
     }
@@ -1866,7 +1963,7 @@
         state.phase = 'aiming';
         renderInventory();
         const p = currentPlayer();
-        showBanner((isCPU(p) ? nameOf(p) + ' (CPU)' : nameOf(p)) + ' — YOUR TURN', 1.0);
+        queueBanner((isCPU(p) ? nameOf(p) + ' (CPU)' : nameOf(p)) + ' — YOUR TURN', 1.0);
     }
 
     function advanceTurn() {
@@ -1932,6 +2029,7 @@
             p.selected = 'standard';
             p.angle = xs[i] < W / 2 ? 55 : 125;
             p.energy = ENERGY_MAX; p.shieldActive = false; p.shields = SHIELD_START; p.lastCharge = null;
+            p.megaUnlocked = false; p.gasMask = 0; p.coughing = 0;
         });
         grantRoundStart();
         state.shells = []; state.particles = []; state.crates = []; state.rapidFire = null;
@@ -1941,6 +2039,7 @@
         state.matchStarted = true;
         setPhase('aiming');
         renderInventory();
+        state.bannerQueue = null;
         showBanner('ROUND ' + state.round, 1.2);
     }
 
@@ -1978,7 +2077,7 @@
                 t.y = terrainAt(t.x);
                 t.vy = 0; t.airborneStartY = null;
                 t.hp = Math.max(0, t.hp - VOID_FALL_DAMAGE);
-                showBanner(nameOf(t) + ' FELL INTO THE ABYSS! -' + VOID_FALL_DAMAGE, 1.2);
+                showBanner(nameOf(t) + ' FELL INTO THE ABYSS! -' + VOID_FALL_DAMAGE, 1.2, true);
                 sfx.voidFall();
             }
         }
@@ -2069,9 +2168,15 @@
         const p = currentPlayer();
         if (isCPU(p)) return;
         if (key !== 'standard' && !(p.inventory[key] > 0)) return;
+        if (key === 'mega' && megaLocked(p)) { denyLockedMega(); return; }
         p.selected = key;
         sfx.select();
         renderInventory();
+    }
+
+    function denyLockedMega() {
+        sfx.deny();
+        showBanner('MEGA LOCKED — HIT AN ENEMY FIRST', 1.2);
     }
 
     function handleEscape() {
@@ -2185,6 +2290,8 @@
         const rad = t.angle * Math.PI / 180;
         ctx.strokeStyle = CANNON_GRAY; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(x, bodyTop); ctx.lineTo(x + Math.cos(rad) * BARREL_LEN, bodyTop - Math.sin(rad) * BARREL_LEN); ctx.stroke();
+        if (t.coughing > 0) drawCoughing(t, x, bodyTop);
+        if (t.gasMask > 0) drawGasMask(t, x, bodyTop);
 
         const barW = 22, barX = x - barW / 2, barY = bodyTop - 12;
         ctx.fillStyle = GREEN_DIM; ctx.fillRect(barX, barY, barW, 3);
@@ -2202,6 +2309,40 @@
         ctx.fillStyle = state.currentIdx === t.idx && state.phase !== 'flight' ? GREEN_BRIGHT : GREEN_MID;
         ctx.font = '8px monospace'; ctx.textAlign = 'center';
         ctx.fillText('P' + (t.idx + 1), x, barY - 8);
+    }
+
+    // Immune to Mega fallout: goggles, a filter canister and a strap over
+    // the turret, plus a small "MASK ON" tag while the cloud passes.
+    function drawGasMask(t, x, bodyTop) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, t.gasMask * 2);
+        ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x - 9, bodyTop + 1); ctx.lineTo(x + 9, bodyTop + 1); ctx.stroke();      // strap
+        ctx.fillStyle = '#2a2f2a';
+        ctx.beginPath(); ctx.ellipse(x, bodyTop - 1, 7.5, 5, 0, 0, Math.PI * 2); ctx.fill();           // mask
+        ctx.fillStyle = '#9fe8ff'; ctx.strokeStyle = '#d8d8d8'; ctx.lineWidth = 1;
+        for (const dx of [-3.2, 3.2]) { ctx.beginPath(); ctx.arc(x + dx, bodyTop - 2.5, 2.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#6b6b6b';
+        ctx.beginPath(); ctx.arc(x, bodyTop + 3.5, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();      // filter canister
+        ctx.fillStyle = '#1a1a1a';
+        for (const dy of [-1, 1]) ctx.fillRect(x - 2, bodyTop + 3.5 + dy, 4, 0.8);
+        ctx.fillStyle = '#c8f04a'; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MASK ON', x, bodyTop + TANK_H + 10);
+        ctx.restore();
+    }
+
+    // Caught in their own Mega's fallout: the hull flickers a sickly
+    // yellow-green and a "COUGH!" floats up.
+    function drawCoughing(t, x, bodyTop) {
+        ctx.save();
+        const pulse = 0.35 + 0.25 * Math.sin(performance.now() / 70);
+        ctx.globalAlpha = Math.min(1, t.coughing * 1.5) * pulse;
+        ctx.fillStyle = '#c8f04a';
+        ctx.fillRect(x - TANK_W / 2, bodyTop, TANK_W, TANK_H);
+        ctx.globalAlpha = Math.min(1, t.coughing * 1.5);
+        ctx.fillStyle = '#c8f04a'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('COUGH!', x + 14, bodyTop - 24 - (1.6 - t.coughing) * 10);
+        ctx.restore();
     }
 
     function drawCrate(c) {
@@ -2252,6 +2393,8 @@
         const spec = WEAPONS[p.selected];
         if (!spec) return;
         const r = spec.dmgR * blastScale();
+        const isMega = p.selected === 'mega', fallR = megaFalloutRadius();
+        let tooClose = false;
         ctx.save();
         for (const t of state.players) {
             if (!t.alive || t.idx === p.idx) continue;
@@ -2263,6 +2406,22 @@
             ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.5;
             ctx.setLineDash([3, 3]);
             ctx.stroke();
+            if (isMega) {
+                ctx.globalAlpha = 0.6;
+                ctx.strokeStyle = '#c8f04a'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 5]);
+                ctx.beginPath(); ctx.arc(cx, cy, fallR, 0, Math.PI * 2); ctx.stroke();
+                if (dist(p.x, p.y - TANK_H / 2, cx, cy) <= fallR) tooClose = true;
+            }
+        }
+        ctx.setLineDash([]);
+        if (tooClose) {
+            // Flashing warning over the shooter's own tank.
+            const on = Math.floor(performance.now() / 250) % 2 === 0;
+            ctx.globalAlpha = on ? 1 : 0.45;
+            ctx.fillStyle = '#c8f04a'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('⚠ TOO CLOSE: FALLOUT', p.x, p.y - TANK_H - 34);
+            ctx.strokeStyle = '#c8f04a'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(p.x, p.y - TANK_H / 2, TANK_W, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.restore();
     }
@@ -2339,15 +2498,24 @@
         }
     }
 
-    function showBanner(text, duration) {
-        state.banner = { timer: duration };
+    // hold = an important message (awards, fallout) that a routine banner
+    // like "YOUR TURN" waits behind instead of replacing.
+    function showBanner(text, duration, hold) {
+        state.banner = { timer: duration, hold: !!hold };
         bannerEl.textContent = text;
         bannerEl.classList.add('show');
+    }
+    function queueBanner(text, duration) {
+        if (state.banner && state.banner.hold) state.bannerQueue = { text, duration };
+        else showBanner(text, duration);
     }
     function updateBanner(dt) {
         if (!state.banner) return;
         state.banner.timer -= dt;
-        if (state.banner.timer <= 0) { bannerEl.classList.remove('show'); state.banner = null; }
+        if (state.banner.timer <= 0) {
+            bannerEl.classList.remove('show'); state.banner = null;
+            if (state.bannerQueue) { const q = state.bannerQueue; state.bannerQueue = null; showBanner(q.text, q.duration); }
+        }
     }
 
     // --- Inventory UI --------------------------------------------------------------
@@ -2362,11 +2530,14 @@
             const count = key === 'standard' ? null : p.inventory[key];
             if (key !== 'standard' && !(count > 0)) continue;
             const btn = document.createElement('button');
-            btn.className = 'inv-chip' + (p.selected === key ? ' sel' : '');
-            btn.textContent = spec.short + (count ? (' x' + count) : '');
+            const locked = key === 'mega' && megaLocked(p);
+            btn.className = 'inv-chip' + (p.selected === key ? ' sel' : '') + (locked ? ' locked' : '');
+            btn.textContent = (locked ? '🔒 ' : '') + spec.short + (count ? (' x' + count) : '');
+            if (locked) btn.title = 'Hit an enemy to unlock';
             btn.addEventListener('click', () => {
                 ensureAudio();
                 if (state.phase !== 'aiming') return;
+                if (locked) { denyLockedMega(); return; }
                 p.selected = key; sfx.select(); renderInventory();
             });
             // Double-click/double-tap a weapon chip to see a basic illustration
@@ -2420,6 +2591,7 @@
         if (spec.burst) bits.push('Auto-fires ' + RAPID_FIRE_SHOTS + ' shots over ~' + RAPID_FIRE_SECONDS + 's at the angle/power of the first shot');
         if (spec.shrapnel) bits.push('Bursts into ' + spec.shrapnel + ' fragment shells on impact');
         if (spec.homing) bits.push('Curves to lock onto the nearest enemy tank once close');
+        if (key === 'mega') bits.push('LOCKED each round until you hit an enemy. Its fallout (dashed ring) only hurts YOU: inside it you lose a shield and ' + MEGA_FALLOUT_DMG + ' HP — everyone else has a gas mask');
         if (WEAPON_MAX_OVERRIDE[key]) bits.push('Limited to ' + WEAPON_MAX_OVERRIDE[key] + ' per player');
         return bits.join('. ') + '.';
     }
@@ -2448,6 +2620,10 @@
             c.beginPath(); c.arc(pt.x, pt.y, outerR, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
             c.globalAlpha = 0.3; c.fillStyle = ORANGE;
             c.beginPath(); c.arc(pt.x, pt.y, Math.max(spec.carveR * ILLO_SCALE, innerR), 0, Math.PI * 2); c.fill();
+            if (spec === WEAPONS.mega) {     // shooter-only fallout ring
+                c.globalAlpha = 0.8; c.strokeStyle = '#c8f04a'; c.lineWidth = 1.5; c.setLineDash([6, 4]);
+                c.beginPath(); c.arc(pt.x, pt.y, innerR * MEGA_FALLOUT_MULT, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+            }
             c.globalAlpha = 1;
         }
 
