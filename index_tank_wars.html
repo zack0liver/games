@@ -509,8 +509,8 @@
     // inventory row) adds to this on top of the free per-round allotment.
     const SHIELD_START = 1;
 
-    // Falling into a bottomless void (Sky Island today; future themes like
-    // Clouds and Tree Canopy will reuse the same terrain[] >= H+100 void
+    // Falling into a bottomless void (Sky Island, Clouds and Tree Canopy all
+    // use the same terrain[] >= H+100 void
     // convention) doesn't kill outright — it costs a flat health penalty and
     // resets the tank to where it started the round.
     const VOID_FALL_DAMAGE = 50;
@@ -624,11 +624,25 @@
 
     let terrain = new Float32Array(W);
     let bgStars = [];   // populated once per round for the Moonscape theme
-    let bgWisps = [];   // soft background cloud wisps, Clouds theme only
+    // Floating-platform themes (Sky Island, Clouds, Tree Canopy) give each
+    // column a real underside: solid ground is terrain[x] <= y <= underside[x].
+    // Every other theme leaves underside at SOLID_DEEP (solid all the way
+    // down). bodyBottom is drawing-only: where a canopy crown's leaves stop
+    // and its trunk begins. voidDeco holds the theme's scenery.
+    const SOLID_DEEP = 1e6;
+    const underside = new Float32Array(W).fill(SOLID_DEEP);
+    const bodyBottom = new Float32Array(W).fill(SOLID_DEEP);
+    let voidDeco = null;
     const terrainCanvas = document.createElement('canvas');
     terrainCanvas.width = W; terrainCanvas.height = H;
 
     function terrainAt(x) { return terrain[clamp(Math.round(x), 0, W - 1)]; }
+    // Shell/terrain collision. Points below a floating platform's underside
+    // are open sky, so shells can fly beneath islands and clouds.
+    function solidAt(x, y) {
+        const i = clamp(Math.round(x), 0, W - 1);
+        return y >= terrain[i] && y <= underside[i];
+    }
 
     function defaultConfig() {
         return {
@@ -730,6 +744,13 @@
                 gaps[i] += boost; extra -= boost;
             }
         }
+        // Whatever the gaps couldn't soak up widens the platforms, so a
+        // short roll never leaves a big empty margin at both sides.
+        if (extra > 0) {
+            const grow = extra / widths.length;
+            for (let i = 0; i < widths.length; i++) widths[i] += grow;
+            extra = 0;
+        }
         const bands = [];
         let cursor = margin + extra / 2;
         for (let i = 0; i < widths.length; i++) {
@@ -741,38 +762,146 @@
         }
     }
 
-    function applySkyIsland() { applyVoidBands(2, 3, 110, 180, 40, 90); }
-
-    // Wider, more forgiving platforms than Sky Island, sculpted to read as
-    // puffy cumulus: scalloped rounded tops, tapered ends instead of sheer
-    // cliffs, and soft background wisps drifting behind them.
-    function applyCloud() {
-        applyVoidBands(2, 4, 150, 260, 50, 110);
+    // Calls fn(start, end) for every run of solid columns.
+    function forEachBand(fn) {
         let bs = -1;
         for (let x = 0; x <= W; x++) {
             const solid = x < W && terrain[x] < H;
             if (solid) { if (bs < 0) bs = x; }
-            else if (bs >= 0) { sculptCloudBand(bs, x - 1); bs = -1; }
-        }
-        bgWisps = [];
-        for (let i = 0; i < 10; i++) {
-            bgWisps.push({
-                x: Math.random() * W, y: 20 + Math.random() * H * 0.5,
-                rx: 30 + Math.random() * 60, ry: 4 + Math.random() * 7,
-                a: 0.05 + Math.random() * 0.08
-            });
+            else if (bs >= 0) { fn(bs, x - 1); bs = -1; }
         }
     }
 
-    // Reshapes one cloud platform: gentle smoothing keeps a little drift,
-    // a run of semicircular puffs scallops the top, and both ends sink
-    // into a rounded shoulder.
+    function bandAverageTop(s, e) {
+        let avg = 0;
+        for (let x = s; x <= e; x++) avg += terrain[x];
+        return avg / (e - s + 1);
+    }
+
+    // Lifts a whole platform (top and underside together) so its lowest
+    // point stays on screen, never pushing its top above minTop.
+    function liftBandOnScreen(s, e, maxBottom, minTop) {
+        let low = -Infinity, high = Infinity;
+        for (let x = s; x <= e; x++) {
+            if (underside[x] < SOLID_DEEP) low = Math.max(low, underside[x]);
+            high = Math.min(high, terrain[x]);
+        }
+        const shift = Math.min(Math.max(0, low - maxBottom), Math.max(0, high - minTop));
+        if (shift <= 0) return;
+        for (let x = s; x <= e; x++) {
+            terrain[x] -= shift;
+            if (underside[x] < SOLID_DEEP) underside[x] -= shift;
+            if (bodyBottom[x] < SOLID_DEEP) bodyBottom[x] -= shift;
+        }
+    }
+
+    // Piecewise-linear random wobble: one random knot every `step` px.
+    function jaggedNoise(len, step, amp) {
+        const knots = [];
+        for (let i = 0; i <= Math.ceil(len / step) + 1; i++) knots.push(Math.random() * amp);
+        const out = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+            const k = i / step, k0 = Math.floor(k);
+            out[i] = lerp(knots[k0], knots[k0 + 1], k - k0);
+        }
+        return out;
+    }
+
+    // Floating rock islands: a grassy top on a slab of earth that narrows
+    // into a jagged rocky point underneath, with roots dangling from the
+    // underside and sometimes a waterfall spilling off one edge into the
+    // void. The rock is really there — shells fly underneath an island, and
+    // enough blasts in one spot punch clean through its thin edges.
+    function applySkyIsland() {
+        applyVoidBands(3, 4, 95, 170, 45, 90);
+        const deco = { tufts: [], roots: [], falls: [], far: [] };
+        forEachBand((s, e) => sculptIslandBand(s, e, deco));
+        for (let i = 0; i < 5; i++) {
+            deco.far.push({ x: Math.random() * W, y: 40 + Math.random() * H * 0.55, w: 22 + Math.random() * 40, a: 0.10 + Math.random() * 0.08 });
+        }
+        voidDeco = deco;
+    }
+
+    function sculptIslandBand(s, e, deco) {
+        const len = e - s + 1;
+        if (len < 30) return;
+        for (let pass = 0; pass < 2; pass++) {
+            for (let x = s + 1; x < e; x++) terrain[x] = (terrain[x - 1] + terrain[x] + terrain[x + 1]) / 3;
+        }
+        // Each island keeps its own height but gets a flatter, more
+        // table-like top (no deep V-shaped valleys).
+        const avgRaw = bandAverageTop(s, e);
+        for (let x = s; x <= e; x++) terrain[x] = lerp(avgRaw, terrain[x], 0.5);
+        // Rounded grassy shoulders instead of a knife-edge cliff.
+        const T = Math.min(12, Math.floor(len / 6));
+        for (let i = 0; i < T; i++) {
+            const drop = 12 * Math.pow(1 - i / T, 2);
+            terrain[s + i] += drop; terrain[e - i] += drop;
+        }
+        const avg = bandAverageTop(s, e);
+        const depth = clamp(len * 0.75, 70, 135) * (0.85 + Math.random() * 0.3);
+        const tipT = (Math.random() * 2 - 1) * 0.25;     // rocky point sits a little off-center
+        const jag = jaggedNoise(len, 7 + Math.random() * 5, 16);
+        for (let x = s; x <= e; x++) {
+            const i = x - s, t = (x - s) / (len - 1) * 2 - 1;
+            const d = t < tipT ? (t + 1) / (tipT + 1) : (1 - t) / (1 - tipT);   // 0 at the ends, 1 at the tip
+            const shape = Math.pow(clamp(d, 0, 1), 1.25);
+            const under = avg + 10 + depth * shape + jag[i] * (0.3 + shape);
+            underside[x] = Math.max(terrain[x] + 12, under);
+        }
+        // A couple of longer stalactite spikes.
+        const spikes = 1 + Math.floor(Math.random() * 3);
+        for (let k = 0; k < spikes; k++) {
+            const cx = s + len * (0.25 + Math.random() * 0.5), hw = 4 + Math.random() * 5, extra = 12 + Math.random() * 18;
+            for (let x = Math.ceil(cx - hw); x <= Math.floor(cx + hw); x++) {
+                if (x < s || x > e) continue;
+                underside[x] += extra * (1 - Math.abs(x - cx) / hw);
+            }
+        }
+        liftBandOnScreen(s, e, H - 12, 70);
+        for (let x = s + 2; x < e - 1; x += 3 + Math.floor(Math.random() * 5)) deco.tufts.push({ x, h: 2 + Math.random() * 3 });
+        const roots = 2 + Math.floor(len / 45);
+        for (let k = 0; k < roots; k++) {
+            deco.roots.push({ x: Math.round(s + 6 + Math.random() * (len - 12)), len: 8 + Math.random() * 26, sway: (Math.random() * 2 - 1) * 4 });
+        }
+        if (deco.falls.length < 2 && Math.random() < 0.4) {
+            const left = Math.random() < 0.5;
+            const x = left ? s - 3 : e + 3;
+            if (x > 2 && x < W - 3) deco.falls.push({ x, srcX: left ? s : e, w: 5 + Math.random() * 4 });
+        }
+    }
+
+    // Puffy cumulus platforms: wide and forgiving, but genuinely floating —
+    // each cloud has a lumpy underside, rounded ends that thin out to
+    // nothing, and a cloud sea far below. Shells sail under a cloud, and
+    // repeated hits in one place blast a hole right through it.
+    function applyCloud() {
+        applyVoidBands(2, 4, 150, 260, 50, 110);
+        forEachBand(sculptCloudBand);
+        const deco = { wisps: [], sea: [] };
+        for (let i = 0; i < 10; i++) {
+            deco.wisps.push({
+                x: Math.random() * W, y: 20 + Math.random() * H * 0.5,
+                rx: 30 + Math.random() * 60, ry: 4 + Math.random() * 7,
+                a: 0.06 + Math.random() * 0.08
+            });
+        }
+        for (let x = -30; x < W + 60; x += 26 + Math.random() * 30) {
+            deco.sea.push({ x, r: 26 + Math.random() * 34, y: H + 6 - Math.random() * 18 });
+        }
+        voidDeco = deco;
+    }
+
+    // Reshapes one cloud: gentle smoothing keeps a little drift, a run of
+    // semicircular puffs scallops the top, both ends curl down into a round
+    // nose, and a row of hanging lobes shapes the underside.
     function sculptCloudBand(s, e) {
         const len = e - s + 1;
         if (len < 30) return;
         for (let pass = 0; pass < 6; pass++) {
             for (let x = s + 1; x < e; x++) terrain[x] = (terrain[x - 1] + terrain[x] + terrain[x + 1]) / 3;
         }
+        const avg = bandAverageTop(s, e);
         const nPuffs = Math.max(2, Math.round(len / (36 + Math.random() * 14)));
         for (let i = 0; i < nPuffs; i++) {
             const px0 = s + (len * i) / nPuffs, px1 = s + (len * (i + 1)) / nPuffs;
@@ -783,38 +912,47 @@
                 terrain[x] -= amp * Math.sqrt(Math.max(0, 1 - t * t));
             }
         }
-        const T = Math.min(18, Math.floor(len / 4));
-        for (let i = 0; i < T; i++) {
-            const drop = 30 * Math.pow(1 - i / T, 2);
-            terrain[s + i] += drop;
-            terrain[e - i] += drop;
+        const thick = 58 + Math.random() * 22;
+        const mid = avg + thick * 0.3;                     // the nose of each end sits on this line
+        const nLobes = Math.max(2, Math.round(len / (34 + Math.random() * 16)));
+        const lobeAmp = [];
+        for (let i = 0; i < nLobes; i++) lobeAmp.push(5 + Math.random() * 9);
+        for (let x = s; x <= e; x++) {
+            const t = (x - s) / (len - 1) * 2 - 1;
+            const p = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 3)));      // flat middle, round ends
+            terrain[x] = lerp(mid, terrain[x], Math.pow(p, 0.55));
+            const li = Math.min(nLobes - 1, Math.floor((x - s) / len * nLobes));
+            const lt = ((x - s) / len * nLobes - li) * 2 - 1;
+            const lobe = lobeAmp[li] * Math.sqrt(Math.max(0, 1 - lt * lt));
+            underside[x] = Math.max(terrain[x] + 4, mid + (thick * 0.7 + lobe) * Math.pow(p, 0.7));
         }
-        for (let x = s; x <= e; x++) terrain[x] = clamp(terrain[x], 40, H - 30);
+        liftBandOnScreen(s, e, H - 30, 60);
+        for (let x = s; x <= e; x++) terrain[x] = Math.max(terrain[x], 40);
     }
 
     // Narrow, densely-packed treetops with tight gaps — the least forgiving
-    // of the void themes. Same solid look as the other battlefields: each
-    // platform is sculpted into a rounded leafy crown, drawn as a complete
-    // filled shape with no shading tricks.
+    // of the void themes. Each platform is a leafy crown held up by a real
+    // trunk that runs down out of sight; the crown itself is only so thick,
+    // so shells pass beneath it (and thud into the trunk) and a few hits
+    // can blow a hole through the leaves.
     function applyCanopy() {
         applyVoidBands(3, 5, 70, 130, 30, 70);
-        let bs = -1;
-        for (let x = 0; x <= W; x++) {
-            const solid = x < W && terrain[x] < H;
-            if (solid) { if (bs < 0) bs = x; }
-            else if (bs >= 0) { sculptCanopyBand(bs, x - 1); bs = -1; }
+        const deco = { trees: [], dapples: [], far: [] };
+        forEachBand((s, e) => sculptCanopyBand(s, e, deco));
+        for (let i = 0; i < 7; i++) {
+            deco.far.push({ x: Math.random() * W, y: H * (0.25 + Math.random() * 0.4), r: 18 + Math.random() * 22, a: 0.10 + Math.random() * 0.07 });
         }
+        voidDeco = deco;
     }
 
     // Reshapes one canopy platform into a treetop: a broad dome silhouette
     // (keeping a touch of the underlying noise so crowns stay irregular)
-    // topped with a run of small leafy scallops.
-    function sculptCanopyBand(s, e) {
+    // topped with a run of small leafy scallops, a lumpy rounded underside,
+    // and a trunk under the middle.
+    function sculptCanopyBand(s, e, deco) {
         const len = e - s + 1;
         if (len < 20) return;
-        let avg = 0;
-        for (let x = s; x <= e; x++) avg += terrain[x];
-        avg /= len;
+        const avg = bandAverageTop(s, e);
         const cx = (s + e) / 2, hw = len / 2;
         const crown = 30 + Math.random() * 30;
         for (let x = s; x <= e; x++) {
@@ -832,7 +970,37 @@
                 terrain[x] -= amp * Math.sqrt(Math.max(0, 1 - t * t));
             }
         }
+        // Underside: a shallow upside-down dome of leaf clusters.
+        const thick = 34 + Math.random() * 16;
+        const base = avg + crown * 0.5;
+        const nClusters = Math.max(3, Math.round(len / (14 + Math.random() * 8)));
+        const clusterAmp = [];
+        for (let i = 0; i < nClusters; i++) clusterAmp.push(4 + Math.random() * 6);
+        for (let x = s; x <= e; x++) {
+            const t = (x - cx) / hw;
+            const ci = Math.min(nClusters - 1, Math.floor((x - s) / len * nClusters));
+            const ct = ((x - s) / len * nClusters - ci) * 2 - 1;
+            const cluster = clusterAmp[ci] * Math.sqrt(Math.max(0, 1 - ct * ct));
+            const p = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 2.2)));
+            underside[x] = Math.max(terrain[x] + 6, base + (thick + cluster) * Math.pow(p, 0.6) - 10 * (1 - p));
+        }
+        // Trunk: solid all the way down, so the crown sits on something real.
+        const tc = cx + (Math.random() * 2 - 1) * len * 0.08;
+        const tw = clamp(len * 0.15, 12, 20);
+        const t0 = Math.round(tc - tw / 2), t1 = Math.round(tc + tw / 2);
+        liftBandOnScreen(s, e, H - 90, 70);
         for (let x = s; x <= e; x++) terrain[x] = clamp(terrain[x], 40, H - 30);
+        for (let x = t0; x <= t1; x++) { bodyBottom[x] = underside[x]; underside[x] = SOLID_DEEP; }
+        deco.trees.push({
+            t0, t1,
+            branches: [
+                { y: bodyBottom[Math.round(tc)] + 14 + Math.random() * 10, dir: -1, reach: len * (0.22 + Math.random() * 0.12) },
+                { y: bodyBottom[Math.round(tc)] + 20 + Math.random() * 14, dir: 1, reach: len * (0.22 + Math.random() * 0.12) }
+            ]
+        });
+        for (let k = 0; k < len * 0.8; k++) {
+            deco.dapples.push({ x: s + Math.floor(Math.random() * len), f: 0.12 + Math.random() * 0.8, light: Math.random() < 0.45 });
+        }
     }
 
     // One wide, dominant cone rising out of the rolling base terrain, with an
@@ -888,7 +1056,9 @@
         state._terrainTheme = theme;   // resolved theme (config may say 'random')
         state._volcanoPeak = null;
         bgStars = [];
-        bgWisps = [];
+        voidDeco = null;
+        underside.fill(SOLID_DEEP);
+        bodyBottom.fill(SOLID_DEEP);
         if (theme === 'city') { generateCityTerrain(); return; }
 
         const size = 1025;
@@ -896,7 +1066,7 @@
         let roughness, amplitude, baseline, smoothPasses;
         if (theme === 'mountains') { roughness = 0.62; amplitude = 150; baseline = H * 0.5; smoothPasses = 1; }
         else if (theme === 'canyon') { roughness = 0.5; amplitude = 90; baseline = H * 0.45; smoothPasses = 2; }
-        else if (theme === 'skyisland') { roughness = 0.6; amplitude = 140; baseline = H * 0.45; smoothPasses = 1; }
+        else if (theme === 'skyisland') { roughness = 0.6; amplitude = 120; baseline = H * 0.4; smoothPasses = 1; }
         else if (theme === 'cloud') { roughness = 0.55; amplitude = 90; baseline = H * 0.38; smoothPasses = 2; }
         else if (theme === 'canopy') { roughness = 0.68; amplitude = 110; baseline = H * 0.42; smoothPasses = 0; }
         else if (theme === 'volcano') { roughness = 0.5; amplitude = 20; baseline = H * 0.68; smoothPasses = 2; }
@@ -932,6 +1102,9 @@
         return { mid: GREEN_MID, bright: GREEN_BRIGHT };
     }
 
+    const FLOATING_THEMES = ['skyisland', 'cloud', 'canopy'];
+    const isFloatingTheme = () => FLOATING_THEMES.includes(state._terrainTheme);
+
     function bakeTerrain() {
         const g = terrainCanvas.getContext('2d');
         g.clearRect(0, 0, W, H);
@@ -940,10 +1113,7 @@
             g.fillStyle = 'rgba(255,255,255,0.8)';
             for (const s of bgStars) g.fillRect(s.x, s.y, 1, 1);
         }
-        for (const wsp of bgWisps) {
-            g.fillStyle = 'rgba(238,243,250,' + wsp.a + ')';
-            g.beginPath(); g.ellipse(wsp.x, wsp.y, wsp.rx, wsp.ry, 0, 0, Math.PI * 2); g.fill();
-        }
+        if (isFloatingTheme()) { bakeFloating(g, tc); return; }
         g.fillStyle = tc.mid;
         for (let x = 0; x < W; x++) {
             const y = terrain[x];
@@ -955,35 +1125,7 @@
         g.fillStyle = 'rgba(0,0,0,0.28)';
         for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
         g.restore();
-        // Clouds get a consistent floating thickness: each column dissolves
-        // into the sky ~45-125px below its own top edge instead of standing
-        // on a pillar. Purely visual — the full column is still solid to
-        // shells and tanks.
-        if (state._terrainTheme === 'cloud') {
-            g.save();
-            g.globalCompositeOperation = 'destination-out';
-            for (let x = 0; x < W; x++) {
-                const top = terrain[x];
-                if (top >= H) continue;
-                const fadeTop = top + 45;
-                const grad = g.createLinearGradient(0, fadeTop, 0, top + 125);
-                grad.addColorStop(0, 'rgba(0,0,0,0)');
-                grad.addColorStop(1, 'rgba(0,0,0,1)');
-                g.fillStyle = grad;
-                g.fillRect(x, fadeTop, 1, H - fadeTop);
-            }
-            g.restore();
-        }
-        g.strokeStyle = tc.bright;
-        g.lineWidth = 1.5;
-        g.beginPath();
-        let started = false;
-        for (let x = 0; x < W; x++) {
-            if (terrain[x] >= H) { started = false; continue; }
-            if (!started) { g.moveTo(x, terrain[x]); started = true; }
-            else g.lineTo(x, terrain[x]);
-        }
-        g.stroke();
+        strokeTopEdge(g, tc.bright, 1.5);
         if (state._volcanoPeak) {
             const { x, y } = state._volcanoPeak;
             const grad = g.createRadialGradient(x, y, 1, x, y, 20);
@@ -994,14 +1136,232 @@
         }
     }
 
+    function strokeTopEdge(g, color, width) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        let started = false;
+        for (let x = 0; x < W; x++) {
+            if (terrain[x] >= H) { started = false; continue; }
+            if (!started) { g.moveTo(x, terrain[x]); started = true; }
+            else g.lineTo(x, terrain[x]);
+        }
+        g.stroke();
+    }
+
+    // Outlines the bottom of every floating platform (skips trunks and
+    // anything that runs off the bottom of the screen).
+    function strokeUnderside(g, color, width) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        let started = false;
+        for (let x = 0; x < W; x++) {
+            const u = underside[x];
+            if (terrain[x] >= H || u >= H) { started = false; continue; }
+            if (!started) { g.moveTo(x, u); started = true; }
+            else g.lineTo(x, u);
+        }
+        g.stroke();
+    }
+
+    // Drawing for Sky Island, Clouds and Tree Canopy: distant scenery, then
+    // each platform filled only between its top and its underside so it
+    // visibly floats, then theme details, CRT scanlines, and crisp edges.
+    function bakeFloating(g, tc) {
+        const theme = state._terrainTheme, deco = voidDeco || {};
+        const solid = x => terrain[x] < H;
+
+        // --- backdrop -------------------------------------------------------
+        if (theme === 'cloud') {
+            for (const w of deco.wisps || []) {
+                g.fillStyle = 'rgba(220,230,245,' + w.a + ')';
+                g.beginPath(); g.ellipse(w.x, w.y, w.rx, w.ry, 0, 0, Math.PI * 2); g.fill();
+            }
+            // A cloud sea far below — the "floor" you never reach.
+            const sea = g.createLinearGradient(0, H - 70, 0, H);
+            sea.addColorStop(0, 'rgba(150,170,205,0)');
+            sea.addColorStop(1, 'rgba(150,170,205,0.16)');
+            g.fillStyle = sea; g.fillRect(0, H - 70, W, 70);
+            g.fillStyle = 'rgba(170,188,218,0.12)';
+            for (const p of deco.sea || []) { g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill(); }
+        } else if (theme === 'skyisland') {
+            // Tiny far-off islands hanging in the haze.
+            for (const f of deco.far || []) {
+                g.fillStyle = 'rgba(120,100,70,' + f.a + ')';
+                g.beginPath();
+                g.moveTo(f.x - f.w / 2, f.y);
+                g.quadraticCurveTo(f.x, f.y - f.w * 0.12, f.x + f.w / 2, f.y);
+                g.lineTo(f.x + f.w * 0.3, f.y + f.w * 0.18);
+                g.lineTo(f.x + f.w * 0.05, f.y + f.w * 0.5);
+                g.lineTo(f.x - f.w * 0.3, f.y + f.w * 0.15);
+                g.closePath(); g.fill();
+                g.strokeStyle = 'rgba(102,255,102,' + (f.a * 1.6) + ')'; g.lineWidth = 1.5;
+                g.beginPath();
+                g.moveTo(f.x - f.w / 2, f.y);
+                g.quadraticCurveTo(f.x, f.y - f.w * 0.12, f.x + f.w / 2, f.y);
+                g.stroke();
+            }
+            const haze = g.createLinearGradient(0, H - 90, 0, H);
+            haze.addColorStop(0, 'rgba(90,140,170,0)');
+            haze.addColorStop(1, 'rgba(90,140,170,0.14)');
+            g.fillStyle = haze; g.fillRect(0, H - 90, W, 90);
+        } else if (theme === 'canopy') {
+            // Faint forest behind: far trunks and crowns, and gloom rising
+            // from a forest floor far below.
+            for (const f of deco.far || []) {
+                g.fillStyle = 'rgba(70,110,50,' + f.a + ')';
+                g.fillRect(f.x - f.r * 0.12, f.y, f.r * 0.24, H - f.y);
+                for (const [dx, dy, k] of [[-0.6, 0.1, 0.7], [0.6, 0.1, 0.7], [0, -0.35, 0.8], [0, 0.15, 0.85]]) {
+                    g.beginPath(); g.arc(f.x + dx * f.r, f.y + dy * f.r, f.r * k, 0, Math.PI * 2); g.fill();
+                }
+            }
+            const gloom = g.createLinearGradient(0, H - 110, 0, H);
+            gloom.addColorStop(0, 'rgba(20,45,20,0)');
+            gloom.addColorStop(1, 'rgba(30,60,25,0.35)');
+            g.fillStyle = gloom; g.fillRect(0, H - 110, W, 110);
+        }
+
+        // --- platform bodies ------------------------------------------------
+        for (let x = 0; x < W; x++) {
+            if (!solid(x)) continue;
+            const top = terrain[x], bot = Math.min(underside[x], H), h = bot - top;
+            if (theme === 'cloud') {
+                const grad = g.createLinearGradient(0, top, 0, bot);
+                grad.addColorStop(0, '#c9d5e8');
+                grad.addColorStop(0.45, '#8e9fbb');
+                grad.addColorStop(1, '#4c5a76');
+                g.fillStyle = grad; g.fillRect(x, top, 1, h);
+            } else if (theme === 'skyisland') {
+                const grass = Math.min(5, h);
+                g.fillStyle = '#5a4630'; g.fillRect(x, top, 1, h);
+                // Darker rock toward the point underneath.
+                const shade = g.createLinearGradient(0, top + grass, 0, bot);
+                shade.addColorStop(0, 'rgba(0,0,0,0)');
+                shade.addColorStop(1, 'rgba(10,6,2,0.55)');
+                g.fillStyle = shade; g.fillRect(x, top + grass, 1, h - grass);
+                g.fillStyle = GREEN_MID; g.fillRect(x, top, 1, grass);
+            } else {
+                const leafBot = Math.min(bodyBottom[x] < SOLID_DEEP ? bodyBottom[x] : bot, bot);
+                g.fillStyle = '#2b5a1f'; g.fillRect(x, top, 1, leafBot - top);
+                if (leafBot < bot) {          // trunk below the crown
+                    g.fillStyle = '#5a3c22'; g.fillRect(x, leafBot, 1, bot - leafBot);
+                }
+            }
+        }
+
+        // --- details --------------------------------------------------------
+        if (theme === 'skyisland') {
+            // Rock strata: a couple of faint seams following the top edge.
+            g.fillStyle = 'rgba(0,0,0,0.18)';
+            for (let x = 0; x < W; x++) {
+                if (!solid(x)) continue;
+                for (const off of [16, 34, 58]) {
+                    const y = terrain[x] + off + Math.sin(x * 0.09 + off) * 2;
+                    if (y < Math.min(underside[x], H) - 3) g.fillRect(x, y, 1, 1.5);
+                }
+            }
+            for (const fall of deco.falls || []) {
+                if (!solid(fall.srcX)) continue;
+                const y0 = terrain[fall.srcX] + 1;
+                const grad = g.createLinearGradient(0, y0, 0, H);
+                grad.addColorStop(0, 'rgba(170,230,255,0.75)');
+                grad.addColorStop(0.6, 'rgba(140,210,255,0.35)');
+                grad.addColorStop(1, 'rgba(140,210,255,0)');
+                g.fillStyle = grad;
+                // Water curls over the lip, then drops and spreads a little.
+                g.beginPath();
+                g.moveTo(fall.srcX, y0 - 1);
+                g.quadraticCurveTo(fall.x, y0 - 2, fall.x - fall.w / 2, y0 + 8);
+                g.lineTo(fall.x - fall.w * 0.8, H);
+                g.lineTo(fall.x + fall.w * 0.8, H);
+                g.lineTo(fall.x + fall.w / 2, y0 + 8);
+                g.quadraticCurveTo(fall.x + fall.w / 2, y0, fall.srcX, y0 + 2);
+                g.closePath(); g.fill();
+                g.fillStyle = 'rgba(235,250,255,0.55)';
+                for (const k of [-0.25, 0.2]) g.fillRect(fall.x + k * fall.w, y0 + 6, 1, (H - y0) * 0.55);
+            }
+            g.strokeStyle = '#4e8a2e'; g.lineWidth = 1;
+            for (const r of deco.roots || []) {
+                if (!solid(r.x) || underside[r.x] >= H - 4) continue;
+                const y0 = underside[r.x] - 1;
+                g.beginPath(); g.moveTo(r.x, y0);
+                g.quadraticCurveTo(r.x + r.sway, y0 + r.len * 0.6, r.x + r.sway * 0.4, y0 + r.len);
+                g.stroke();
+            }
+        } else if (theme === 'canopy') {
+            for (const tree of deco.trees || []) {
+                const mid = (tree.t0 + tree.t1) / 2, tw = tree.t1 - tree.t0;
+                g.strokeStyle = '#5a3c22'; g.lineCap = 'round';
+                for (const b of tree.branches) {
+                    const sx = mid + b.dir * tw * 0.35, ex = clamp(Math.round(mid + b.dir * b.reach), 0, W - 1);
+                    if (!solid(ex) || underside[ex] >= H) continue;
+                    const ey = underside[ex] - 3;
+                    if (ey >= b.y) continue;
+                    g.lineWidth = 3;
+                    g.beginPath(); g.moveTo(sx, b.y); g.quadraticCurveTo(lerp(sx, ex, 0.35), lerp(b.y, ey, 0.85), ex, ey); g.stroke();
+                }
+                g.lineCap = 'butt';
+                // Bark grooves.
+                g.fillStyle = 'rgba(25,14,5,0.55)';
+                for (let x = tree.t0 + 3; x < tree.t1 - 1; x += 4) {
+                    if (!solid(x) || bodyBottom[x] >= H) continue;
+                    g.fillRect(x, bodyBottom[x], 1, H - bodyBottom[x]);
+                }
+            }
+            for (const d of deco.dapples || []) {
+                if (!solid(d.x)) continue;
+                const leafBot = Math.min(bodyBottom[d.x] < SOLID_DEEP ? bodyBottom[d.x] : underside[d.x], H);
+                const y = terrain[d.x] + 3 + d.f * (leafBot - terrain[d.x] - 6);
+                if (y >= leafBot - 2) continue;
+                g.fillStyle = d.light ? 'rgba(150,220,90,0.45)' : 'rgba(8,30,6,0.45)';
+                g.fillRect(d.x, y, 2, 2);
+            }
+        } else if (theme === 'cloud') {
+            // Soft highlight just under each puff's top edge.
+            g.fillStyle = 'rgba(245,250,255,0.35)';
+            for (let x = 0; x < W; x++) {
+                if (!solid(x)) continue;
+                const h = Math.min(underside[x], H) - terrain[x];
+                g.fillRect(x, terrain[x] + 1, 1, Math.min(6, h * 0.25));
+            }
+        }
+
+        g.save();
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = 'rgba(0,0,0,0.28)';
+        for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+        g.restore();
+
+        if (theme === 'skyisland') {
+            for (const t of deco.tufts || []) {
+                if (!solid(t.x)) continue;
+                g.fillStyle = GREEN_BRIGHT;
+                g.fillRect(t.x, terrain[t.x] - t.h, 1, t.h);
+            }
+            strokeUnderside(g, '#7a6447', 1);
+            strokeTopEdge(g, GREEN_BRIGHT, 1.5);
+        } else {
+            strokeUnderside(g, theme === 'cloud' ? '#6f7f9c' : '#1c3a14', 1);
+            strokeTopEdge(g, tc.bright, 1.5);
+        }
+    }
+
     function carveTerrain(cx, cy, r) {
         const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r));
         for (let x = x0; x <= x1; x++) {
             const dx = x - cx, disc = r * r - dx * dx;
             if (disc < 0) continue;
-            const bottom = cy + Math.sqrt(disc);
-            if (terrain[x] < bottom) terrain[x] = bottom;
-            if (terrain[x] < H + 100) terrain[x] = Math.min(terrain[x], H);
+            const top = cy - Math.sqrt(disc), bottom = cy + Math.sqrt(disc);
+            if (terrain[x] >= H + 100) continue;               // already void
+            if (top > terrain[x] && bottom >= underside[x]) {
+                underside[x] = top;                            // a bite out of a floating platform's underside
+            } else if (terrain[x] < bottom) terrain[x] = bottom;
+            if (underside[x] < SOLID_DEEP && terrain[x] >= underside[x] - 2) {
+                terrain[x] = VOID_Y;                           // blasted clean through: open sky
+                continue;
+            }
+            terrain[x] = Math.min(terrain[x], H);
         }
         bakeTerrain();
     }
@@ -1037,7 +1397,8 @@
                 for (let tries = 0; tries <= 300 && x == null; tries++) {
                     const dir = tries % 2 === 0 ? 1 : -1;
                     const cand = clamp(target + dir * Math.ceil(tries / 2) * 3, margin, W - margin);
-                    if (terrain[cand] < H - 20 && !xs.some(o => Math.abs(o - cand) < minDist)) x = cand;
+                    const thickEnough = minDist === 0 || underside[cand] - terrain[cand] >= 28;
+                    if (terrain[cand] < H - 20 && thickEnough && !xs.some(o => Math.abs(o - cand) < minDist)) x = cand;
                 }
                 if (x != null) break;
             }
@@ -1341,7 +1702,7 @@
                 }
                 if (removed) break;
 
-                if (s.y >= terrainAt(s.x)) { handleShellImpact(s, s.x, s.y, null); removed = true; break; }
+                if (solidAt(s.x, s.y)) { handleShellImpact(s, s.x, s.y, null); removed = true; break; }
                 if (s.x < -BOUNDS_MARGIN || s.x > W + BOUNDS_MARGIN || s.y > H + 50) { removed = true; break; }
             }
             if (removed) state.shells.splice(i, 1);
@@ -1368,7 +1729,7 @@
                 if (tk.idx === ownerIdx && t < 0.15) continue;
                 if (pointInTank(x, y, tk)) return { x, y, hitIdx: tk.idx };
             }
-            if (y >= terrainAt(x)) return { x, y, hitIdx: null };
+            if (solidAt(x, y)) return { x, y, hitIdx: null };
             if (x < -BOUNDS_MARGIN || x > W + BOUNDS_MARGIN || y > H + 50) return { x, y, hitIdx: null };
         }
         return { x, y, hitIdx: null };
@@ -1611,8 +1972,10 @@
                 // Bottomless void: reset to the round-start spot instead of an
                 // instant kill, with a flat health penalty. A tank already low
                 // on health can still die from this — that plays out below.
-                t.x = t.spawnX;
-                t.y = terrainAt(t.spawnX);
+                // The start spot itself may have been blasted into open sky,
+                // so land on the nearest ground still standing.
+                t.x = nearestGroundX(t.spawnX, t);
+                t.y = terrainAt(t.x);
                 t.vy = 0; t.airborneStartY = null;
                 t.hp = Math.max(0, t.hp - VOID_FALL_DAMAGE);
                 showBanner(nameOf(t) + ' FELL INTO THE ABYSS! -' + VOID_FALL_DAMAGE, 1.2);
@@ -1628,6 +1991,18 @@
             }
         }
         return { anyAirborne, anyPendingDeath };
+    }
+
+    function nearestGroundX(x0, tank) {
+        const start = clamp(Math.round(x0), 20, W - 20);
+        for (let d = 0; d < W; d++) {
+            for (const x of [start - d, start + d]) {
+                if (x < 20 || x > W - 20 || terrain[x] >= H - 20) continue;
+                if (state.players.some(o => o !== tank && o.alive && Math.abs(o.x - x) < TANK_W)) continue;
+                return x;
+            }
+        }
+        return start;
     }
 
     // --- Input -----------------------------------------------------------------
