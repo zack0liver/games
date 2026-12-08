@@ -5,6 +5,54 @@ top.
 
 ---
 
+## 2026-12-08 — Tank Wars: Mega Cannon Bomb lock and fallout
+
+**Branch:** `claude/funny-davinci-4zxuyy` (restarted from `main` after #37)
+
+Stops the opening rush where a player drives up beside an enemy, raises a
+shield and fires a point-blank Mega. The shield used to block the shooter's
+own blast, so it was a free kill.
+
+### What shipped
+
+- **Mega lock:** each round every player's Mega starts locked. It unlocks the
+  first time any of their shots damages an enemy. A graze, shrapnel, or a hit
+  the enemy's shield soaks all count; hurting only yourself doesn't.
+  - The MEG button shows 🔒 with a dashed border. Pressing it, or the 8 key,
+    plays the deny sound with "MEGA LOCKED — HIT AN ENEMY FIRST".
+  - A "P1 MEGA UNLOCKED!" banner shows if the player holds a Mega.
+  - A Mega picked up later in the round arrives already unlocked. The
+    Mega-for-shield trade still works while locked.
+- **Fallout:** a Mega blast now has a third zone, 2.5× its core radius
+  (about 260 px on Hills), that only affects the shooter:
+  - a raised shield is knocked off, or with none raised a spare is destroyed;
+  - then 15 damage, before the core blast and outer ring land.
+  - Firing point-blank from behind a shield is now about 135 damage to
+    yourself.
+  - Other tanks in the cloud are immune and show a gas mask ("MASK ON"), but
+    the core blast and outer ring still hit everyone.
+  - Visuals: a sickly yellow-green cloud, a coughing shooter with puffs, and
+    a "P1 CAUGHT IN THE FALLOUT!" banner.
+- **Aiming help:** with the Mega selected, a dashed fallout ring shows around
+  each enemy, with a flashing "⚠ TOO CLOSE: FALLOUT" if you're inside it. The
+  Mega's weapon card shows the ring and explains the rules.
+- **CPU players:** only use the Mega once unlocked, and never from inside its
+  fallout.
+- **BUG-001 fixed:** award banners (perfect shot, crate, abyss fall, and the
+  new Mega messages) were replaced in the same frame by "YOUR TURN". The turn
+  banner now waits behind them.
+
+### Verified
+
+- 19 scripted checks in the page: lock and unlock rules, the four fallout
+  cases (shield up or not, inside or outside), enemy immunity, the
+  round reset, CPU weapon choice, and the banner fix. All pass.
+- 16 hard-CPU matches across 8 battlefields at 2 and 4 players: all finished
+  with no errors. 56 Megas fired, none while locked, and no CPU caught in
+  its own fallout.
+- Screenshots of the locked button, the too-close warning, the fallout cloud
+  with gas masks and coughing, and the weapon card.
+
 ## 2026-12-04 — Tank Wars: floating void battlefields (Sky Island, Clouds, Tree Canopy)
 
 **Branch:** `claude/funny-davinci-4zxuyy`

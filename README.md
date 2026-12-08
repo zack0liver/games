@@ -72,7 +72,12 @@ Drag a cartridge into the console (or tap one) to play.
    shots you can **drive** your tank (a per-round fuel budget worth about a
    full screen, with steep climbs costing extra), raise a one-per-round
    **shield** that soaks a hit, and aim a full **360°** — even straight
-   down to blow a pit beneath yourself. The power meter marks your last
+   down to blow a pit beneath yourself. The **Mega Cannon Bomb** starts
+   each round locked 🔒 until one of your shots damages an enemy, and its
+   wide **fallout** cloud only hurts the shooter: get caught in your own
+   fallout and you lose a shield (raised or spare) and 15 health, while
+   everyone else pulls on a gas mask. No more driving up, shielding, and
+   Mega-ing at point blank. The power meter marks your last
    shot's strength for reference. Play to a best-of series and watch the
    score climb in the HUD.
 
