@@ -20,7 +20,12 @@ When it's fixed, move it to **Fixed** and add a `**Fixed:**` line with the date 
 
 ## Open
 
-_None._
+### BUG-002: Tank Wars weapon row runs off the screen on phones
+- **Found:** 2026-12-08
+- **What happens:** on a phone in portrait, the weapon row is wider than the screen, so the first (1 SHL) and last (9 HSK) buttons are cut off at the edges.
+- **Expected:** every weapon button fits on screen, or the row wraps or scrolls.
+- **Where:** iPhone 13 size (390 px wide), seen in Playwright's phone emulation; not yet checked on a real phone.
+- **Notes:** all nine weapons plus the Mega trade button share one non-wrapping flex row (`#inventory-row`).
 
 ## Fixed
 
