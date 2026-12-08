@@ -183,7 +183,17 @@
         }
         .inv-chip.sel { color: var(--g-bright); border-color: var(--g-bright); box-shadow: 0 0 6px var(--g-bright); }
         .inv-chip.trade-chip { border-color: var(--orange); color: var(--orange); }
-        .inv-chip.locked { opacity: 0.55; border-style: dashed; }
+        /* Locked Mega: the label fades back and a big lock sits on top of it. */
+        .inv-chip.locked { position: relative; border-style: dashed; color: rgba(34,204,34,0.35); }
+        .inv-chip.locked::after {
+            content: '🔒';
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; line-height: 1;
+            transform: translateY(-3px);
+            filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px rgba(255,200,60,0.6));
+            pointer-events: none;
+        }
 
         /* --- Weapon illustration modal (double-click a weapon chip) --- */
         #weapon-illo {
@@ -2532,7 +2542,7 @@
             const btn = document.createElement('button');
             const locked = key === 'mega' && megaLocked(p);
             btn.className = 'inv-chip' + (p.selected === key ? ' sel' : '') + (locked ? ' locked' : '');
-            btn.textContent = (locked ? '🔒 ' : '') + spec.short + (count ? (' x' + count) : '');
+            btn.textContent = spec.short + (count ? (' x' + count) : '');
             if (locked) btn.title = 'Hit an enemy to unlock';
             btn.addEventListener('click', () => {
                 ensureAudio();
