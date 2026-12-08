@@ -5,6 +5,55 @@ top.
 
 ---
 
+## 2026-12-08 — Arcade sign-in and shared leaderboard
+
+**Branch:** `claude/funny-davinci-4zxuyy` (restarted from `main` after #40)
+
+Friends can join the arcade without email. Each gets one approved name, and
+high scores are shared across devices. It's off until the server is
+deployed (`arcade-server/README.md`), so the live site is unchanged by
+merging.
+
+### What shipped
+
+- **`arcade-server/`**: a Cloudflare Worker and D1 database, free plan.
+  - Invite links, name requests, the approval queue, secret words, personal
+    sign-in links, sessions and scores.
+  - An admin page at `/admin`, behind a password, built for a phone. A copy
+    button makes each invite or sign-in link a ready-to-text message.
+  - Secret words, invite codes, session tokens and IP addresses are stored
+    only as keyed hashes.
+  - Name filter with look-alike folding; reserved names.
+  - Rate limits, sign-in lockout, plausibility caps per game, CSP with a
+    nonce on the admin page, and a CORS allowlist.
+- **`arcade-auth.js`**: the browser client.
+  - Sign-in state in localStorage.
+  - A score outbox that survives going offline.
+  - A cached copy of the shared boards.
+  - Name ideas.
+- **`join.html`**: the page invite and sign-in links open. It covers picking a
+  name, the secret words, waiting for approval, a rejected name and picking
+  again, signing in, and the account page.
+- **`highscores.js`**: with a server set up, signed-in players skip initials
+  entry and see "SAVED AS NAME ✓". Guests get a "how to join" note. Boards
+  show the shared top 10. No game file changed.
+- **`index.html`**:
+  - an account chip under the title: JOIN / SIGN IN, PLAYING AS X ✓, or
+    WAITING FOR OK;
+  - "ARCADE TOP 10" on the boards;
+  - names no longer push the date off the board; phones hide the date
+    column.
+
+### Verified
+
+- `arcade-server/test/api-test.mjs`: 56 API checks pass against
+  `wrangler dev` with a local D1 database.
+- `arcade-server/test/browser-test.cjs`: 41 Chromium checks pass on phone,
+  tablet and laptop viewports. They run the whole family flow and check that
+  nothing changes with the server off.
+
+---
+
 ## 2026-12-08 — Tank Wars: Mega Cannon Bomb lock and fallout
 
 **Branch:** `claude/funny-davinci-4zxuyy` (restarted from `main` after #37)

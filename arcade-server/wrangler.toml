@@ -1,0 +1,25 @@
+# Cloudflare Worker for the arcade sign-in + shared leaderboard.
+# Free plan, no credit card. See README.md for setup.
+name = "zacks-arcade"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# The admin page is bundled as text.
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[vars]
+# Sites allowed to call the API (comma-separated).
+ALLOWED_ORIGINS = "https://zack0liver.github.io"
+# Where invite and sign-in links point.
+SITE_URL = "https://zack0liver.github.io/games/"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arcade"
+# Replace with the id printed by: npx wrangler d1 create arcade
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Secrets (never put these in this file):
+#   npx wrangler secret put PEPPER
+#   npx wrangler secret put ADMIN_PASSWORD

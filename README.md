@@ -5,6 +5,14 @@ Games I'm vibe coding with Gemini and other LLMs.
 Visit the arcade: [https://zack0liver.github.io/games/](https://zack0liver.github.io/games/)
 Drag a cartridge into the console (or tap one) to play.
 
+## Arcade sign-in and shared leaderboard
+Friends can join with an invite link texted to a parent. Each kid picks one
+arcade name, which a grown-up approves, and their scores go on one shared
+board across every device. No email needed. Guests can still play everything
+and keep a personal best on their own device. It's switched off until the
+small server in [`arcade-server/`](arcade-server/README.md) is set up; that
+guide has the free, no-credit-card steps.
+
 ## Available Games
 
 1. **Asteroids - Jungle Aces**  
@@ -232,22 +240,9 @@ Drag a cartridge into the console (or tap one) to play.
 
 ### Arcade-wide
 
-- **Shared, cross-device leaderboard**: today high scores live only in each
-  visitor's browser `localStorage` (`arcade_hs_<slug>`), so scores don't sync
-  across devices or players — Hayes's laptop board and Will's iPad board are
-  separate, and clearing browser data wipes them. A true shared board needs an
-  external backend, since GitHub Pages is static and can't run server code.
-  Sketch: one hosted table (`game_slug`, `name`, `score`, `created_at`); read
-  = top 10 for a slug, write = insert one row. Only `highscores.js` changes —
-  `getBoard`/`recordScore` become async `fetch()` calls with the current
-  localStorage kept as an offline cache/fallback, so every game inherits it
-  with no per-game edits. Recommended backend: **Supabase** (hosted Postgres +
-  auto REST API + free tier; Row-Level Security allows anonymous read + insert,
-  blocks edits/deletes). Alternatives: Cloudflare Workers + D1, or Firebase.
-  Caveat: client-side games compute their own scores, so a determined user can
-  POST fake scores via the public API — fine for a family arcade; if it ever
-  matters, front the DB with a small Cloudflare Worker that does plausibility
-  checks, rate-limits by IP, and keeps the write key server-side.
+- **Arcade sign-in follow-ups**: a bot check (Cloudflare Turnstile) on the
+  join page if invite links ever leak; a text or email alert when a new name
+  is waiting for approval; a per-game "my scores" history on the account page.
 
 ### Tank Wars
 

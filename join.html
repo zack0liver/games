@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Join the Arcade</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+        background: radial-gradient(ellipse at top, #1d1433 0%, #07060d 70%);
+        color: #e9e6f5;
+        font-family: 'VT323', monospace;
+        font-size: 22px;
+        line-height: 1.3;
+        display: flex;
+        justify-content: center;
+        padding: 24px 14px 40px;
+    }
+    main { width: 100%; max-width: 460px; }
+    h1 {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 18px;
+        line-height: 1.6;
+        text-align: center;
+        color: #ff3b6b;
+        text-shadow: 0 0 10px #ff3b6b88;
+        margin: 6px 0 20px;
+    }
+    .panel {
+        background: #17141fee;
+        border: 3px solid #4a3f6b;
+        border-radius: 14px;
+        padding: 22px 20px;
+        box-shadow: 0 20px 50px #000c;
+    }
+    h2 {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 13px;
+        line-height: 1.7;
+        color: #00ff88;
+        margin: 0 0 14px;
+    }
+    p { margin: 0 0 14px; color: #c9c2e6; }
+    .small { font-size: 18px; color: #9a93b5; }
+    label { display: block; font-size: 18px; color: #9a93b5; margin-bottom: 4px; }
+    input {
+        width: 100%;
+        font-family: 'VT323', monospace;
+        font-size: 30px;
+        padding: 8px 12px;
+        background: #07060d;
+        color: #e8fff2;
+        border: 2px solid #3a3256;
+        border-radius: 10px;
+        outline: none;
+        margin-bottom: 12px;
+    }
+    input:focus { border-color: #00ff88; box-shadow: 0 0 0 3px #00ff8833; }
+    button, .btn {
+        display: block;
+        width: 100%;
+        font-family: 'Press Start 2P', monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        padding: 14px 12px;
+        margin: 10px 0 0;
+        text-align: center;
+        text-decoration: none;
+        color: #04040c;
+        background: #00ff88;
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px #0a8a4e;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    button:active, .btn:active { transform: translateY(4px); box-shadow: none; }
+    button:disabled { opacity: .6; }
+    button.alt, .btn.alt { background: #251f36; color: #e9e6f5; box-shadow: 0 4px #120e1d; border: 1px solid #3a3256; }
+    button.link { background: none; box-shadow: none; color: #9a93b5; font-family: 'VT323', monospace; font-size: 20px; text-decoration: underline; padding: 6px; }
+    .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+    .ideas button {
+        width: auto; margin: 0; padding: 8px 10px;
+        font-family: 'VT323', monospace; font-size: 22px;
+        background: #251f36; color: #e8fff2; box-shadow: none; border: 1px solid #3a3256;
+    }
+    .error { color: #ff6b8b; min-height: 1.3em; margin: 0 0 6px; }
+    .words {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 15px;
+        line-height: 2;
+        text-align: center;
+        color: #ffe66d;
+        background: #07060d;
+        border: 2px dashed #ffb547;
+        border-radius: 12px;
+        padding: 14px 8px;
+        margin: 6px 0 14px;
+        word-break: break-word;
+    }
+    .name-big {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 18px;
+        text-align: center;
+        color: #e8fff2;
+        margin: 0 0 12px;
+        word-break: break-all;
+    }
+    .status { text-align: center; margin-bottom: 14px; }
+    .status.approved { color: #00ff88; }
+    .status.pending { color: #ffb547; }
+    .status.rejected { color: #ff6b8b; }
+    .rules { font-size: 18px; color: #9a93b5; padding-left: 20px; margin: 0 0 14px; }
+    .hidden { display: none !important; }
+    hr { border: none; border-top: 1px solid #2c2640; margin: 18px 0; }
+</style>
+</head>
+<body>
+<main>
+    <h1>HAYES AND WILL'S<br>ARCADE PARTY</h1>
+    <div class="panel">
+
+        <!-- Not set up yet -->
+        <section id="v-off" class="hidden">
+            <h2>COMING SOON</h2>
+            <p>Arcade sign-in isn't switched on yet. You can still play every game.</p>
+            <a class="btn" href="index.html">PLAY GAMES</a>
+        </section>
+
+        <!-- Busy -->
+        <section id="v-busy" class="hidden"><p id="busy-text">One moment…</p></section>
+
+        <!-- Step 3: pick a name -->
+        <section id="v-join" class="hidden">
+            <h2>WELCOME! PICK YOUR ARCADE NAME</h2>
+            <p>This is the name everyone sees on the high-score board. You only get one, so pick a good one!</p>
+            <form id="join-form" autocomplete="off">
+                <label for="join-name">Your arcade name</label>
+                <input id="join-name" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. TurboOtter" required>
+                <ul class="rules">
+                    <li>3 to 12 letters or numbers, no spaces</li>
+                    <li>Not your real name</li>
+                    <li>Keep it nice — a grown-up checks every name</li>
+                </ul>
+                <div id="join-error" class="error" role="alert"></div>
+                <button type="submit">THAT'S MY NAME!</button>
+            </form>
+            <button id="ideas-btn" class="alt" type="button">GIVE ME IDEAS</button>
+            <div id="ideas" class="ideas"></div>
+        </section>
+
+        <!-- Already signed in on this device when an invite is opened -->
+        <section id="v-already" class="hidden">
+            <h2>ALREADY SIGNED IN</h2>
+            <p>This device is signed in as <b id="already-name"></b>.</p>
+            <p class="small">If a different kid wants to join on this device, sign out first, then open the invite link again.</p>
+            <a class="btn" href="index.html">PLAY GAMES</a>
+            <button id="already-signout" class="alt" type="button">SIGN OUT</button>
+        </section>
+
+        <!-- Just joined: show the secret words -->
+        <section id="v-made" class="hidden">
+            <h2>YOU'RE IN!</h2>
+            <div id="made-name" class="name-big"></div>
+            <p>These are your <b>secret words</b>. You need them to sign in on another phone, tablet or computer:</p>
+            <div id="made-words" class="words"></div>
+            <p class="small">📸 Take a screenshot, or have a grown-up write them down. Don't share them with friends.</p>
+            <p class="small">A grown-up will OK your name soon. You can play right now — your scores count once your name is OK'd.</p>
+            <a class="btn" href="index.html">PLAY NOW!</a>
+            <button id="made-copy" class="alt" type="button">COPY MY SIGN-IN LINK</button>
+            <p class="small" style="margin-top:10px">The sign-in link signs you in with one tap. Grown-ups can text it to themselves to keep it safe.</p>
+        </section>
+
+        <!-- Sign in on a new device -->
+        <section id="v-signin" class="hidden">
+            <h2>SIGN IN</h2>
+            <form id="signin-form" autocomplete="off">
+                <label for="si-name">Arcade name</label>
+                <input id="si-name" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                <label for="si-words">Your three secret words</label>
+                <input id="si-words" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="word word word" required>
+                <div id="signin-error" class="error" role="alert"></div>
+                <button type="submit">SIGN IN</button>
+            </form>
+            <hr>
+            <p class="small">New here? Ask a grown-up for an invite link. Forgot your words? Ask the grown-up who sent the invite for a new sign-in link.</p>
+            <a class="btn alt" href="index.html">PLAY AS A GUEST</a>
+        </section>
+
+        <!-- Signed in: account -->
+        <section id="v-account" class="hidden">
+            <h2>YOUR ARCADE ACCOUNT</h2>
+            <div id="acc-name" class="name-big"></div>
+            <div id="acc-status" class="status"></div>
+            <form id="rename-form" class="hidden" autocomplete="off">
+                <label for="rename-name">Pick a new name</label>
+                <input id="rename-name" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                <div id="rename-error" class="error" role="alert"></div>
+                <button type="submit">USE THIS NAME</button>
+                <button id="rename-ideas-btn" class="alt" type="button">GIVE ME IDEAS</button>
+                <div id="rename-ideas" class="ideas"></div>
+                <hr>
+            </form>
+            <a class="btn" href="index.html">PLAY GAMES</a>
+            <button id="acc-show" class="alt" type="button">SHOW MY SECRET WORDS</button>
+            <div id="acc-words" class="words hidden"></div>
+            <button id="acc-copy" class="alt" type="button">COPY MY SIGN-IN LINK</button>
+            <button id="acc-signout" class="link" type="button">Sign out of this device</button>
+        </section>
+    </div>
+</main>
+
+<script src="arcade-auth.js"></script>
+<script>
+(function () {
+    'use strict';
+    const A = window.ArcadeAuth;
+    const $ = id => document.getElementById(id);
+    const views = ['off', 'busy', 'join', 'already', 'made', 'signin', 'account'];
+    let invite = null;
+
+    function show(name) {
+        views.forEach(v => $('v-' + v).classList.toggle('hidden', v !== name));
+        window.scrollTo(0, 0);
+    }
+    function busy(text) { $('busy-text').textContent = text; show('busy'); }
+    const prettyWords = key => String(key || '').split('-').join(' ');
+
+    async function copyText(text, btn) {
+        const label = btn.textContent;
+        try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = 'COPIED ✓';
+        } catch (e) {
+            window.prompt('Copy this link:', text);
+        }
+        setTimeout(() => { btn.textContent = label; }, 2000);
+    }
+
+    function fillIdeas(boxId, inputId) {
+        const box = $(boxId);
+        box.replaceChildren(...A.nameIdeas(6).map(n => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = n;
+            b.addEventListener('click', () => { $(inputId).value = n; $(inputId).focus(); });
+            return b;
+        }));
+    }
+
+    function showAccount() {
+        const acc = A.account();
+        const p = A.player();
+        if (!p) { show('signin'); return; }
+        $('acc-name').textContent = p.username;
+        const st = $('acc-status');
+        st.className = 'status ' + p.status;
+        st.textContent = {
+            approved: '✓ Your name is OK’d. You’re on the big board!',
+            pending: '⏳ Waiting for a grown-up to OK your name. You can play now.',
+            rejected: '✋ ' + (p.rejectReason || 'Please pick a different name.'),
+        }[p.status] || '';
+        $('rename-form').classList.toggle('hidden', p.status !== 'rejected');
+        $('acc-show').classList.toggle('hidden', !(acc && acc.key));
+        $('acc-copy').classList.toggle('hidden', !(acc && acc.signinLink));
+        $('acc-words').classList.add('hidden');
+        show('account');
+    }
+
+    // ---- Join ----
+    $('ideas-btn').addEventListener('click', () => fillIdeas('ideas', 'join-name'));
+    $('join-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = e.submitter || $('join-form').querySelector('button[type=submit]');
+        $('join-error').textContent = '';
+        btn.disabled = true;
+        try {
+            const data = await A.join(invite, $('join-name').value.trim());
+            $('made-name').textContent = data.player.username;
+            $('made-words').textContent = prettyWords(data.key);
+            show('made');
+        } catch (err) {
+            $('join-error').textContent = err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+    $('made-copy').addEventListener('click', e => copyText((A.account() || {}).signinLink || '', e.currentTarget));
+
+    // ---- Sign in ----
+    $('signin-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        $('signin-error').textContent = '';
+        try {
+            await A.signin($('si-name').value.trim(), $('si-words').value);
+            showAccount();
+        } catch (err) {
+            $('signin-error').textContent = err.message;
+        }
+    });
+
+    // ---- Account ----
+    $('acc-show').addEventListener('click', () => {
+        const w = $('acc-words');
+        w.textContent = prettyWords((A.account() || {}).key);
+        w.classList.toggle('hidden');
+    });
+    $('acc-copy').addEventListener('click', e => copyText((A.account() || {}).signinLink || '', e.currentTarget));
+    $('rename-ideas-btn').addEventListener('click', () => fillIdeas('rename-ideas', 'rename-name'));
+    $('rename-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        $('rename-error').textContent = '';
+        try {
+            await A.rename($('rename-name').value.trim());
+            $('rename-name').value = '';
+            showAccount();
+        } catch (err) {
+            $('rename-error').textContent = err.message;
+        }
+    });
+    async function signOut() {
+        if (!confirm('Sign out of this device? You’ll need your secret words or sign-in link to get back in.')) return;
+        await A.signout();
+        if (invite) show('join'); else show('signin');
+    }
+    $('acc-signout').addEventListener('click', signOut);
+    $('already-signout').addEventListener('click', signOut);
+
+    // ---- Start ----
+    async function start() {
+        if (!A || !A.enabled()) { show('off'); return; }
+        const hash = location.hash;
+        // Keep codes and secret words out of history and screenshots of the address bar.
+        if (hash) history.replaceState(null, '', location.pathname + location.search);
+
+        const link = A.parseSigninLink(hash);
+        if (link) {
+            busy('Signing you in…');
+            try {
+                await A.signin(link.username, link.key);
+                showAccount();
+            } catch (err) {
+                show('signin');
+                $('si-name').value = link.username;
+                $('signin-error').textContent = err.message;
+            }
+            return;
+        }
+
+        const m = /^#invite=([A-Za-z0-9-]+)$/.exec(hash);
+        if (m) {
+            invite = m[1];
+            const p = A.player();
+            if (p) { $('already-name').textContent = p.username; show('already'); }
+            else show('join');
+            return;
+        }
+
+        if (A.player()) {
+            showAccount();
+            await A.refreshMe();
+            if (A.player()) showAccount(); else show('signin');
+        } else {
+            show('signin');
+        }
+    }
+    start();
+})();
+</script>
+</body>
+</html>

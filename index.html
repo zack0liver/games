@@ -38,6 +38,31 @@
             line-height: 1.6;
         }
 
+        /* ---- Account chip (only when arcade sign-in is set up) ---- */
+        #account-chip {
+            display: inline-block;
+            margin: calc(-1 * clamp(10px, 3vh, 28px)) 0 clamp(18px, 4vh, 32px);
+            padding: 8px 16px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            letter-spacing: 1px;
+            color: #e8fff2;
+            text-decoration: none;
+            background: #17141f;
+            border: 2px solid #4a3f6b;
+            border-radius: 999px;
+            text-align: center;
+            max-width: 92vw;
+        }
+        #account-chip:hover { border-color: #00ff88; }
+        #account-chip span { white-space: nowrap; }
+        #account-chip .ok { color: #00ff88; }
+        #account-chip .wait { color: #ffb547; }
+        #account-chip .no { color: #ff6b8b; }
+        #account-chip[hidden] { display: none; }
+        @media (max-width: 480px) { #account-chip { font-size: 9px; padding: 8px 12px; } }
+
         /* ---- Cabinet ---- */
         #cabinet {
             position: relative;
@@ -249,7 +274,7 @@
 
         #hs-columns {
             display: grid;
-            grid-template-columns: 46px 1fr 90px 76px;
+            grid-template-columns: 46px minmax(0, 1fr) 90px 76px;
             font-size: 15px;
             color: #00994d88;
             padding-bottom: 6px;
@@ -259,7 +284,7 @@
 
         .hs-row {
             display: grid;
-            grid-template-columns: 46px 1fr 90px 76px;
+            grid-template-columns: 46px minmax(0, 1fr) 90px 76px;
             padding: 4px 6px;
             font-size: 18px;
             color: #00cc6e;
@@ -279,6 +304,8 @@
             color: #e8fff2;
             text-shadow: 0 0 6px #00ff88;
         }
+
+        .hs-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .hs-row .score {
             text-align: right;
@@ -404,6 +431,9 @@
 
         /* ---- Mobile ---- */
         @media (max-width: 560px) {
+            /* Phones: drop the date so names fit. */
+            #hs-columns, .hs-row { grid-template-columns: 30px minmax(0, 1fr) 84px; }
+            #hs-columns span:nth-child(4), .hs-row .date { display: none; }
             #screen-content { padding: 18px 14px 22px; }
             #game-list { max-height: 46vh; }
             .game-row { padding: 5px 8px; gap: 8px; margin: 0 -8px 2px; }
@@ -417,6 +447,7 @@
 <body>
 
     <h1 id="site-title">HAYES AND WILL'S<br>ARCADE PARTY</h1>
+    <a id="account-chip" href="join.html" hidden></a>
 
     <div id="cabinet">
         <div id="marquee"><span>SELECT YOUR GAME</span></div>
@@ -469,6 +500,7 @@
 
     <p id="caption">Tap a game &mdash; or use the joystick &amp; A/B buttons</p>
 
+    <script src="arcade-auth.js"></script>
     <script src="highscores.js"></script>
     <script>
         const GAMES = [
@@ -575,7 +607,7 @@
             `;
 
             headerLabelEl.textContent = 'HIGH SCORES';
-            counterEl.textContent = 'TOP 10';
+            counterEl.textContent = window.ArcadeAuth && ArcadeAuth.enabled() ? 'ARCADE TOP 10' : 'TOP 10';
             footerLeftEl.innerHTML = '&larr; BACK TO GAMES';
             footerRightEl.innerHTML = '&uarr;&darr;&rarr; SWITCH GAME';
         }
@@ -683,6 +715,33 @@
                 }
             }
         });
+
+        // ---- Arcade sign-in chip + shared boards ----
+        const chipEl = document.getElementById('account-chip');
+        function renderChip() {
+            if (!window.ArcadeAuth || !ArcadeAuth.enabled()) { chipEl.hidden = true; return; }
+            chipEl.hidden = false;
+            chipEl.replaceChildren();
+            const p = ArcadeAuth.player();
+            const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
+            if (!p) {
+                chipEl.append('JOIN / SIGN IN \u25B8');
+            } else {
+                const name = ArcadeAuth.cleanName(p.username).toUpperCase();
+                if (p.status === 'approved') chipEl.append('PLAYING AS ', span('ok', name + ' \u2713'));
+                else if (p.status === 'pending') chipEl.append(name + ' ', span('wait', '\u00B7 WAITING FOR OK'));
+                else if (p.status === 'rejected') chipEl.append(name + ' ', span('no', '\u00B7 PICK A NEW NAME \u25B8'));
+                else chipEl.append(name);
+            }
+        }
+        window.addEventListener('arcade-auth-change', () => { renderChip(); if (screen === 'scores') renderScreen(); });
+        window.addEventListener('arcade-boards-change', () => { if (screen === 'scores') renderScreen(); });
+        // Coming back to this tab (or via the back button): pick up any changes.
+        window.addEventListener('pageshow', () => { renderChip(); if (window.ArcadeAuth) ArcadeAuth.refreshBoards(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && window.ArcadeAuth && ArcadeAuth.enabled()) { ArcadeAuth.refreshMe(); ArcadeAuth.refreshBoards(); }
+        });
+        renderChip();
 
         renderScreen();
     </script>
