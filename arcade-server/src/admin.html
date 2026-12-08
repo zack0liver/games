@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Arcade admin</title>
+<style>
+    :root { --bg: #0b0a12; --panel: #17141f; --line: #2c2640; --text: #e9e6f5; --dim: #9a93b5; --green: #00e07a; --pink: #ff3b6b; --amber: #ffb547; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.3rem; margin: 8px 0 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h2 { font-size: 1.05rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .badge { background: var(--pink); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: .85rem; }
+    .muted { color: var(--dim); font-size: .9rem; }
+    .row { border-top: 1px solid var(--line); padding: 10px 0; }
+    .row:first-of-type { border-top: none; }
+    .name { font-weight: 700; font-size: 1.05rem; }
+    .status { font-size: .78rem; padding: 1px 7px; border-radius: 6px; margin-left: 6px; border: 1px solid var(--line); color: var(--dim); }
+    .status.approved { color: var(--green); border-color: var(--green); }
+    .status.pending { color: var(--amber); border-color: var(--amber); }
+    .status.rejected, .status.disabled { color: var(--pink); border-color: var(--pink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    button, select, input { font: inherit; }
+    button { background: #251f36; color: var(--text); border: 1px solid #3a3256; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+    button.go { background: var(--green); color: #04140b; border-color: var(--green); font-weight: 700; }
+    button.warn { border-color: var(--pink); color: var(--pink); background: transparent; }
+    select { max-width: 100%; }
+    input, select { background: #0f0d18; color: var(--text); border: 1px solid #3a3256; border-radius: 8px; padding: 7px 9px; }
+    input[type=text], input[type=password] { width: 100%; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: .85rem; color: var(--dim); margin-bottom: 3px; }
+    .result { background: #0f2a1c; border: 1px solid var(--green); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+    .result textarea { width: 100%; min-height: 84px; background: #0b1f14; color: var(--text); border: 1px solid #1e5a3b; border-radius: 8px; padding: 8px; font: inherit; }
+    .err { background: #2a0f17; border: 1px solid var(--pink); border-radius: 10px; padding: 10px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    td { padding: 5px 4px; border-top: 1px solid var(--line); }
+    .hidden { display: none; }
+    details summary { cursor: pointer; color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+    <h1><span>🕹️ Arcade admin</span><button id="logout" class="hidden">Log out</button></h1>
+    <div id="error" class="err hidden"></div>
+
+    <section id="login-box" class="hidden">
+        <h2>Log in</h2>
+        <form id="login-form">
+            <label for="pw">Admin password</label>
+            <input id="pw" type="password" autocomplete="current-password" required>
+            <div class="actions"><button class="go" type="submit">Log in</button></div>
+        </form>
+    </section>
+
+    <div id="app" class="hidden">
+        <div id="result" class="result hidden"></div>
+
+        <section>
+            <h2>Waiting for your OK <span id="pending-count" class="badge">0</span></h2>
+            <div id="pending"></div>
+        </section>
+
+        <section>
+            <h2>Invite links</h2>
+            <p class="muted">Make a link and text it to a parent. Anyone with the link can ask to join, and you still approve every name.</p>
+            <form id="invite-form">
+                <label for="inv-label">Who is it for? (just for you — e.g. "Soccer team")</label>
+                <input id="inv-label" type="text" maxlength="60">
+                <details style="margin-top:8px"><summary>Limits (optional)</summary>
+                    <div class="grid" style="margin-top:8px">
+                        <div><label for="inv-uses">Max kids</label><input id="inv-uses" type="number" min="1" placeholder="no limit"></div>
+                        <div><label for="inv-days">Expires after (days)</label><input id="inv-days" type="number" min="1" placeholder="never"></div>
+                    </div>
+                </details>
+                <div class="actions"><button class="go" type="submit">New invite link</button></div>
+            </form>
+            <div id="invites" style="margin-top:10px"></div>
+        </section>
+
+        <section>
+            <h2>Players</h2>
+            <div id="players"></div>
+        </section>
+
+        <section>
+            <h2>Recent scores</h2>
+            <div id="scores"></div>
+        </section>
+
+        <section>
+            <h2>Activity</h2>
+            <div id="log"></div>
+        </section>
+    </div>
+</main>
+
+<script nonce="{{NONCE}}">
+'use strict';
+const $ = id => document.getElementById(id);
+let state = null;
+
+function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+        if (k === 'class') e.className = v;
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return e;
+}
+const when = t => t ? new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+async function api(action, body) {
+    const res = await fetch('/admin/api/' + action, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { 'X-Arcade-Admin': '1', 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        credentials: 'same-origin',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && action !== 'login') { showLogin(); throw new Error(data.error || 'Please log in.'); }
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    return data;
+}
+
+function showError(msg) { $('error').textContent = msg; $('error').classList.toggle('hidden', !msg); }
+function showLogin() { $('app').classList.add('hidden'); $('logout').classList.add('hidden'); $('login-box').classList.remove('hidden'); }
+
+// A copy-ready message for a text to a parent.
+function showResult(title, message) {
+    const box = $('result');
+    box.innerHTML = '';
+    const ta = el('textarea', { readonly: '' });
+    ta.value = message;
+    const copy = el('button', { class: 'go', onclick: async () => {
+        try { await navigator.clipboard.writeText(message); copy.textContent = 'Copied ✓'; }
+        catch { ta.select(); copy.textContent = 'Press copy on your keyboard'; }
+    } }, 'Copy message');
+    const share = navigator.share ? el('button', { onclick: () => navigator.share({ text: message }).catch(() => {}) }, 'Share…') : null;
+    box.append(el('h2', {}, title), ta, el('div', { class: 'actions' }, copy, share, el('button', { onclick: () => box.classList.add('hidden') }, 'Done')),
+        el('p', { class: 'muted' }, 'This is the only time this link is shown. Copy it now.'));
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function act(action, body, confirmText) {
+    if (confirmText && !confirm(confirmText)) return null;
+    showError('');
+    try { const r = await api(action, body); await load(); return r; }
+    catch (e) { showError(e.message); return null; }
+}
+
+function playerActions(p) {
+    const a = [];
+    if (p.status === 'pending') {
+        a.push(el('button', { class: 'go', onclick: () => act('approve', { id: p.id }) }, '✓ Approve'));
+        const sel = el('select', {}, ...Object.entries(state.rejectReasons).map(([k, v]) => el('option', { value: k }, v)));
+        a.push(sel, el('button', { class: 'warn', onclick: () => act('reject', { id: p.id, reason: sel.value }) }, 'Ask for a new name'));
+    } else {
+        if (p.status !== 'disabled') a.push(el('button', { onclick: async () => {
+            const r = await act('resetkey', { id: p.id }, `Make new secret words for ${p.username}? Their old words and sign-in link stop working, and they're signed out everywhere.`);
+            if (r) showResult(`New sign-in link for ${r.username}`,
+                `Here's ${r.username}'s new sign-in link for the arcade. Tap it on any device to sign in:\n${r.signinLink}\n\nSecret words (if they type them instead): ${r.key.split('-').join(' ')}`);
+        } }, 'New sign-in link'));
+        a.push(el('button', { onclick: () => {
+            const n = prompt('New name for ' + p.username + ' (3–12 letters or numbers):', p.username);
+            if (n && n !== p.username) act('rename', { id: p.id, username: n });
+        } }, 'Rename'));
+        if (p.status === 'disabled') a.push(el('button', { onclick: () => act('enable', { id: p.id }) }, 'Switch back on'));
+        else a.push(el('button', { class: 'warn', onclick: () => act('disable', { id: p.id }, `Switch off ${p.username}? They're signed out and hidden from the board until you switch them back on.`) }, 'Switch off'));
+    }
+    a.push(el('button', { class: 'warn', onclick: () => act('delete', { id: p.id }, `Delete ${p.username} and all their scores for good?`) }, 'Delete'));
+    return a;
+}
+
+function playerRow(p) {
+    const note = el('input', { type: 'text', maxlength: '200', placeholder: 'Private note (e.g. "Sam\'s friend from soccer")' });
+    note.value = p.note || '';
+    note.addEventListener('change', () => act('note', { id: p.id, note: note.value }));
+    const bits = [`asked ${when(p.created_at)}`];
+    if (p.invite_label) bits.push(`invite: ${p.invite_label}`);
+    if (p.status !== 'pending') bits.push(`${p.score_count} scores`, `${p.devices} device${p.devices === 1 ? '' : 's'}`);
+    if (p.locked_until > state.now) bits.push('🔒 locked after wrong tries');
+    return el('div', { class: 'row' },
+        el('div', {}, el('span', { class: 'name' }, p.username), el('span', { class: 'status ' + p.status }, p.status)),
+        el('div', { class: 'muted' }, bits.join(' · ')),
+        p.status === 'rejected' && p.reject_reason ? el('div', { class: 'muted' }, 'Told them: ' + p.reject_reason) : null,
+        el('div', { style: 'margin-top:6px' }, note),
+        el('div', { class: 'actions' }, playerActions(p)));
+}
+
+function render() {
+    const pending = state.players.filter(p => p.status === 'pending');
+    const others = state.players.filter(p => p.status !== 'pending');
+    $('pending-count').textContent = pending.length;
+    $('pending-count').classList.toggle('hidden', !pending.length);
+    $('pending').replaceChildren(...(pending.length ? pending.map(playerRow) : [el('p', { class: 'muted' }, 'Nobody waiting right now.')]));
+    $('players').replaceChildren(...(others.length ? others.map(playerRow) : [el('p', { class: 'muted' }, 'No players yet.')]));
+
+    $('invites').replaceChildren(...state.invites.map(i => {
+        const expired = i.expires_at && i.expires_at < state.now;
+        const used = i.max_uses != null ? `${i.uses} of ${i.max_uses} used` : `${i.uses} used`;
+        return el('div', { class: 'row' },
+            el('div', {}, el('span', { class: 'name' }, i.label || '(no label)'),
+                el('span', { class: 'status ' + (i.active && !expired ? 'approved' : 'disabled') }, i.active ? (expired ? 'expired' : 'on') : 'off')),
+            el('div', { class: 'muted' }, `made ${when(i.created_at)} · ${used}` + (i.expires_at ? ` · ${expired ? 'expired' : 'expires'} ${when(i.expires_at)}` : '')),
+            el('div', { class: 'actions' }, el('button', { class: i.active ? 'warn' : '', onclick: () => act('invite-toggle', { id: i.id, active: !i.active },
+                i.active ? 'Switch this invite link off? Kids who already joined are not affected.' : null) }, i.active ? 'Switch off' : 'Switch on')));
+    }));
+
+    $('scores').replaceChildren(state.scores.length ? el('table', {}, ...state.scores.map(s => el('tr', {},
+        el('td', {}, s.username + (s.status !== 'approved' ? ' (' + s.status + ')' : '')),
+        el('td', {}, s.slug),
+        el('td', {}, String(s.score)),
+        el('td', { class: 'muted' }, when(s.created_at)),
+        el('td', {}, el('button', { class: 'warn', onclick: () => act('score-delete', { id: s.id }, 'Delete this score?') }, '✕'))))) : el('p', { class: 'muted' }, 'No scores yet.'));
+
+    $('log').replaceChildren(state.log.length ? el('table', {}, ...state.log.map(l => el('tr', {},
+        el('td', { class: 'muted' }, when(l.at)), el('td', {}, l.action), el('td', { class: 'muted' }, l.detail)))) : el('p', { class: 'muted' }, 'Nothing yet.'));
+}
+
+async function load() {
+    state = await api('state');
+    $('login-box').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('logout').classList.remove('hidden');
+    render();
+}
+
+$('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    showError('');
+    try { await api('login', { password: $('pw').value }); $('pw').value = ''; await load(); }
+    catch (err) { showError(err.message); }
+});
+$('logout').addEventListener('click', async () => { await api('logout', {}).catch(() => {}); showLogin(); });
+$('invite-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const uses = parseInt($('inv-uses').value, 10), days = parseInt($('inv-days').value, 10);
+    const r = await act('invite-create', { label: $('inv-label').value, maxUses: uses > 0 ? uses : undefined, expiresDays: days > 0 ? days : undefined });
+    if (r) {
+        $('invite-form').reset();
+        showResult('New invite link', `Hi! Here's the link for your kid to join our family arcade. Open it on the device they play on:\n${r.link}`);
+    }
+});
+
+// Refresh the waiting list every minute while the page is open.
+setInterval(() => { if (!$('app').classList.contains('hidden') && document.visibilityState === 'visible') load().catch(() => {}); }, 60000);
+load().catch(() => showLogin());
+</script>
+</body>
+</html>
