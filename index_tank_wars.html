@@ -165,10 +165,16 @@
             height: 0%; background: var(--orange);
         }
 
+        /* Spans the play area between the side meters and centers its
+           buttons; on a narrow phone they wrap onto a second line instead
+           of running off the screen. (It used to be centered with left:50%,
+           which only allowed half the screen's width.) */
         #inventory-row {
             position: absolute;
-            bottom: 6px; left: 50%; transform: translateX(-50%);
-            display: flex; gap: 4px; z-index: 30;
+            bottom: 6px; left: 32px; right: 32px;
+            display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+            gap: 4px; z-index: 30;
+            pointer-events: none;   /* empty space in the row doesn't block the canvas */
         }
         .inv-chip {
             background: rgba(0,20,0,0.75);
@@ -180,6 +186,8 @@
             font-size: 0.45rem;
             cursor: pointer;
             touch-action: manipulation;
+            pointer-events: auto;
+            width: min-content;     /* label stacks: number / name / count */
         }
         .inv-chip.sel { color: var(--g-bright); border-color: var(--g-bright); box-shadow: 0 0 6px var(--g-bright); }
         .inv-chip.trade-chip { border-color: var(--orange); color: var(--orange); }
