@@ -510,6 +510,13 @@
                   osc: { amp: 0.05, speed: 0.6, phase: 1.0, axis: 'x' } },
                 { xFrac: 0.33, yFrac: 0.54, wFrac: 0.05, hFrac: 0.10, type: 'solid',
                   osc: { amp: 0.05, speed: 0.6, phase: 1.0, axis: 'x' } },
+                // L hanging off the middle of the long open stretch.
+                { xFrac: 0.58, yFrac: 0.41, wFrac: 0.24, hFrac: 0.028, type: 'solid' },
+                { xFrac: 0.58, yFrac: 0.41, wFrac: 0.05, hFrac: 0.09, type: 'solid' },
+                // Bonus: a free-floating cracked slab off to the left. Not
+                // in the way, but needed for a FULL CLEAR.
+                { xFrac: 0.06, yFrac: 0.40, wFrac: 0.16, hFrac: 0.028, type: 'crack', hp: 3,
+                  osc: { amp: 0.04, speed: 0.8, phase: 0.0, axis: 'x' } },
                 // L bracketing the upper stretch.
                 { xFrac: 0.44, yFrac: 0.26, wFrac: 0.20, hFrac: 0.028, type: 'solid' },
                 { xFrac: 0.44, yFrac: 0.18, wFrac: 0.05, hFrac: 0.10, type: 'solid' }
@@ -552,7 +559,16 @@
                   osc: { amp: 0.04, speed: 0.7, phase: 1.3, axis: 'x' } },
                 // L in the upper stretch.
                 { xFrac: 0.40, yFrac: 0.37, wFrac: 0.22, hFrac: 0.028, type: 'solid' },
-                { xFrac: 0.57, yFrac: 0.37, wFrac: 0.05, hFrac: 0.10, type: 'solid' }
+                { xFrac: 0.57, yFrac: 0.37, wFrac: 0.05, hFrac: 0.10, type: 'solid' },
+                // THE CROSSROADS: a center divider splits the last stretch
+                // into two lanes (hFrac 0.96 view = 0.16 of this 6-screen
+                // world, wall 0.28 to wall 0.12). Pick one:
+                { xFrac: 0.475, yFrac: 0.12, wFrac: 0.05, hFrac: 0.96, type: 'solid' },
+                //  LEFT lane is sealed by a tough cracked slab: shoot through.
+                { xFrac: 0.00, yFrac: 0.20, wFrac: 0.475, hFrac: 0.028, type: 'crack', hp: 5 },
+                //  RIGHT lane has a sliding door: time your pass.
+                { xFrac: 0.56, yFrac: 0.20, wFrac: 0.26, hFrac: 0.028, type: 'solid',
+                  osc: { amp: 0.07, speed: 1.1, phase: 0.0, axis: 'x' } }
             ],
             enemies: [
                 { xFrac: 0.32, yFrac: 0.76, speed: 88, dir: 0.5, radius: 20, band: 0.07 },
@@ -594,6 +610,15 @@
                   osc: { amp: 0.04, speed: 0.7, phase: 1.1, axis: 'x' } },
                 { xFrac: 0.42, yFrac: 0.46, wFrac: 0.045, hFrac: 0.09, type: 'solid',
                   osc: { amp: 0.04, speed: 0.7, phase: 1.1, axis: 'x' } },
+                // Crusher gate (~0.34): two slabs slide toward each other and
+                // apart (opposite phases). The gap swings from a sliver to
+                // wide open, so wait for it, then punch through.
+                { xFrac: 0.00, yFrac: 0.34, wFrac: 0.40, hFrac: 0.028, type: 'solid',
+                  osc: { amp: 0.07, speed: 0.9, phase: 0.0, axis: 'x' } },
+                { xFrac: 0.60, yFrac: 0.34, wFrac: 0.40, hFrac: 0.028, type: 'solid',
+                  osc: { amp: 0.07, speed: 0.9, phase: PI, axis: 'x' } },
+                // Bonus cracked slab between the crack wall and cluster 1.
+                { xFrac: 0.70, yFrac: 0.62, wFrac: 0.14, hFrac: 0.028, type: 'crack', hp: 3 },
                 // Chicane cluster 3 (~0.26): T + L mash.
                 { xFrac: 0.28, yFrac: 0.26, wFrac: 0.44, hFrac: 0.028, type: 'solid' },
                 { xFrac: 0.475, yFrac: 0.26, wFrac: 0.05, hFrac: 0.11, type: 'solid' },
@@ -621,13 +646,32 @@
                 { yFrac: 0.10, osc: { amp: 0.05, speed: 0.9, phase: 1.0 },
                   cells: [ { w: 0.30, type: 'gap' }, { w: 0.40, type: 'solid' }, { w: 0.30, type: 'gap' } ] }
             ],
+            // The belt is laid out in staggered ROWS of rocks so every row is
+            // a real crossing with 2-4 lanes (some rocks drift, so lanes open
+            // and close). Cracked rocks (orange) blast open wide shortcuts.
             circles: [
-                { xFrac: 0.30, yFrac: 0.80, rFrac: 0.10, osc: { amp: 0.05, speed: 0.5, phase: 0.0, axis: 'x' } },
-                { xFrac: 0.68, yFrac: 0.71, rFrac: 0.12, osc: { amp: 0.05, speed: 0.6, phase: 1.5, axis: 'x' } },
-                { xFrac: 0.48, yFrac: 0.60, rFrac: 0.13 },
-                { xFrac: 0.24, yFrac: 0.49, rFrac: 0.10, osc: { amp: 0.06, speed: 0.7, phase: 2.0, axis: 'x' } },
-                { xFrac: 0.75, yFrac: 0.42, rFrac: 0.11, osc: { amp: 0.05, speed: 0.6, phase: 0.5, axis: 'x' } },
-                { xFrac: 0.30, yFrac: 0.20, rFrac: 0.09, osc: { amp: 0.04, speed: 0.8, phase: 1.0, axis: 'y' } }
+                // Row 1: center plug is cracked — shoot it for the wide lane,
+                // or thread one of the narrow outside lanes.
+                { xFrac: 0.50, yFrac: 0.845, rFrac: 0.06, type: 'crack', hp: 3 },
+                { xFrac: 0.22, yFrac: 0.84, rFrac: 0.11 },
+                { xFrac: 0.78, yFrac: 0.84, rFrac: 0.11 },
+                // Row 2: a drifting rock slides the two main lanes back and forth.
+                { xFrac: 0.35, yFrac: 0.72, rFrac: 0.13, osc: { amp: 0.05, speed: 0.6, phase: 1.5, axis: 'x' } },
+                { xFrac: 0.80, yFrac: 0.71, rFrac: 0.10 },
+                // Row 3: one big body flanked by cracked rocks.
+                { xFrac: 0.50, yFrac: 0.60, rFrac: 0.14 },
+                { xFrac: 0.13, yFrac: 0.59, rFrac: 0.07, type: 'crack', hp: 3 },
+                { xFrac: 0.87, yFrac: 0.59, rFrac: 0.07, type: 'crack', hp: 3 },
+                // Row 4: two rocks drifting in opposite directions.
+                { xFrac: 0.22, yFrac: 0.47, rFrac: 0.11, osc: { amp: 0.06, speed: 0.7, phase: 0.0, axis: 'x' } },
+                { xFrac: 0.70, yFrac: 0.46, rFrac: 0.12, osc: { amp: 0.05, speed: 0.7, phase: PI, axis: 'x' } },
+                // Row 5 (around the tunnel ring): a bobbing pair pinches the
+                // lanes either side of it.
+                { xFrac: 0.16, yFrac: 0.35, rFrac: 0.09, osc: { amp: 0.05, speed: 0.7, phase: 0.6, axis: 'x' } },
+                { xFrac: 0.84, yFrac: 0.32, rFrac: 0.08, osc: { amp: 0.05, speed: 0.9, phase: 2.2, axis: 'y' } },
+                // Row 6: last crossing before the finish wall.
+                { xFrac: 0.30, yFrac: 0.20, rFrac: 0.09, osc: { amp: 0.04, speed: 0.8, phase: 1.0, axis: 'y' } },
+                { xFrac: 0.72, yFrac: 0.17, rFrac: 0.07, type: 'crack', hp: 4 }
             ],
             // Tunnel-ring obstacle: permanently solid except one shootable
             // orange arc (facing back toward the player's approach). Blast it
@@ -653,7 +697,7 @@
                   cells: [ { w: 0.30, type: 'solid' }, { w: 0.40, type: 'gap' }, { w: 0.30, type: 'solid' } ] },
                 { yFrac: 0.50, osc: { amp: 0.03, speed: 0.6, phase: 2.0 },
                   cells: [ { w: 0.26, type: 'solid' }, { w: 0.18, type: 'crack', hp: 5 },
-                           { w: 0.26, type: 'solid' }, { w: 0.30, type: 'gap' } ] },
+                           { w: 0.36, type: 'solid' }, { w: 0.20, type: 'gap' } ] },
                 { yFrac: 0.10, osc: { amp: 0.05, speed: 0.9, phase: 1.2 },
                   cells: [ { w: 0.32, type: 'gap' }, { w: 0.36, type: 'solid' }, { w: 0.32, type: 'gap' } ] }
             ],
@@ -664,7 +708,23 @@
                 { xFrac: 0.50, yFrac: 0.71, rFrac: 0.13 },
                 { xFrac: 0.20, yFrac: 0.62, rFrac: 0.09 },
                 { xFrac: 0.80, yFrac: 0.62, rFrac: 0.09 },
-                { xFrac: 0.50, yFrac: 0.30, rFrac: 0.12, osc: { amp: 0.07, speed: 0.8, phase: 1.0, axis: 'x' } }
+                { xFrac: 0.50, yFrac: 0.30, rFrac: 0.12, osc: { amp: 0.07, speed: 0.8, phase: 1.0, axis: 'x' } },
+                // A cracked asteroid sits in the central lane between the
+                // flanking pair and the big center body: shoot it or squeeze by.
+                { xFrac: 0.50, yFrac: 0.785, rFrac: 0.065, type: 'crack', hp: 4 },
+                // Cracked asteroids either side of the T-bar.
+                { xFrac: 0.12, yFrac: 0.43, rFrac: 0.06, type: 'crack', hp: 3 },
+                { xFrac: 0.88, yFrac: 0.43, rFrac: 0.06, type: 'crack', hp: 3 },
+                // Past the crack wall: a pair that bob and drift through the
+                // open stretch so it's never a free run.
+                { xFrac: 0.30, yFrac: 0.565, rFrac: 0.08, osc: { amp: 0.05, speed: 0.9, phase: 0.0, axis: 'y' } },
+                { xFrac: 0.72, yFrac: 0.555, rFrac: 0.08, osc: { amp: 0.07, speed: 0.8, phase: 1.8, axis: 'x' } },
+                // Flankers beside the big drifting body, so its side lanes
+                // widen and narrow as it swings.
+                { xFrac: 0.12, yFrac: 0.305, rFrac: 0.08 },
+                { xFrac: 0.88, yFrac: 0.295, rFrac: 0.08 },
+                // Last stretch: a body bobbing across the approach to the gate.
+                { xFrac: 0.74, yFrac: 0.17, rFrac: 0.08, osc: { amp: 0.06, speed: 1.0, phase: 0.4, axis: 'y' } }
             ],
             tunnels: [
                 { xFrac: 0.28, yFrac: 0.20, outerRFrac: 0.10, innerRFrac: 0.045, tunnelAngle: PI / 2, tunnelArc: 0.32, hp: 4 }
@@ -1148,14 +1208,22 @@
             const off = wall.osc
                 ? wall.osc.amp * VIEW_W * Math.sin(performance.now() / 1000 * wall.osc.speed * this.diff + wall.osc.phase)
                 : 0;
+            // A sliding wall must not open a sliver at the screen edge, so an
+            // end cell that touches an edge is stretched past it by the full
+            // swing (the overhang is off-canvas).
+            const swing = wall.osc ? wall.osc.amp * VIEW_W + 2 : 0;
             const cells = [];
+            const last = wall.cells.length - 1;
             let xf = 0;
-            for (const c of wall.cells) {
+            wall.cells.forEach((c, i) => {
                 if (c.type !== 'gap' && !c.destroyed) {
-                    cells.push({ ref: c, type: c.type, x: xf * VIEW_W + off, y: yc - WALL_H / 2, w: c.w * VIEW_W, h: WALL_H });
+                    let x = xf * VIEW_W + off, w = c.w * VIEW_W;
+                    if (i === 0) { x -= swing; w += swing; }
+                    if (i === last) w += swing;
+                    cells.push({ ref: c, type: c.type, x, y: yc - WALL_H / 2, w, h: WALL_H });
                 }
                 xf += c.w;
-            }
+            });
             return cells;
         }
 
@@ -1163,12 +1231,20 @@
         blockRect(b) {
             let x = b.xFrac * VIEW_W;
             let y = b.yFrac * this.worldH;
+            let w = b.wFrac * VIEW_W;
             if (b.osc) {
                 const span = (b.osc.axis === 'y') ? VIEW_H : VIEW_W;
                 const o = b.osc.amp * span * Math.sin(performance.now() / 1000 * b.osc.speed * this.diff + b.osc.phase);
                 if (b.osc.axis === 'y') y += o; else x += o;
+                // Same edge rule as walls: a block anchored to a screen edge
+                // never slides away from it and leaves a gap.
+                if (b.osc.axis !== 'y') {
+                    const swing = b.osc.amp * VIEW_W + 2;
+                    if (b.xFrac <= 0.001) { x -= swing; w += swing; }
+                    if (b.xFrac + b.wFrac >= 0.999) w += swing;
+                }
             }
-            return { ref: b, type: b.type, x, y, w: b.wFrac * VIEW_W, h: b.hFrac * VIEW_H };
+            return { ref: b, type: b.type, x, y, w, h: b.hFrac * VIEW_H };
         }
 
         // Every solid/crack rectangle currently blocking the course, from both
@@ -1282,15 +1358,28 @@
             const wallYs = this.walls.map(w => w.yFrac * this.worldH);
             const lo = this.finishY + 80;
             const hi = this.startY - 120;
+            // Keep pickups out of (and clear of) blocks and space obstacles
+            // at their rest positions, so none spawns somewhere unreachable.
+            const pad = 30;
+            const blocked = (x, y) =>
+                this.blocks.some(b => {
+                    const bx = b.xFrac * VIEW_W, by = b.yFrac * this.worldH;
+                    const sw = b.osc ? b.osc.amp * (b.osc.axis === 'y' ? VIEW_H : VIEW_W) : 0;
+                    return x > bx - pad - sw && x < bx + b.wFrac * VIEW_W + pad + sw &&
+                           y > by - pad - sw && y < by + b.hFrac * VIEW_H + pad + sw;
+                }) ||
+                this.circles.some(c => dist(x, y, c.xFrac * VIEW_W, c.yFrac * this.worldH) <
+                    c.rFrac * VIEW_W + pad + (c.osc ? c.osc.amp * VIEW_W : 0)) ||
+                this.tunnels.some(t => dist(x, y, t.xFrac * VIEW_W, t.yFrac * this.worldH) < t.outerRFrac * VIEW_W + pad);
             for (let i = 0; i < count; i++) {
-                const x = rand(0.2, 0.8) * VIEW_W;
-                let y = 0;
-                for (let tries = 0; tries < 8; tries++) {
+                let x = 0, y = 0;
+                for (let tries = 0; tries < 30; tries++) {
+                    x = rand(0.2, 0.8) * VIEW_W;
                     // Exponent < 1 skews the sample toward `hi` (the start
                     // end / front half) while still covering the full course.
                     const t = Math.pow(Math.random(), 0.6);
                     y = lo + t * (hi - lo);
-                    if (!wallYs.some(wy => Math.abs(wy - y) < 40)) break;
+                    if (!wallYs.some(wy => Math.abs(wy - y) < 40) && !blocked(x, y)) break;
                 }
                 this.shieldPickups.push(new ShieldPickup(x, y));
             }

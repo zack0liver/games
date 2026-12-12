@@ -301,3 +301,22 @@ Also shipped from the second playtest list:
   *To check in playtesting:* whether the Frost Field icicles read as
   "dangerous spikes", and whether Ultraviolet walls sit too close to the
   pink rocks.
+- **Level pass**: levels 3–7 reworked so each has a clear idea and no dead
+  stretches (the longest empty run is now ≤0.8 screens, from ~1 before):
+  - *Elbow Room*: an extra L and a drifting bonus crack slab.
+  - *Crossroads*: the last stretch forks — left lane is sealed by a tough
+    crack (shoot through), right lane has a sliding door (time it).
+  - *The Gauntlet*: a **crusher gate** — two slabs slide together and apart;
+    wait for the opening. Plus a bonus crack slab.
+  - *Asteroid Belt*: rebuilt as six staggered rock rows with drifting lanes
+    and **cracked asteroids** (orange, +75). It was the easiest level; now
+    skipping the cracks means threading the tightest lanes in the game.
+  - *Event Horizon*: a cracked rock plugs the central lane, the crack wall's
+    gap is narrower, and drifting bodies fill the back half, so the finale
+    is the tightest level crossing to crossing.
+  - Full clear now means something: 2–5 shootables per level (was 1–2).
+  - Checked with a route analyzer on laptop, phone and narrow (300px)
+    widths: every level stays passable for the upgraded (+30%) ship.
+  *To check in playtesting:* the Gauntlet crusher is closed to the upgraded
+  ship ~30–40% of the time on phones. Ease its swing (`amp` 0.07) if it
+  feels like waiting rather than timing.
