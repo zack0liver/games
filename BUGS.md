@@ -24,6 +24,20 @@ _None._
 
 ## Fixed
 
+### BUG-004: Asteroids Maze shield pickups can spawn inside obstacles
+- **Found:** 2026-12-12
+- **What happens:** a shield ◇ sometimes spawns inside or touching a block, space obstacle or tunnel ring, where it can't be reached (19 of 520 spawns across levels 3–7 in a test run).
+- **Expected:** every shield lands in open space.
+- **Notes:** spawning only avoided wall rows, not blocks, circles or rings.
+- **Fixed:** 2026-12-12 — spawn now also rejects spots within 30px of any block, circle or ring (allowing for their drift). Same test: 0 of 520.
+
+### BUG-003: Asteroids Maze ship can slip past sliding walls along the screen edge
+- **Found:** 2026-12-12
+- **What happens:** when a wall whose end is solid slides sideways, it pulls away from the screen edge and opens a gap of up to ~60px on wide screens, so the ship can hug the edge and fly past a wall that should block it (including level 2's "shoot to get through" wall).
+- **Expected:** a solid end of a wall always meets the screen edge.
+- **Where:** laptop/desktop widths (on phones the sliver is narrower than the ship).
+- **Fixed:** 2026-12-12 — wall cells (and edge-anchored sliding blocks) that touch a screen edge are stretched past it by their full swing. Browser test: hugging the left edge got past level 2's first wall before the fix, and can't after.
+
 ### BUG-002: Tank Wars weapon row runs off the screen on phones
 - **Found:** 2026-12-08
 - **What happens:** on a phone in portrait, the weapon row is wider than the screen, so the first (1 SHL) and last (9 HSK) buttons are cut off at the edges.

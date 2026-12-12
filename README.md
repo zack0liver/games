@@ -290,9 +290,33 @@ Also shipped from the second playtest list:
   tall phone screens get proportionally more time. *Tuning to check in
   playtesting:* budgets run ~19–43s on a laptop and ~23–51s on a phone.
 
-Still open:
-
-- **More 2D themes**: additional visual themes (color schemes / backdrops /
-  wall + enemy styling), e.g. per-level or per-cycle theming so the course
-  looks fresh as you advance. (Intentionally deferred — keeping the current
-  aesthetic for now.)
+- **Sector themes**: each level is drawn in one of 5 themes — Neon Nebula
+  (the original purple), Deep Ocean, Acid Swamp, Frost Field and Ultraviolet.
+  A theme sets the backdrop gradient, nebula haze, star tint, the page
+  border glow, and the color + surface texture of hard barriers (scanlines,
+  hazard hatching, icicles, dot grid). Gameplay colors stay fixed in every
+  theme: cracked = orange, rocks = pink, ship = green, shields = cyan,
+  upgrades = gold. The rotation shifts each cycle (7 levels over 5 themes),
+  so a second lap looks different. The level banner names the sector.
+  *To check in playtesting:* whether the Frost Field icicles read as
+  "dangerous spikes", and whether Ultraviolet walls sit too close to the
+  pink rocks.
+- **Level pass**: levels 3–7 reworked so each has a clear idea and no dead
+  stretches (the longest empty run is now ≤0.8 screens, from ~1 before):
+  - *Elbow Room*: an extra L and a drifting bonus crack slab.
+  - *Crossroads*: the last stretch forks — left lane is sealed by a tough
+    crack (shoot through), right lane has a sliding door (time it).
+  - *The Gauntlet*: a **crusher gate** — two slabs slide together and apart;
+    wait for the opening. Plus a bonus crack slab.
+  - *Asteroid Belt*: rebuilt as six staggered rock rows with drifting lanes
+    and **cracked asteroids** (orange, +75). It was the easiest level; now
+    skipping the cracks means threading the tightest lanes in the game.
+  - *Event Horizon*: a cracked rock plugs the central lane, the crack wall's
+    gap is narrower, and drifting bodies fill the back half, so the finale
+    is the tightest level crossing to crossing.
+  - Full clear now means something: 2–5 shootables per level (was 1–2).
+  - Checked with a route analyzer on laptop, phone and narrow (300px)
+    widths: every level stays passable for the upgraded (+30%) ship.
+  *To check in playtesting:* the Gauntlet crusher is closed to the upgraded
+  ship ~30–40% of the time on phones. Ease its swing (`amp` 0.07) if it
+  feels like waiting rather than timing.
