@@ -250,17 +250,20 @@ guide has the free, no-credit-card steps.
    anything that falls in the sea is out. Hedgehogs curl into spiky balls
    when they get blasted or take a big fall. On your turn walk, jump or
    backflip, aim, and hold to charge: Rocket (rides the wind), Grenade
-   (bouncy, 1-5 s fuse), Cluster Bomb, two-shot Shotgun, Bonk Hammer,
+   (bouncy, 1-5 s fuse), Cluster Bomb, two-shot pellet Shotgun (brutal up close), Bonk Hammer,
    **Spike Roll** (curl up and bowl over anyone in your path), Dynamite,
    Mines, a **Rolling Apple** that hops walls (detonate it any time), Air
-   Strike (a hedgehog biplane drops five missiles), Teleport and Jetpack.
+   Strike (a hedgehog biplane drops five missiles), Teleport (one per team
+   per match) and Jetpack.
    After firing you get a few seconds to run. Powder kegs chain
    explosions, parachute crates bring health and weapons, two treasure
    chests are hidden in the level, and from round 10 the tide rises until
    someone wins. Play 1P vs a CPU (easy/normal/hard), 2P pass-and-play, or
    watch CPU vs CPU. PC: arrows to walk/aim, SPACE fire, ENTER jump,
    BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
-   around, wheel to zoom. Phones get on-screen buttons, drag to pan and
+   around, wheel to zoom, Z for the whole-island view, click the minimap to
+   look there. The camera pulls back on its own for long shots and air
+   strikes. Phones get on-screen buttons, drag to pan and
    pinch to zoom.  
    **Practice Range** (button on the setup screen) has two drills with
    unlimited ammo. *Target Practice*: ten classic red-and-white bullseye
@@ -306,6 +309,18 @@ guide has the free, no-credit-card steps.
   and jetpack through rings against the clock), a Take Cover wave that
   teaches digging your own foxhole with dynamite, and practice targets on
   the other levels once they exist.
+- **Instant replay** of big hits and multi-kills (slow-motion, from the
+  shooter's view), with a skip button.
+- **Match options on the setup screen**: per-weapon ammo (e.g. teleports,
+  air strikes), turn time, crate rate, and when the tide starts rising.
+- **Arcade leaderboard for Target Practice** using the arcade's shared
+  high-score board, so range scores can be compared between players.
+- **Hats and team flags**: pick a hat per hedgehog (pirate, crown, chef,
+  viking) and a flag for the crew, shown on the minimap.
+- **End-of-match stats**: most damage, longest shot, most drowned, and an
+  MVP hedgehog.
+- **Online or async play** through the arcade sign-in: take your turn,
+  then your friend gets notified to take theirs.
 
 ### Galaga
 
