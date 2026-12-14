@@ -318,7 +318,7 @@
                 <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher)</li>
                 <li><kbd>TAB</kbd> weapon menu (or keys <kbd>1</kbd>&ndash;<kbd>0</kbd>, <kbd>J</kbd>, <kbd>R</kbd>) &middot; <kbd>F</kbd> grenade fuse</li>
                 <li><kbd>R</kbd> Spike Roll: curl into a prickly ball and bowl your enemies over</li>
-                <li>Drag the map to look around, mouse wheel or <kbd>+</kbd><kbd>&minus;</kbd> to zoom, <kbd>C</kbd> to re-center</li>
+                <li>Drag the map to look around, mouse wheel or <kbd>+</kbd><kbd>&minus;</kbd> to zoom, <kbd>Z</kbd> for the whole-island view, <kbd>C</kbd> to re-center. Click or tap the minimap to look there</li>
                 <li>Wind pushes rockets and air strikes. Grenades ignore it.</li>
                 <li>After you fire you get a few seconds to run for cover. Get hurt on your own turn and the turn ends.</li>
                 <li>Parachute crates drop in with health and weapons. Two treasure chests are hidden somewhere in the cove&hellip;</li>
@@ -431,6 +431,7 @@ function vnoise(x, y) {
 const cvs = document.getElementById('game');
 const ctx = cvs.getContext('2d');
 let dpr = 1, cssW = 800, cssH = 600, baseZoom = 1, zoomMul = 1;
+let camZ = 1, overview = false, mmRect = null;   // camZ: automatic camera zoom (pulls back for long shots, air strikes, the overview)
 const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 
 function resize() {
@@ -441,7 +442,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
-const zoom = () => baseZoom * zoomMul;
+const zoom = () => baseZoom * zoomMul * camZ;
 const viewW = () => cssW / zoom();
 const viewH = () => cssH / zoom();
 
@@ -513,7 +514,8 @@ const sfx = (() => {
         roll() { noise(0.16, 0.12, 'lowpass', 500, 260); },
         prick() { tone('square', 680, 240, 0.14, 0.2); noise(0.12, 0.25, 'highpass', 2000, 900); },
         splash() { noise(0.6, 0.45, 'highpass', 800, 3200); tone('sine', 520, 110, 0.3, 0.12); },
-        shot() { noise(0.2, 0.6, 'lowpass', 3500, 250); tone('square', 130, 55, 0.09, 0.2); },
+        shot() { noise(0.25, 0.75, 'lowpass', 3000, 220); tone('square', 120, 45, 0.12, 0.24); },
+        pump() { noise(0.05, 0.35, 'highpass', 1800, 900); tone('square', 900, 500, 0.04, 0.05, 0.09); noise(0.05, 0.3, 'highpass', 2200, 1200, 0.1); },
         bonk() { tone('square', 420, 130, 0.16, 0.25); tone('sine', 900, 650, 0.1, 0.2); },
         whoosh() { noise(0.2, 0.2, 'bandpass', 600, 1800); },
         pickup() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, 0, 0.14, 0.18, i * 0.07)); },
@@ -1076,21 +1078,21 @@ const WEAP_LIST = [
     { id: 'rocket', name: 'Rocket', icon: '🚀', key: '1', ammo: Infinity, charge: true, speed: 950, retreat: 3, desc: 'Rides the wind. Blows up on contact.' },
     { id: 'grenade', name: 'Grenade', icon: '💣', key: '2', ammo: Infinity, charge: true, speed: 780, fuse: true, retreat: 3, desc: 'Bounces around and ignores wind. F sets the fuse.' },
     { id: 'cluster', name: 'Cluster Bomb', icon: '🎆', key: '3', ammo: 3, charge: true, speed: 780, fuse: true, retreat: 3, desc: 'Pops, then scatters five bomblets.' },
-    { id: 'shotgun', name: 'Shotgun', icon: '🔫', key: '4', ammo: Infinity, retreat: 3, desc: 'Two quick blasts. Aim, fire, aim, fire.' },
+    { id: 'shotgun', name: 'Shotgun', icon: '🔫', key: '4', ammo: Infinity, retreat: 3, desc: 'Two blasts of five pellets. Brutal up close, weaker at range, and it chews through thin walls.' },
     { id: 'hammer', name: 'Bonk Hammer', icon: '🔨', key: '5', ammo: Infinity, retreat: 3, desc: 'Walk right up and launch a neighbor. Aim sets the angle.' },
     { id: 'roll', name: 'Spike Roll', icon: '🦔', key: 'R', ammo: Infinity, retreat: 2, desc: 'Curl into a prickly ball and roll forward, bowling over anyone in the way. Hops one wall.' },
     { id: 'dynamite', name: 'Dynamite', icon: '🧨', key: '6', ammo: 1, drop: true, retreat: 5, desc: 'Drop it and RUN. Enormous blast.' },
     { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, retreat: 4, desc: 'Arms after a moment. Anyone who wanders close sets it off.' },
     { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
-    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 2, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn.' },
+    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. One per match, so save it!' },
     { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! SPACE or ↑ to thrust, ←→ to steer. You can still fire after.' },
     { id: 'skip', name: 'Skip Turn', icon: '💤', key: '', ammo: Infinity, desc: 'Pass the turn.' },
 ];
 const WEAP = Object.fromEntries(WEAP_LIST.map(w => [w.id, w]));
 const EXPL = { rocket: [50, 50], missile: [34, 30], grenade: [48, 48], cluster: [32, 26], bomblet: [24, 20],
     dynamite: [80, 72], apple: [64, 62], mine: [46, 45], keg: [62, 45] };
-const CRATE_WEAPONS = ['cluster', 'dynamite', 'mine', 'apple', 'airstrike', 'teleport', 'jetpack', 'cluster', 'dynamite'];
+const CRATE_WEAPONS = ['cluster', 'dynamite', 'mine', 'apple', 'airstrike', 'jetpack', 'cluster', 'dynamite'];   // no teleports: one per match
 const TEAM_DEFS = [
     { name: 'RED QUILLS', color: '#ec4a3f', dark: '#8f1f19', light: '#ffb0a6' },
     { name: 'BLUE BRISTLES', color: '#3d8ff0', dark: '#1b4c8f', light: '#a9d2ff' },
@@ -1559,43 +1561,66 @@ function teleportOK(t, r) {
     return t && t.x > 10 && t.x < W - 10 && t.y > -200 && t.y < waterY - 20 && !circleHit(t.x, t.y, r + 2);
 }
 
+// Shotgun: five pellets in a tight cone. Each pellet hurts more up close (6 → 2 HP over its range),
+// pushes harder, and chips a small hole, so a point-blank pair of shots can punch through a thin wall.
+const SG_PELLETS = 5, SG_SPREAD = 0.045, SG_RANGE = 620;
 function shotgunBlast(h, aim) {
-    const v = aimVec(h, aim);
-    const x0 = h.x + v.x * (h.r + 4), y0 = h.y + v.y * (h.r + 4) - 1;
-    let x = x0, y = y0, done = false;
-    for (let d = 0; d < 700 && !done; d += 2) {
+    const v0 = aimVec(h, aim);
+    const x0 = h.x + v0.x * (h.r + 4), y0 = h.y + v0.y * (h.r + 4) - 1;
+    const hits = new Map();   // hedgehog -> { dmg, vx, vy, n }
+    for (let i = 0; i < SG_PELLETS; i++) {
+        const off = (i - (SG_PELLETS - 1) / 2) / ((SG_PELLETS - 1) / 2) * SG_SPREAD + rand(-0.012, 0.012);
+        const c = Math.cos(off), sn = Math.sin(off);
+        const v = { x: v0.x * c - v0.y * sn, y: v0.x * sn + v0.y * c };
+        const end = shotgunPellet(h, x0, y0, v, hits);
+        tracers.push({ x0, y0, x1: end.x, y1: end.y, life: 0.22, max: 0.22 });
+    }
+    for (const [o, r] of hits) {
+        o.vx += r.vx; o.vy += r.vy - 60 - r.n * 12; o.grounded = false; o.y -= 1;
+        if (r.n >= 3) curl(o);
+        damageHedgehog(o, Math.round(r.dmg), h.team);
+        if (r.n === SG_PELLETS) floater(o.x, o.y - 44, 'POINT BLANK!', '#ffd84a');
+    }
+    // muzzle flash, smoke and an ejected shell
+    for (let i = 0; i < 10; i++) addParticle({ type: 'spark', x: x0 + v0.x * 4, y: y0 + v0.y * 4, vx: v0.x * rand(120, 320) + rand(-60, 60), vy: v0.y * rand(120, 320) + rand(-60, 60), life: 0.12, max: 0.12, size: rand(2, 3.5), color: '#fff0a0' });
+    for (let i = 0; i < 8; i++) addParticle({ type: 'smoke', x: x0, y: y0, vx: v0.x * rand(20, 70), vy: v0.y * rand(20, 70) - 10, life: 0.7, max: 0.7, size: rand(2, 6), color: '220,220,220' });
+    addParticle({ type: 'spark', x: h.x, y: h.y - 4, vx: -h.face * rand(40, 80), vy: rand(-160, -110), life: 0.7, max: 0.7, size: 2.2, color: '#e0402e' });
+    h.vx -= v0.x * 25;   // a little kick
+    sfx.shot();
+    setTimeout(() => sfx.pump(), 260);
+    shake = Math.max(shake, 4);
+}
+function shotgunPellet(h, x0, y0, v, hits) {
+    let x = x0, y = y0;
+    for (let d = 0; d < SG_RANGE; d += 2) {
         x += v.x * 2; y += v.y * 2;
+        const pdmg = 6 - 4 * (d / SG_RANGE);
         for (const o of hedgehogs) {
             if (!o.alive || o === h) continue;
-            if ((o.x - x) ** 2 + (o.y - y) ** 2 < o.r * o.r) {
-                o.vx += v.x * 260; o.vy += v.y * 260 - 90; o.grounded = false; o.y -= 1; curl(o);
-                damageHedgehog(o, 25, h.team);
-                for (let i = 0; i < 8; i++) addParticle({ type: 'spark', x, y, vx: rand(-120, 120), vy: rand(-120, 60), life: 0.3, max: 0.3, size: 2, color: '#ffe08a' });
-                done = true; break;
+            if ((o.x - x) ** 2 + (o.y - y) ** 2 < (o.r + 1) ** 2) {
+                const r = hits.get(o) || { dmg: 0, vx: 0, vy: 0, n: 0 };
+                r.dmg += pdmg; r.vx += v.x * 70; r.vy += v.y * 70; r.n++;
+                hits.set(o, r);
+                for (let i = 0; i < 4; i++) addParticle({ type: 'spark', x, y, vx: rand(-120, 120), vy: rand(-120, 60), life: 0.3, max: 0.3, size: 2, color: '#ffe08a' });
+                return { x, y };
             }
         }
-        if (done) break;
         for (const t of targets) {
-            if (!t.hit && (t.x - x) ** 2 + (t.y - y) ** 2 < t.r * t.r) { hitTarget(t, lineRing(t, x, y, v.x, v.y)); done = true; break; }
+            if (!t.hit && (t.x - x) ** 2 + (t.y - y) ** 2 < t.r * t.r) { hitTarget(t, lineRing(t, x, y, v.x, v.y)); return { x, y }; }
         }
-        if (done) break;
         for (const o of objects) {
             if (o.dead) continue;
             if ((o.x - x) ** 2 + (o.y - y) ** 2 < o.r * o.r) {
                 if (o.type === 'keg') { o.dead = true; pend.push({ x: o.x, y: o.y, R: EXPL.keg[0], dmg: EXPL.keg[1], t: 0.05, by: h.team }); }
-                else if (o.type === 'mine') { o.vx += v.x * 200; o.vy -= 100; o.rest = false; if (o.fuseT === null) o.fuseT = 0.5; }
+                else if (o.type === 'mine') { o.vx += v.x * 120; o.vy -= 60; o.rest = false; if (o.fuseT === null) o.fuseT = 0.5; }
                 else { o.dead = true; puff(o.x, o.y); }
-                done = true; break;
+                return { x, y };
             }
         }
-        if (done) break;
-        if (solid(x, y)) { explode(x, y, 13, 0, { quiet: true }); done = true; break; }
-        if (y > waterY) { splash(x, waterY, false); done = true; break; }
+        if (solid(x, y)) { explode(x, y, d < 120 ? 8 : 6, 0, { quiet: true }); return { x, y }; }
+        if (y > waterY) { splash(x, waterY, false); return { x, y }; }
     }
-    tracers.push({ x0, y0, x1: x, y1: y, life: 0.25, max: 0.25 });
-    for (let i = 0; i < 6; i++) addParticle({ type: 'smoke', x: x0, y: y0, vx: v.x * rand(20, 60), vy: v.y * rand(20, 60) - 10, life: 0.6, max: 0.6, size: rand(2, 5), color: '220,220,220' });
-    sfx.shot();
-    shake = Math.max(shake, 3);
+    return { x, y };
 }
 
 function hammerBonk(h, aim) {
@@ -1669,6 +1694,7 @@ function nextMember(team) {
 }
 
 function beginTurn() {
+    overview = false;
     const team = teams[turnTeam];
     active = nextMember(team);
     turnsTaken++;
@@ -2082,6 +2108,7 @@ function updateJet(h, dt) {
 }
 
 function fireDown() {
+    overview = false;
     if (phase !== 'play' || ai || !active) return;
     if (practice && practice.drill === 'cover') return;
     if (fired) {
@@ -2194,7 +2221,8 @@ function* aiSearch(h) {
         const face = dx >= 0 ? 1 : -1, a = Math.atan2(-dy, Math.abs(dx));
         if (Math.abs(a) > 1.5) continue;
         if (rayClear(h, face, a, d - e.r)) {
-            const sc = Math.min(e.hp, 50) * 0.85 + (e.hp <= 50 ? 30 : 0);
+            const est = 2 * SG_PELLETS * (6 - 4 * d / SG_RANGE) * (d > 250 ? 0.7 : 1);   // two shots, pellets spread at range
+            const sc = Math.min(e.hp, est) * 0.85 + (e.hp <= est ? 30 : 0);
             if (sc > best.score) best = { wid: 'shotgun', face, a, pw: 1, score: sc, x: e.x, y: e.y };
         }
     }
@@ -2717,8 +2745,40 @@ function camTarget() {
     if (active && active.alive && phase !== 'over') return active;
     return null;
 }
+// Map-fit zoom (relative to the player's own zoom) for the overview.
+function overviewZ() { return Math.min(cssW / (W + 320), cssH / (WATER_START + 530)) / (baseZoom * zoomMul); }
+// How far the camera should pull back right now: 1 = the player's chosen zoom.
+function autoZoomTarget() {
+    if (overview) return overviewZ();
+    if (phase === 'title' || camFree > 0) return camZ;
+    const bz = baseZoom * zoomMul;
+    const live = projectiles.filter(p => p.delay <= 0);
+    if (live.length) {
+        // keep the shooter in frame while the shot is close, then just follow it
+        const p = live[live.length - 1], o = p.owner && p.owner.alive ? p.owner : null;
+        let z = 1;
+        if (o) {
+            z = Math.min(cssW / (2 * bz * (Math.abs(p.x - o.x) + 80)), cssH * 0.45 / (bz * (Math.abs(p.y - o.y) + 80)));
+        }
+        if (planes.length) z = Math.min(z, 0.7);
+        return clamp(z, 0.6, 1);
+    }
+    if (planes.length) return 0.7;
+    if (targeting && active && !ai) return 0.72;
+    if (jet) return 0.85;
+    if (charging) return 0.9;
+    return 1;
+}
 function updateCamera(dt) {
-    if (camFree > 0) camFree -= dt;
+    // ease the automatic zoom, keeping the middle of the screen fixed
+    const zt = autoZoomTarget();
+    if (Math.abs(zt - camZ) > 0.001) {
+        const cx = cam.x + viewW() / 2, cy = cam.y + viewH() / 2, tcx = cam.tx + viewW() / 2, tcy = cam.ty + viewH() / 2;
+        camZ += (zt - camZ) * Math.min(1, dt * (zt < camZ ? 2.6 : 1.4));   // pull back quickly, settle back in gently
+        cam.x = cx - viewW() / 2; cam.y = cy - viewH() / 2; cam.tx = tcx - viewW() / 2; cam.ty = tcy - viewH() / 2;
+    }
+    if (overview) { cam.tx = W / 2 - viewW() / 2; cam.ty = (WATER_START + 150 - 380) / 2 - viewH() / 2; }
+    else if (camFree > 0) camFree -= dt;
     else {
         const t = camTarget();
         if (t) { cam.tx = t.x - viewW() / 2; cam.ty = t.y - viewH() * 0.55; }
@@ -3128,6 +3188,18 @@ function drawAimUI(h) {
     ctx.beginPath(); ctx.arc(cx, cy, 6, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - 9, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 9, cy);
     ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy - 3); ctx.moveTo(cx, cy + 3); ctx.lineTo(cx, cy + 9); ctx.stroke();
+    if (weapon === 'shotgun' && !ai) {
+        ctx.save(); ctx.globalAlpha = 0.32; ctx.fillStyle = col;
+        for (const off of [-SG_SPREAD, 0, SG_SPREAD]) {
+            const c = Math.cos(off), sn = Math.sin(off), vx = v.x * c - v.y * sn, vy = v.x * sn + v.y * c;
+            for (let d = 26; d < SG_RANGE; d += 10) {
+                const x = h.x + vx * d, y = h.y + vy * d;
+                if (solid(x, y)) break;
+                ctx.fillRect(x - 1, y - 1, 2, 2);
+            }
+        }
+        ctx.restore();
+    }
     if (charging) {
         const n = Math.floor(power * 18);
         for (let i = 0; i <= n; i++) {
@@ -3464,7 +3536,7 @@ function drawHUD() {
             ctx.beginPath(); ctx.moveTo(ax + d * 6, y + 14); ctx.lineTo(ax, y + 9); ctx.lineTo(ax, y + 19); ctx.closePath(); ctx.fill();
         }
     }
-    if (!matchOn || !active) return;
+    if (!matchOn || !active) { mmRect = null; return; }
     // weapon panel
     const humanTurn = !ai;
     const w = WEAP[weapon], team = teams[active.team];
@@ -3509,6 +3581,7 @@ function drawHUD() {
         const wy = my + waterY / H * mh; ctx.fillRect(mx, wy, mw, my + mh - wy);
         ctx.drawImage(minimap, mx, my, mw, mh);
         const k = mw / W;
+        mmRect = { x: mx, y: my, w: mw, h: mh, k };
         for (const h of hedgehogs) {
             if (!h.alive) continue;
             ctx.fillStyle = teams[h.team].color; circ(mx + h.x * k, my + h.y * k, h === active ? 3.5 : 2.4);
@@ -3598,7 +3671,8 @@ document.addEventListener('keydown', (e) => {
     if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (k === '+' || k === '=') { zoomBy(1.15); return; }
     if (k === '-' || k === '_') { zoomBy(1 / 1.15); return; }
-    if (k === 'c' || k === 'C') { camFree = 0; return; }
+    if (k === 'c' || k === 'C') { camFree = 0; overview = false; return; }
+    if (k === 'z' || k === 'Z') { overview = !overview; if (!overview) camFree = 0; return; }
     if (!matchOn || paused) return;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { input.left = true; e.preventDefault(); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { input.right = true; e.preventDefault(); }
@@ -3666,6 +3740,14 @@ function pointerEnd(e) {
     if (pointers.size === 0) {
         if (!wasDrag && dragStart && e.type === 'pointerup') {
             const p = s2w(e.clientX, e.clientY);
+            const m = mmRect;
+            if (m && e.clientX >= m.x && e.clientX <= m.x + m.w && e.clientY >= m.y && e.clientY <= m.y + m.h) {
+                const wx = (e.clientX - m.x) / m.k, wy = (e.clientY - m.y) / m.k;
+                overview = false;
+                cam.tx = wx - viewW() / 2; cam.ty = wy - viewH() / 2; camFree = 4; clampCam();
+                if (targeting && humanCanAct()) { reticle.x = wx; reticle.y = wy; }
+                dragStart = null; return;
+            }
             if (btn === 2) openWeapons();
             else if (targeting && humanCanAct()) { reticle = p; doFire(weapon, active.aim, 1, p); }
         }
@@ -3678,7 +3760,8 @@ cvs.addEventListener('contextmenu', (e) => e.preventDefault());
 cvs.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(zoomMul * Math.pow(0.999, e.deltaY), e.clientX, e.clientY); }, { passive: false });
 function setZoom(zm, sx, sy) {
     const before = s2w(sx, sy);
-    zoomMul = clamp(zm, 0.45, 2.4);
+    zoomMul = clamp(zm, Math.min(0.45, cssW / ((W + 320) * baseZoom)), 2.4);
+    overview = false;
     const after = s2w(sx, sy);
     cam.x += before.x - after.x; cam.y += before.y - after.y;
     cam.tx = cam.x; cam.ty = cam.y;
@@ -3871,7 +3954,7 @@ window.__hh = {
         hedgehogs: hedgehogs.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded, curled: h.curled, rolling: !!h.rolling })),
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
-    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; },
+    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get teams() { return teams; },
     surfaceYAt, solid, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
     testFire(wid, face, aim, pw, target) { if (!active) return false; active.face = face; active.aim = aim; weapon = wid; return doFire(wid, aim, pw, target); },
     get targets() { return targets; },
