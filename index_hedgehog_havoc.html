@@ -216,6 +216,49 @@
     .stats td { padding: 3px 10px; }
     .stats td:first-child { text-align: left; }
     .winner { font-size: clamp(1.8rem, 7vw, 3rem); letter-spacing: 2px; text-shadow: 0 4px 0 rgba(0,0,0,0.4); }
+
+    /* practice range */
+    #pbar {
+        position: fixed;
+        top: calc(max(10px, env(safe-area-inset-top)) + 42px);
+        left: max(10px, env(safe-area-inset-left));
+        z-index: 30;
+        display: none;
+        max-width: min(370px, calc(100vw - 20px));
+        background: rgba(20, 10, 6, 0.72);
+        border: 2px solid rgba(245, 197, 66, 0.7);
+        border-radius: 10px;
+        padding: 6px 7px 5px;
+    }
+    #pbar.on { display: block; }
+    #pbar .pbtns { display: flex; gap: 5px; flex-wrap: wrap; }
+    #pbar button {
+        font-family: var(--hud-font); font-size: 0.72rem; letter-spacing: 1px;
+        padding: 5px 7px 3px; border-radius: 8px; border: 2px solid #2a170b;
+        background: #8a5a33; color: var(--cream); cursor: pointer; touch-action: manipulation;
+        box-shadow: 0 3px 0 #2a170b;
+    }
+    #pbar button.sel { background: var(--gold); color: #3a210c; }
+    #pstat { margin-top: 6px; font-size: 0.72rem; letter-spacing: 0.5px; color: #ffe2b0; line-height: 1.4; }
+    #pstat .tip { font-family: 'Trebuchet MS', Arial, sans-serif; letter-spacing: 0; color: #fff3d6; font-size: 0.8rem; margin-top: 2px; }
+    #pstat .hot { color: #ff7a5a; }
+    @media (max-width: 639px) { #pbar { max-width: calc(100vw - 132px); } }
+    @media (max-height: 500px) {   /* phones in landscape: stay clear of the centre countdown */
+        #pbar { max-width: min(370px, calc(50vw - 60px)); }
+        #pstat .tip { font-size: 0.72rem; }
+    }
+    .drillcard {
+        display: block; width: 100%; margin: 10px 0; text-align: left;
+        font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 0.9rem; line-height: 1.35; color: #ffeccc;
+        background: #8a5a33; border: 3px solid #2a170b; border-radius: 14px; padding: 10px 12px 10px 62px;
+        position: relative; cursor: pointer; box-shadow: 0 4px 0 #2a170b; touch-action: manipulation;
+    }
+    .drillcard:hover { background: #9a6a3f; }
+    .drillcard:active { transform: translateY(2px); box-shadow: 0 2px 0 #2a170b; }
+    .drillcard .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 2.1rem; }
+    .drillcard b { display: block; font-family: var(--hud-font); font-weight: normal; font-size: 1.15rem; letter-spacing: 1px; color: var(--gold); margin-bottom: 2px; }
+    .stats td.good { color: #7dff8a; }
+    .stats td.bad { color: #ff7a6a; }
 </style>
 </head>
 <body>
@@ -224,6 +267,14 @@
 <button id="pausebtn" aria-label="Pause">&#10074;&#10074;</button>
 <button id="mute" aria-label="Mute">&#128266;</button>
 <div id="banner"></div>
+<div id="pbar">
+    <div class="pbtns">
+        <button data-drill="targets">&#127919; TARGETS</button>
+        <button data-drill="cover">&#128737;&#65039; COVER</button>
+        <button id="pwind">&#128168; CALM</button>
+    </div>
+    <div id="pstat"></div>
+</div>
 
 <div id="setup" class="overlay open">
     <div class="panel">
@@ -255,6 +306,7 @@
             <button class="opt" data-v="60">60s</button>
         </div>
         <button id="start" class="big" disabled>SET SAIL!</button>
+        <div><button id="practice-btn" class="big alt" disabled>&#127919; PRACTICE RANGE</button></div>
         <div id="loading">Building Skull Rock Cove&hellip;</div>
 
         <details id="howto">
@@ -303,6 +355,29 @@
         <div class="row">
             <button class="big" id="again">REMATCH</button>
             <button class="big plain" id="tomenu">MENU</button>
+        </div>
+    </div>
+</div>
+
+<div id="drills" class="overlay">
+    <div class="panel">
+        <h1 class="title" style="font-size:clamp(2rem, 8vw, 3rem)">PRACTICE<br>RANGE</h1>
+        <div class="sub">Unlimited ammo, no turn timer, and nobody gets hurt for real.</div>
+        <button class="drillcard" data-drill="targets"><span class="ic">&#127919;</span><b>TARGET PRACTICE</b>Ten red-and-white targets, some high above you and some far below. Try every weapon, learn how much power each shot needs, and go for bullseyes. Change the wind to test it.</button>
+        <button class="drillcard" data-drill="cover"><span class="ic">&#128737;&#65039;</span><b>TAKE COVER</b>Captain Thorne fires at you after a countdown: a rocket, then a grenade, then an air strike. Find cover before each shot lands!</button>
+        <button class="big plain" id="drills-back">BACK</button>
+    </div>
+</div>
+
+<div id="drilldone" class="overlay">
+    <div class="panel">
+        <div class="winner" id="dd-title">DONE!</div>
+        <div class="sub" id="dd-sub"></div>
+        <table class="stats" id="dd-stats"></table>
+        <div class="row">
+            <button class="big" id="dd-again">AGAIN</button>
+            <button class="big alt" id="dd-other">TAKE COVER</button>
+            <button class="big plain" id="dd-menu">MENU</button>
         </div>
     </div>
 </div>
@@ -452,6 +527,8 @@ const sfx = (() => {
         click() { tone('triangle', 820, 0, 0.05, 0.13); },
         plane() { noise(1.6, 0.2, 'bandpass', 200, 600); tone('sawtooth', 90, 70, 1.5, 0.05); },
         fuse() { noise(0.12, 0.08, 'highpass', 3000, 5000); },
+        ding() { tone('triangle', 1320, 0, 0.18, 0.18); tone('triangle', 1760, 0, 0.25, 0.12, 0.06); },
+        bullseye() { [880, 1109, 1319, 1760].forEach((f, i) => tone('triangle', f, 0, 0.16, 0.18, i * 0.06)); },
         fanfare() {
             const n = [523, 659, 784, 1047, 784, 1047, 1319];
             n.forEach((f, i) => tone('triangle', f, 0, i === n.length - 1 ? 0.6 : 0.16, 0.2, i * 0.13));
@@ -1029,6 +1106,38 @@ const QUILLS = [
 const TIDE_ROUND = 10;
 const ROLL_SPEED = 270, ROLL_TIME = 2.2, ROLL_DMG = 18;
 
+// ---- Practice range ----
+const RANGE_SPOT = { x: 612, y: 500 };   // on the cliff slope, just outside the lighthouse cave
+const RANGE_TARGETS = [
+    { x: 840, kind: 'stand' },                 // valley floor, below you
+    { x: 1012, kind: 'stand' },                // valley floor by Skull Rock
+    { x: 440, y: 470, kind: 'stand' },         // inside the cave, behind you
+    { x: 900, y: 420, kind: 'stand' },         // first stepping stone
+    { x: 1122, y: 340, kind: 'stand' },        // second stepping stone
+    { x: 1300, y: 500, kind: 'stand' },        // top of Skull Rock
+    { x: 1400, y: 240, kind: 'stand' },        // crystal island, way up
+    { x: 380, y: 260, kind: 'stand' },         // cliff top behind you, by the lighthouse
+    { x: 760, y: 330, kind: 'balloon' },       // floating over the valley
+    { x: 2440, y: 980, kind: 'stand' },        // down on the beach, far away
+];
+const TARGET_R = 13, STAND_H = 24, RING_PTS = [50, 40, 30, 20, 10];
+const WIND_MODES = [
+    { label: 'CALM', v: 0 }, { label: 'LIGHT →', v: 0.35 }, { label: 'LIGHT ←', v: -0.35 },
+    { label: 'STRONG →', v: 0.85 }, { label: 'STRONG ←', v: -0.85 }, { label: 'RANDOM', v: null },
+];
+const CAPTAIN_SPOT = { x: 1380, y: 230 };   // on top of the crystal island (waves can override with captain/where)
+const COVER_WAVES = [
+    { wid: 'rocket', label: 'ROCKET', start: { x: 870, y: 820 }, time: 10,
+      tip: "Rockets fly fast and hit hard. Get solid rock between you and the captain: the tunnel through Skull Rock's teeth is close.",
+      miss: 'Out in the open, a rocket will find you. Next time, duck into the tunnel.' },
+    { wid: 'grenade', label: 'GRENADE', start: { x: 1740, y: 820 }, time: 10, captain: { x: 2680, y: 615 }, where: 'up in the crow\'s nest of the wreck',
+      tip: "Grenades bounce and roll into openings. The captain is up the wreck's mast, so run through the tunnel to the FAR end, away from his side.",
+      miss: 'Grenades roll! Hiding just inside an opening is not enough. Go all the way through.' },
+    { wid: 'airstrike', label: 'AIR STRIKE', start: { x: 640, y: 520 }, time: 8,
+      tip: 'Air strikes rain straight down. Only a thick roof saves you: climb into the cave in the cliff and keep going.',
+      miss: 'Nothing stops an air strike but a roof. The cliff cave is just up the slope.' },
+];
+
 let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hh_settings') || '{}')); } catch (e) {}
 
@@ -1042,6 +1151,7 @@ let turnTeam = 0, active = null, round = 1, turnsTaken = 0;
 let turnTimer = 45, retreatT = 0, fired = false, firedWeapon = null, shotsFired = 0;
 let introT = 0, settleT = 0, deathT = 0, overT = 0;
 let wind = 0, weapon = 'rocket', power = 0, charging = false, targeting = false;
+let practice = null, targets = [];   // practice range state (null during a real match)
 let reticle = { x: 0, y: 0 };
 let jet = null, ai = null;
 let time = 0, shake = 0, slowT = 0, lastTick = 0, moved = false;
@@ -1198,14 +1308,15 @@ function spawnWorld() {
 // ============================================================
 function curl(h) { h.curled = true; h.curlHold = 0.4; }
 function damageHedgehog(h, amt, byTeam) {
-    if (!h.alive || amt <= 0) return;
+    if (!h.alive || amt <= 0 || h.dummy) return;
+    if (practice && h === practice.me && byTeam === 1) practice.taken += amt;
     h.hp -= amt;
     h.hurtT = 0.6;
     floater(h.x, h.y - 26, '-' + amt, '#ff5a4a');
     sfx.huff();
     if (byTeam !== undefined && byTeam >= 0 && byTeam !== h.team && teams[byTeam]) teams[byTeam].dmg += amt;
     if (amt >= 40 || h.hp <= 0) slowmo(0.45);
-    if (h === active && phase === 'play') loseControl();
+    if (h === active && phase === 'play' && !(practice && practice.drill === 'cover')) loseControl();
 }
 
 function explode(x, y, R, dmg, opts = {}) {
@@ -1221,7 +1332,7 @@ function explode(x, y, R, dmg, opts = {}) {
     birds.forEach(b => { const d = Math.hypot(b.x - x, b.y - y); if (d < 500) { b.panic = 2.5; b.vx = (b.x > x ? 1 : -1) * 220; b.vy = -120; } });
     if (dmg > 0) {
         for (const h of hedgehogs) {
-            if (!h.alive) continue;
+            if (!h.alive || h.dummy) continue;
             const dx = h.x - x, dy = h.y - y, d = Math.hypot(dx, dy), reach = R + h.r;
             if (d >= reach) continue;
             const f = clamp(1 - Math.max(0, d - h.r * 0.5) / reach, 0, 1);
@@ -1250,6 +1361,13 @@ function explode(x, y, R, dmg, opts = {}) {
             const ux = d > 0.5 ? (o.x - x) / d : 0, uy = d > 0.5 ? (o.y - y) / d : -1;
             o.vx += ux * 300 * f; o.vy += uy * 300 * f - 120; o.rest = false; o.y -= 1;
             if (o.fuseT === null) o.fuseT = 0.6 + Math.random() * 0.6;
+        }
+    }
+    if (dmg > 0) {
+        for (const t of targets) {
+            if (t.hit) continue;
+            const d = Math.hypot(t.x - x, t.y - y);
+            if (d < R + t.r * 0.5) hitTarget(t, d / (R * 0.22));
         }
     }
     for (const p of projectiles) {
@@ -1292,6 +1410,11 @@ function updateProjectile(p, dt, sim) {
                         if (o.dead || o.type === 'mine') continue;
                         const dx = o.x - p.x, dy = o.y - p.y;
                         if (dx * dx + dy * dy < (o.r + 2) * (o.r + 2)) return { x: p.x, y: p.y };
+                    }
+                    for (const t of targets) {
+                        if (t.hit) continue;
+                        const dx = t.x - p.x, dy = t.y - p.y;
+                        if (dx * dx + dy * dy < (t.r + 2) * (t.r + 2)) return { x: p.x, y: p.y, target: t, vx: p.vx, vy: p.vy };
                     }
                 }
                 if (p.y > waterY) return { water: true, x: p.x, y: p.y };
@@ -1382,6 +1505,7 @@ function doFire(wid, aim, pw, target) {
         case 'shotgun': {
             shotgunBlast(h, aim);
             shotsFired++;
+            if (practice) practice.shots++;
             if (shotsFired < 2) return true;
             break;
         }
@@ -1425,7 +1549,8 @@ function doFire(wid, aim, pw, target) {
             return true;
     }
     if (w.ammo !== Infinity) team.ammo[wid]--;
-    fired = true; firedWeapon = wid; retreatT = w.retreat; targeting = false; charging = false;
+    if (practice) practiceFired(h, wid, aim, pw);
+    fired = true; firedWeapon = wid; retreatT = practice ? (w.drop ? 2 : Math.min(w.retreat, 0.5)) : w.retreat; targeting = false; charging = false;
     camFree = 0;
     return true;
 }
@@ -1448,6 +1573,10 @@ function shotgunBlast(h, aim) {
                 for (let i = 0; i < 8; i++) addParticle({ type: 'spark', x, y, vx: rand(-120, 120), vy: rand(-120, 60), life: 0.3, max: 0.3, size: 2, color: '#ffe08a' });
                 done = true; break;
             }
+        }
+        if (done) break;
+        for (const t of targets) {
+            if (!t.hit && (t.x - x) ** 2 + (t.y - y) ** 2 < t.r * t.r) { hitTarget(t, lineRing(t, x, y, v.x, v.y)); done = true; break; }
         }
         if (done) break;
         for (const o of objects) {
@@ -1483,6 +1612,7 @@ function hammerBonk(h, aim) {
             for (let i = 0; i < 10; i++) addParticle({ type: 'star', x: o.x, y: o.y - 6, vx: rand(-120, 120), vy: rand(-160, -20), life: 0.7, max: 0.7, size: 3, color: '#fff4a0' });
         }
     }
+    for (const t of targets) if (!t.hit && Math.hypot(t.x - px, t.y - py) < 15 + t.r) { hitTarget(t, 1); hit = true; }
     for (const o of objects) {
         if (o.dead || Math.hypot(o.x - px, o.y - py) > 15 + o.r) continue;
         o.vx = v.x * 420; o.vy = v.y * 420; o.rest = false; o.chute = false; o.y -= 2;
@@ -1509,6 +1639,8 @@ function airstrike(h, T) {
 //  Turn flow
 // ============================================================
 function startMatch() {
+    practice = null; targets = [];
+    updatePracticeUI();
     teams = TEAM_DEFS.map((d, i) => ({
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket',
         cpu: settings.mode === 'demo' || (settings.mode === 'cpu' && i === 1),
@@ -1575,6 +1707,7 @@ function worldSettled() {
 }
 
 function resolveTurn() {
+    if (practice) { practiceResolve(); return; }
     const dying = hedgehogs.filter(h => h.alive && h.hp <= 0);
     if (dying.length) {
         dying.forEach(h => {
@@ -1663,7 +1796,7 @@ function update(dt) {
             turnTimer -= dt;
             const sec = Math.ceil(turnTimer);
             if (sec <= 5 && sec > 0 && sec !== lastTick) { lastTick = sec; sfx.tick(); }
-            if (turnTimer <= 0) { banner("TIME'S UP!", '#ffd84a', 1); loseControl(); }
+            if (turnTimer <= 0) { if (practice) coverTimeUp(); else { banner("TIME'S UP!", '#ffd84a', 1); loseControl(); } }
         } else {
             const w = WEAP[firedWeapon];
             const waiting = (!w.drop && projectiles.length > 0) || (active && active.rolling);
@@ -1679,7 +1812,8 @@ function update(dt) {
         }
     } else if (phase === 'settle') {
         settleT += dt;
-        if ((settleT > 0.6 && worldSettled()) || settleT > 12) resolveTurn();
+        if (practice && practice.drill === 'cover') updateCover(dt);
+        else if ((settleT > 0.6 && worldSettled()) || settleT > 12) resolveTurn();
     } else if (phase === 'deaths') {
         deathT -= dt;
         if (deathT <= 0) nextTurnOrWin();
@@ -1698,8 +1832,11 @@ function update(dt) {
         const p = projectiles[i];
         const r = updateProjectile(p, dt, false);
         if (p.delay <= 0) projTrail(p, dt);
+        if (p.trace) { const q = p.trace[p.trace.length - 1]; if (Math.hypot(p.x - q[0], p.y - q[1]) > 9) p.trace.push([p.x, p.y]); }
         if (r) {
             projectiles.splice(i, 1);
+            if (p.trace) { p.trace.push([r.gone ? p.x : r.x, r.gone ? p.y : r.y]); p.traceDone = true; }
+            if (r.target) hitTarget(r.target, lineRing(r.target, r.x, r.y, r.vx, r.vy));
             if (r.water) splash(r.x, waterY, p.kind === 'apple' || p.kind === 'dynamite');
             else if (!r.gone) detonate(p, r.x, r.y);
         }
@@ -1709,6 +1846,7 @@ function update(dt) {
         pend[i].t -= dt;
         if (pend[i].t <= 0) { const e = pend[i]; pend.splice(i, 1); explode(e.x, e.y, e.R, e.dmg, { by: e.by }); }
     }
+    if (targets.length) updateTargets(dt);
     // jetpack
     if (jet && active) updateJet(active, dt);
     updateEffects(dt);
@@ -1800,6 +1938,7 @@ function updateRoll(h, dt) {
         if (o.dead || o.type !== 'keg') continue;
         if (Math.hypot(o.x - h.x, o.y - h.y) < o.r + h.r + 2) { o.dead = true; pend.push({ x: o.x, y: o.y, R: EXPL.keg[0], dmg: EXPL.keg[1], t: 0.05, by: h.team }); }
     }
+    for (const t of targets) if (!t.hit && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 2) hitTarget(t, 1);
     if (R.t <= 0) { h.rolling = null; h.curlHold = 0.3; }
 }
 
@@ -1944,6 +2083,7 @@ function updateJet(h, dt) {
 
 function fireDown() {
     if (phase !== 'play' || ai || !active) return;
+    if (practice && practice.drill === 'cover') return;
     if (fired) {
         const ch = projectiles.find(p => p.kind === 'apple' && p.owner === active);
         if (ch) ch.fuse = 0;
@@ -1970,6 +2110,7 @@ function startTargeting() {
 }
 function selectWeapon(id) {
     if (phase !== 'play' && phase !== 'intro') return;
+    if (practice && practice.drill === 'cover') return;
     if (ai || !active || fired || jet) return;
     const team = teams[active.team];
     if (!(team.ammo[id] > 0)) { sfx.deny(); return; }
@@ -2215,6 +2356,344 @@ function updateAI(dt) {
 }
 
 // ============================================================
+//  Practice range: target practice and the take-cover drill
+// ============================================================
+const pbarEl = document.getElementById('pbar'), pstatEl = document.getElementById('pstat'), pwindEl = document.getElementById('pwind');
+let pstatHTML = '', pbarBottom = 0, pbarRight = 0, practiceHudBottom = 0;
+
+function windValue() {
+    const m = WIND_MODES[practice ? practice.windMode : 0];
+    return m.v === null ? clamp((Math.random() * 2 - 1) * (0.25 + 0.75 * Math.random()), -1, 1) : m.v;
+}
+function groundBelow(x, y0) {
+    for (let y = Math.max(0, y0 | 0); y < H; y++) if (solid(x, y)) return y;
+    return H;
+}
+function resetWorld() {
+    buildLevelShape(); buildTerrainCanvas();
+    waterY = waterTarget = WATER_START; minimapDirty = true;
+    hedgehogs = []; objects = []; projectiles = []; particles = []; floaters = []; ghosts = []; rings = [];
+    tracers = []; planes = []; lights = []; pend = []; targets = [];
+    shake = 0; slowT = 0;
+}
+
+function startPractice(drill) {
+    teams = TEAM_DEFS.map((d, i) => ({
+        ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket', cpu: i === 1,
+        ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, Infinity])),
+    }));
+    practice = {
+        drill, windMode: practice ? practice.windMode : 0, name: practice ? practice.name : choice(NAMES),
+        me: null, spot: null, captain: null, total: 0, score: 0, hits: 0, shots: 0, bulls: 0, trails: [], last: '',
+        wave: 0, stage: 'idle', t: 0, gen: null, plan: null, taken: 0, results: [],
+    };
+    setupEl.classList.remove('open'); drillsEl.classList.remove('open'); ddEl.classList.remove('open');
+    overEl.classList.remove('open'); pauseEl.classList.remove('open'); weaponsEl.classList.remove('open');
+    matchOn = true; paused = false; round = 1; turnsTaken = 0; winnerTeam = -1; turnTeam = 0;
+    document.getElementById('pausebtn').style.display = 'block';
+    if (drill === 'targets') startRange(); else startWave(0);
+}
+
+function practiceHog(spot) {
+    const h = makeHedgehog(0, practice.name, spot.x, spot.y);
+    h.face = 1;
+    placeOnGround(h, 400); h.grounded = supportBelow(h.x, h.y, h.r);
+    teams[0].members = [h]; hedgehogs.push(h);
+    practice.me = h; practice.spot = { x: h.x, y: h.y };
+    return h;
+}
+
+function beginPracticeTurn() {
+    active = practice.me; turnTeam = 0; ai = null;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    weapon = teams[0].weapon;
+    turnTimer = Infinity; retreatT = 0; lastTick = 0;
+    if (WIND_MODES[practice.windMode].v === null) wind = windValue();
+    phase = 'play';
+    camFree = 0;
+    updateTouchVisibility();
+}
+
+function practiceFired(h, wid, aim, pw) {
+    if (wid === 'jetpack' || wid === 'skip' || wid === 'teleport') return;
+    if (wid !== 'shotgun') practice.shots++;
+    const deg = Math.round(aim * 180 / Math.PI);
+    const w = WEAP[wid];
+    practice.last = w.charge ? `${w.name.toUpperCase()} ${deg}° @ ${Math.round(pw * 100)}%` : `${w.name.toUpperCase()} ${deg}°`;
+    // remember the flight path of charged shots so you can compare power
+    const p = projectiles[projectiles.length - 1];
+    if (w.charge && p && p.owner === h && p.age === 0) {
+        p.trace = [[p.x, p.y]];
+        practice.trails.unshift({ pts: p.trace, p, label: `${deg}° · ${Math.round(pw * 100)}%` });
+        if (practice.trails.length > 3) practice.trails.length = 3;
+    }
+}
+
+function practiceResolve() {
+    const me = practice.me;
+    if (!me.alive) {
+        me.alive = true; me.x = practice.spot.x; me.y = practice.spot.y - 30;
+        me.vx = me.vy = 0; me.grounded = false; me.curled = false; me.rolling = null; me.spin = 0;
+        placeOnGround(me, 300); me.grounded = supportBelow(me.x, me.y, me.r);
+        sparkle(me.x, me.y);
+        floater(me.x, me.y - 30, 'BACK TO THE RANGE!', '#bff3ff', true);
+    }
+    me.hp = 100;
+    if (targets.length && targets.every(t => t.hit)) { showDrillDone(); return; }
+    beginPracticeTurn();
+}
+
+// ---- targets ----
+function startRange() {
+    resetWorld();
+    practiceHog(RANGE_SPOT);
+    for (const d of RANGE_TARGETS) {
+        const t = { kind: d.kind, x: d.x, r: TARGET_R, hit: false, lost: false, seed: rand(0, TAU), vy: 0 };
+        if (d.kind === 'balloon') { t.by = d.y; t.y = d.y; }
+        else { t.base = groundBelow(d.x, d.y || 0); t.y = t.base - STAND_H; }
+        targets.push(t);
+    }
+    practice.total = targets.length;
+    wind = windValue();
+    beginPracticeTurn();
+    banner(`TARGET PRACTICE<small>${targets.length} targets above and below you. Unlimited ammo, no timer!</small>`, '#ffd84a', 2.4);
+    sfx.turn();
+}
+function lineRing(t, x, y, vx, vy) {
+    const sp = Math.hypot(vx, vy) || 1;
+    return Math.abs((t.x - x) * vy - (t.y - y) * vx) / sp / (t.r / 5);
+}
+function hitTarget(t, ring) {
+    if (t.hit || !practice) return;
+    ring = clamp(Math.floor(ring), 0, 4);
+    t.hit = true;
+    const pts = RING_PTS[ring];
+    practice.score += pts; practice.hits++;
+    if (ring === 0) practice.bulls++;
+    floater(t.x, t.y - 24, ring === 0 ? `BULLSEYE! +${pts}` : `+${pts}`, ring === 0 ? '#ffd84a' : '#ffffff', ring === 0);
+    for (let i = 0; i < 18; i++) {
+        addParticle({ type: 'debris', x: t.x + rand(-t.r, t.r), y: t.y + rand(-t.r, t.r), vx: rand(-160, 160), vy: rand(-260, -60),
+            life: 1.2, max: 1.2, size: rand(2, 4), color: i % 2 ? '#e8332a' : '#ffffff', rot: 0, vr: rand(-10, 10) });
+    }
+    if (ring === 0) { sparkle(t.x, t.y, '#ffe680'); sfx.bullseye(); } else sfx.ding();
+}
+function updateTargets(dt) {
+    for (const t of targets) {
+        if (t.hit) continue;
+        if (t.kind === 'balloon') { t.y = t.by + Math.sin(time * 1.4 + t.seed) * 3; continue; }
+        // a stand whose ground was blasted away drops until it lands again
+        if (!solid(t.x - 7, t.base) && !solid(t.x + 7, t.base) && !solid(t.x, t.base)) {
+            t.vy += G * dt; t.base += t.vy * dt; t.y = t.base - STAND_H;
+            if (t.base > waterY) { t.hit = true; t.lost = true; splash(t.x, waterY, false); floater(t.x, waterY - 30, 'TARGET LOST', '#bff3ff'); }
+        } else t.vy = 0;
+    }
+}
+function drawTargets() {
+    for (const t of targets) {
+        if (t.lost) continue;
+        if (t.kind === 'stand') {
+            ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(t.x - 4, t.y + 6); ctx.lineTo(t.x - 9, t.base);
+            ctx.moveTo(t.x + 4, t.y + 6); ctx.lineTo(t.x + 9, t.base);
+            ctx.moveTo(t.x - 7, t.base - 7); ctx.lineTo(t.x + 7, t.base - 7);
+            if (t.hit) { ctx.moveTo(t.x - 4, t.y + 6); ctx.lineTo(t.x + 4, t.y + 6); }
+            ctx.stroke(); ctx.lineCap = 'butt';
+        }
+        if (t.hit) continue;
+        if (t.kind === 'balloon') {
+            const sw = Math.sin(time * 1.1 + t.seed) * 2;
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(t.x, t.y - t.r); ctx.quadraticCurveTo(t.x + sw, t.y - t.r - 12, t.x - 4 + sw, t.y - t.r - 22);
+            ctx.moveTo(t.x, t.y - t.r); ctx.quadraticCurveTo(t.x + sw, t.y - t.r - 14, t.x + 6 + sw, t.y - t.r - 26); ctx.stroke();
+            ctx.fillStyle = '#ffd84a'; ell(t.x - 4 + sw, t.y - t.r - 30, 6.5, 8);
+            ctx.fillStyle = '#5ab0ff'; ell(t.x + 6 + sw, t.y - t.r - 34, 6.5, 8);
+            ctx.fillStyle = 'rgba(255,255,255,0.55)'; ell(t.x - 6 + sw, t.y - t.r - 33, 1.6, 2.6); ell(t.x + 4 + sw, t.y - t.r - 37, 1.6, 2.6);
+        }
+        ctx.fillStyle = '#4a2a14'; circ(t.x, t.y, t.r + 1.6);
+        const cols = ['#e8332a', '#ffffff', '#e8332a', '#ffffff', '#e8332a'];
+        for (let i = 0; i < 5; i++) { ctx.fillStyle = cols[i]; circ(t.x, t.y, t.r * (5 - i) / 5); }
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ell(t.x - t.r * 0.35, t.y - t.r * 0.45, t.r * 0.38, t.r * 0.18, -0.5);
+    }
+}
+function drawTrails() {
+    practice.trails.forEach((tr, i) => {
+        ctx.fillStyle = i === 0 ? 'rgba(255,240,200,0.75)' : 'rgba(255,240,200,0.28)';
+        for (const [x, y] of tr.pts) ctx.fillRect(x - 1.3, y - 1.3, 2.6, 2.6);
+    });
+}
+
+// ---- take cover ----
+function startWave(i) {
+    const wv = COVER_WAVES[i];
+    resetWorld();
+    practice.wave = i; practice.taken = 0; practice.plan = null; practice.gen = null;
+    const me = practiceHog(wv.start);
+    const cs = wv.captain || CAPTAIN_SPOT;
+    const c = makeHedgehog(1, 'Capt. Thorne', cs.x, cs.y);
+    c.dummy = true; c.hat = true; c.fur = QUILLS[1]; c.face = me.x < c.x ? -1 : 1; c.aim = 0.3;
+    placeOnGround(c, 400); c.grounded = supportBelow(c.x, c.y, c.r);
+    teams[1].members = [c]; hedgehogs.push(c);
+    practice.captain = c;
+    wind = windValue();
+    active = me; turnTeam = 0; ai = null;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    turnTimer = wv.time; retreatT = 0; lastTick = 0;
+    practice.stage = 'intro';
+    phase = 'intro'; introT = 2.4;
+    banner(`WAVE ${i + 1}: ${wv.label}<small>Captain Thorne is ${wv.where || 'on the crystal island'}.<br>He fires in ${wv.time} seconds. Take cover!</small>`, '#ff8a6a', 2.4);
+    sfx.turn();
+    camFree = 0;
+    updateTouchVisibility();
+}
+function coverTimeUp() {
+    if (phase !== 'play') return;
+    loseControl();
+    const wv = COVER_WAVES[practice.wave], c = practice.captain, me = practice.me;
+    practice.stage = 'aim'; practice.t = wv.wid === 'airstrike' ? 1.3 : 0.6;
+    banner('BRACE!', '#ffd84a', 1);
+    c.face = me.x >= c.x ? 1 : -1;
+    if (wv.wid === 'airstrike') practice.plan = { target: { x: me.x, y: me.y } };
+    else practice.gen = coverSearch(c, wv.wid);
+}
+// The captain tries every angle and power with the same physics as the real shot, so out in the open he will not miss.
+function* coverSearch(c, wid) {
+    let t0 = performance.now(), best = { score: -1e9 };
+    const [R, dmg] = EXPL[wid];
+    const tryShot = (face, a, pw) => {
+        const r = simShot(c, wid, face, a, pw);
+        const sc = r ? scoreBlast(r.x, r.y, R, dmg, c) : -1e6;
+        if (sc > best.score) best = { face, a, pw, score: sc };
+    };
+    for (const face of [-1, 1]) {
+        for (let a = -1.2; a <= 1.5; a += 0.05) {
+            for (let pw = 0.2; pw <= 1.0001; pw += 0.05) {
+                tryShot(face, a, pw);
+                if (performance.now() - t0 > 8) { yield; t0 = performance.now(); }
+            }
+        }
+    }
+    const b0 = best;
+    if (b0.score > -1e6) {
+        for (let a = b0.a - 0.05; a <= b0.a + 0.05001; a += 0.0125) {
+            for (let pw = Math.max(0.1, b0.pw - 0.05); pw <= Math.min(1, b0.pw + 0.05) + 1e-6; pw += 0.0125) {
+                tryShot(b0.face, a, pw);
+                if (performance.now() - t0 > 8) { yield; t0 = performance.now(); }
+            }
+        }
+    }
+    return best.score > -1e6 ? best : { face: c.face, a: 0.8, pw: 0.6, score: -1e6 };
+}
+function captainFire() {
+    const P = practice, c = P.captain, wid = COVER_WAVES[P.wave].wid;
+    if (wid === 'airstrike') { airstrike(c, P.plan.target); return; }
+    const pl = P.plan;
+    c.face = pl.face; c.aim = pl.a;
+    const m = muzzle(c, pl.a), v = aimVec(c, pl.a), sp = WEAP[wid].speed * pl.pw;
+    projectiles.push(makeProj(wid, m.x, m.y, v.x * sp, v.y * sp, c, wid === 'rocket' ? {} : { r: 4, e: 0.45, fr: 0.82, fuse: 3 }));
+    if (wid === 'rocket') sfx.launch(); else sfx.throw();
+}
+function judgeWave() {
+    const P = practice, wv = COVER_WAVES[P.wave], me = P.me;
+    const splashed = !me.alive;
+    const safe = !splashed && P.taken === 0;
+    P.results.push({ label: wv.label, safe, taken: P.taken, splashed });
+    if (safe) { banner('SAFE!<small>Good hiding spot!</small>', '#7dff8a', 2.6); sfx.pickup(); }
+    else if (splashed) banner('SPLASH!<small>Stay out of the sea!</small>', '#6fd0ff', 2.6);
+    else { banner(`OUCH! -${P.taken}<small>${wv.miss}</small>`, '#ff6a5a', 3.2); }
+    if (me.alive) me.hp = 100;
+    P.stage = 'result'; P.t = safe ? 2.6 : 3.4;
+}
+function updateCover(dt) {
+    const P = practice, c = P.captain, me = P.me;
+    if (P.stage === 'intro') { judgeWave(); return; }   // fell in the sea before the shot
+    P.t -= dt;
+    if (P.stage === 'aim') {
+        if (P.gen) {
+            if (me.x !== c.x) c.face = me.x >= c.x ? 1 : -1;
+            const r = P.gen.next();
+            if (!r.done) return;
+            P.plan = r.value; P.gen = null;
+        }
+        let ready = true;
+        if (P.plan && P.plan.a !== undefined) {
+            c.face = P.plan.face;
+            const da = P.plan.a - c.aim, step = 1.8 * dt;
+            if (Math.abs(da) <= step) c.aim = P.plan.a; else { c.aim += Math.sign(da) * step; ready = false; }
+        }
+        if (ready && P.t <= 0) { captainFire(); P.stage = 'flying'; settleT = 0; }
+    } else if (P.stage === 'flying') {
+        if ((settleT > 0.8 && worldSettled() && !planes.length) || settleT > 14) judgeWave();
+    } else if (P.stage === 'result') {
+        if (P.t <= 0) { if (P.wave + 1 < COVER_WAVES.length) startWave(P.wave + 1); else showDrillDone(); }
+    }
+}
+
+function showDrillDone() {
+    const P = practice;
+    phase = 'over'; overT = -5; matchOn = false;
+    charging = false; targeting = false; jet = null;
+    updateTouchVisibility();
+    const title = document.getElementById('dd-title'), sub = document.getElementById('dd-sub'), tbl = document.getElementById('dd-stats');
+    const other = document.getElementById('dd-other');
+    if (P.drill === 'targets') {
+        let best = 0;
+        try { best = parseInt(localStorage.getItem('hh_range_best') || '0', 10) || 0; } catch (e) {}
+        const newBest = P.score > best;
+        if (newBest) { best = P.score; try { localStorage.setItem('hh_range_best', String(best)); } catch (e) {} }
+        const lost = targets.filter(t => t.lost).length;
+        title.textContent = 'RANGE CLEARED!'; title.style.color = '#ffd84a';
+        sub.textContent = newBest ? 'New best score!' : `Best score: ${best}`;
+        tbl.innerHTML = [
+            ['Score', `${P.score} / ${P.total * RING_PTS[0]}`], ['Targets hit', `${P.hits}${lost ? ` (${lost} lost)` : ''}`],
+            ['Bullseyes', P.bulls], ['Shots', P.shots],
+        ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+        other.textContent = 'TAKE COVER';
+        confettiBurst();
+        sfx.fanfare();
+    } else {
+        const safe = P.results.filter(r => r.safe).length;
+        title.textContent = `${safe} / ${P.results.length} SAFE`;
+        title.style.color = safe === P.results.length ? '#7dff8a' : '#ffd84a';
+        sub.textContent = safe === P.results.length ? 'You can hide from anything!' : 'Hide in tunnels and caves, and go deep.';
+        tbl.innerHTML = P.results.map(r => `<tr><td>${r.label}</td><td class="${r.safe ? 'good' : 'bad'}">${r.safe ? 'SAFE' : r.splashed ? 'SPLASH' : '-' + r.taken + ' HP'}</td></tr>`).join('');
+        other.textContent = 'TARGETS';
+        if (safe === P.results.length) { confettiBurst(); sfx.fanfare(); }
+    }
+    bannerEl.classList.remove('show'); bannerTimer = 0;
+    document.getElementById('pausebtn').style.display = 'none';
+    ddEl.classList.add('open');
+}
+function confettiBurst() { winnerTeam = 0; confetti(); winnerTeam = -1; }
+
+function updatePracticeUI() {
+    const on = !!practice && matchOn;
+    pbarEl.classList.toggle('on', on);
+    if (!on) { pbarBottom = pbarRight = 0; pstatHTML = ''; if (bannerEl.style.top) bannerEl.style.top = ''; return; }
+    pbarEl.querySelectorAll('[data-drill]').forEach(b => b.classList.toggle('sel', b.dataset.drill === practice.drill));
+    const wl = '💨 ' + WIND_MODES[practice.windMode].label;
+    if (pwindEl.textContent !== wl) pwindEl.textContent = wl;
+    let html;
+    if (practice.drill === 'targets') {
+        const left = targets.filter(t => !t.hit).length;
+        html = `TARGETS ${practice.total - left}/${practice.total} · SCORE ${practice.score} · SHOTS ${practice.shots}`;
+        if (practice.last) html += `<br>LAST: ${practice.last}`;
+    } else {
+        const wv = COVER_WAVES[practice.wave];
+        html = `WAVE ${practice.wave + 1}/${COVER_WAVES.length} · ${wv.label}`;
+        if (phase === 'play') html += ` · <span class="hot">INCOMING IN ${Math.max(0, Math.ceil(turnTimer))}</span>`;
+        else if (practice.stage === 'aim' || practice.stage === 'flying') html += ' · <span class="hot">HERE IT COMES!</span>';
+        html += `<div class="tip">${wv.tip}</div>`;
+    }
+    if (html !== pstatHTML) { pstatEl.innerHTML = html; pstatHTML = html; const r = pbarEl.getBoundingClientRect(); pbarBottom = r.bottom; pbarRight = r.right; }
+    // keep the centre banner below the practice bar (and the touch HUD under it) so they never overlap
+    if (bannerTimer > 0) {
+        const top = Math.round(Math.max(cssH * 0.22, Math.max(pbarBottom, practiceHudBottom) + bannerEl.offsetHeight / 2 + 6)) + 'px';
+        if (bannerEl.style.top !== top) bannerEl.style.top = top;
+    }
+}
+
+// ============================================================
 //  Camera
 // ============================================================
 const cam = { x: 0, y: 400, tx: 0, ty: 400 };
@@ -2223,6 +2702,10 @@ function camTarget() {
     if (phase === 'title') return { x: W / 2 + Math.sin(time * 0.06) * W * 0.36, y: 760 + Math.sin(time * 0.11) * 120 };
     const live = projectiles.filter(p => p.delay <= 0);
     if (live.length) return live[live.length - 1];
+    if (practice && practice.drill === 'cover') {
+        if (phase === 'intro' || (phase === 'settle' && practice.stage === 'aim')) return practice.captain;
+        if (practice.stage === 'result') return practice.me;
+    }
     if (targeting && active) return { x: (active.x + reticle.x) / 2, y: (active.y + reticle.y) / 2 };
     if (phase === 'settle' || phase === 'deaths') {
         let best = null, bs = 60;
@@ -2556,6 +3039,7 @@ function drawHedgehog(h) {
         flap: Math.sin(time * 9 + h.seed) * 1.5 + (h.grounded ? 0 : 2),
         ruffle: h.hurtT > 0.25 ? 1 : 0,
     });
+    if (h.hat) drawPirateHat();
     if (jet && h === active) {
         ctx.fillStyle = '#5a616c'; ctx.fillRect(-10, -2, 9, 2.2);
         ctx.fillStyle = '#8a929e'; roundRect(-16, -8, 7, 13, 2); ctx.fill();
@@ -2563,8 +3047,17 @@ function drawHedgehog(h) {
         ctx.fillStyle = '#ff6a3c'; circ(-12.5, -5, 1.2);
     }
     ctx.restore();
-    if (isActive && phase === 'play' && !fired && !jet && h.grounded !== undefined) drawHeld(h);
+    if (isActive && phase === 'play' && !fired && !jet && h.grounded !== undefined && !(practice && practice.drill === 'cover')) drawHeld(h);
     if (h.swingT > 0) drawHeld(h, 'hammer');
+    if (h.dummy && practice && practice.stage !== 'flying' && practice.stage !== 'result') drawHeld(h, COVER_WAVES[practice.wave].wid);
+}
+function drawPirateHat() {
+    ctx.fillStyle = '#1e1a22';
+    ctx.beginPath(); ctx.moveTo(-10, -8.5); ctx.quadraticCurveTo(1, -15.5, 12, -7.5); ctx.quadraticCurveTo(6, -11.8, 1, -11.8); ctx.quadraticCurveTo(-4, -11.8, -10, -8.5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-6.5, -11); ctx.quadraticCurveTo(-5, -20.5, 1.5, -20.5); ctx.quadraticCurveTo(8, -20.5, 9, -10.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(-6, -12.8, 14.5, 1.3);
+    ctx.fillStyle = '#f4efe2'; circ(1.5, -16.4, 2);
+    ctx.fillStyle = '#1e1a22'; circ(0.8, -16.7, 0.5); circ(2.2, -16.7, 0.5); ctx.fillRect(0.8, -15.2, 1.4, 0.6);
 }
 
 function drawHeld(h, force) {
@@ -2879,7 +3372,7 @@ function drawLabels() {
         const t = teams[h.team];
         const top = sy - (h.r + 10) * z - 14;
         ctx.font = HUD_FONT(11);
-        const name = h.name, hp = String(Math.max(0, Math.round(h.hp)));
+        const name = h.name, hp = h.dummy ? '∞' : String(Math.max(0, Math.round(h.hp)));
         const wn = ctx.measureText(name).width;
         ctx.globalAlpha = 0.9;
         ctx.fillStyle = 'rgba(20,10,6,0.65)'; roundRect(sx - wn / 2 - 5, top - 25, wn + 10, 13, 4); ctx.fill();
@@ -2896,6 +3389,19 @@ function drawLabels() {
         if (h === active && ai && phase === 'play' && (ai.stage === 'think' || ai.stage === 'wait')) {
             outlinedText('.'.repeat(1 + ((time * 3) | 0) % 3), sx, top - 32, '#fff', 16);
         }
+        if (h.dummy && practice && practice.stage === 'aim') outlinedText('AIMING' + '.'.repeat(1 + ((time * 3) | 0) % 3), sx, top - 32, '#ffd0c0', 14);
+    }
+    // practice: angle and power next to the crosshair, and the last shot's numbers at the end of its trail
+    if (practice && practice.drill === 'targets' && active && phase === 'play' && !fired && !jet && WEAP[weapon].charge) {
+        const v = aimVec(active, active.aim);
+        const [rx, ry] = w2s(active.x + v.x * 58, active.y + v.y * 58);
+        const deg = Math.round(active.aim * 180 / Math.PI);
+        outlinedText(charging ? `${Math.round(power * 100)}%` : `${deg}°`, rx, ry - 14, charging ? '#ffe680' : '#ffe2b0', charging ? 16 : 12);
+    }
+    if (practice && practice.trails.length && practice.trails[0].p.traceDone) {
+        const tr = practice.trails[0], q = tr.pts[tr.pts.length - 1];
+        const [lx, ly] = w2s(q[0], q[1]);
+        ctx.globalAlpha = 0.85; outlinedText(tr.label, lx, ly - 16, '#fff0c8', 11); ctx.globalAlpha = 1;
     }
     for (const f of floaters) {
         const [sx, sy] = w2s(f.x, f.y);
@@ -2910,7 +3416,7 @@ function drawHUD() {
     // team bars
     let maxTotal = 0;
     teams.forEach(t => { maxTotal = Math.max(maxTotal, t.members.length * 100); });
-    teams.forEach((t, i) => {
+    if (!practice) teams.forEach((t, i) => {
         const y = top + i * 26;
         const total = t.members.reduce((s, h) => s + (h.alive ? Math.max(0, h.hp) : 0), 0);
         const alive = t.members.filter(h => h.alive).length;
@@ -2923,8 +3429,16 @@ function drawHUD() {
         ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${alive}🦔`, w + 13, y + 11);
         if (i === turnTeam && matchOn) { ctx.fillStyle = t.color; circ(w + 24, y + 11, 4 + Math.sin(time * 6)); }
     });
+    // practice: take-cover countdown (narrow screens show it in the practice bar instead)
+    if (practice && practice.drill === 'cover' && matchOn && (phase === 'play' || phase === 'intro') && cssW >= 640) {
+        const cx = cssW / 2, cy = 36, val = phase === 'intro' ? COVER_WAVES[practice.wave].time : Math.max(0, Math.ceil(turnTimer));
+        ctx.fillStyle = 'rgba(20,10,6,0.75)'; circ(cx, cy, 25);
+        ctx.strokeStyle = '#ff7a5a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 25, 0, TAU); ctx.stroke();
+        outlinedText(String(val), cx, cy + 9, val <= 3 && phase === 'play' ? (Math.sin(time * 12) > 0 ? '#ff5a4a' : '#fff') : '#fff', 24);
+        outlinedText('INCOMING!', cx, cy + 42, '#ff9a7a', 12);
+    }
     // timer
-    if (matchOn && active) {
+    if (matchOn && active && !practice) {
         const cx = cssW / 2, cy = 36;
         const t = teams[turnTeam];
         const val = fired ? Math.max(0, Math.ceil(retreatT)) : Math.max(0, Math.ceil(turnTimer));
@@ -2955,21 +3469,30 @@ function drawHUD() {
     const humanTurn = !ai;
     const w = WEAP[weapon], team = teams[active.team];
     const ammo = team.ammo[weapon];
+    let icon = w.icon;
     let lines = [`${w.name.toUpperCase()}  ${ammo === Infinity ? '∞' : '×' + ammo}`];
     if (w.fuse) lines.push(`FUSE ${team.fuse}s${humanTurn && !isTouch ? '  [F]' : ''}`);
     if (jet) lines = [`JETPACK FUEL ${Math.max(0, jet.fuel).toFixed(1)}`];
     if (fired && projectiles.some(p => p.kind === 'apple' && p.owner === active) && humanTurn) lines.push(isTouch ? 'FIRE = DETONATE' : 'SPACE = DETONATE');
     if (targeting && humanTurn) lines.push(isTouch ? 'TAP A TARGET' : 'CLICK A TARGET (OR ARROWS + SPACE)');
     if (weapon === 'shotgun' && shotsFired === 1) lines.push('ONE MORE SHOT!');
+    if (practice && practice.drill === 'cover') { icon = '🛡️'; lines = ['TAKE COVER!', isTouch ? 'WALK ◀ ▶  ·  JUMP / FLIP' : '←→ WALK  ·  ENTER JUMP  ·  BKSP FLIP']; }
     const mmW = isTouch ? 150 : MM_W;
-    const pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250, ph = 26 + lines.length * 17;
-    const px = 10, py = isTouch ? 104 : cssH - ph - 10;
+    let pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250; const ph = 26 + lines.length * 17;
+    let px = 10, py = isTouch ? (practice ? Math.max(104, pbarBottom + 8) : 104) : cssH - ph - 10;
+    if (practice && isTouch && cssH < 500) {   // landscape phone: the practice bar fills the top-left, so sit bottom-centre between the thumb buttons
+        const l = document.getElementById('tb-up').getBoundingClientRect().right || 220;
+        const r = document.getElementById('tb-flip').getBoundingClientRect().left || cssW - 180;
+        const room = r - l - 16;
+        if (room >= 190) { pw = Math.min(pw, room); px = (l + r) / 2 - pw / 2; py = cssH - ph - 10; }
+    }
+    practiceHudBottom = practice ? Math.max(pbarBottom, isTouch && py < cssH / 2 ? py + ph : 0) : 0;
     ctx.fillStyle = 'rgba(20,10,6,0.65)'; roundRect(px, py, pw, ph, 8); ctx.fill();
     ctx.strokeStyle = team.color; ctx.lineWidth = 2; roundRect(px, py, pw, ph, 8); ctx.stroke();
-    ctx.font = '22px serif'; ctx.textAlign = 'left'; ctx.fillText(w.icon, px + 8, py + 28);
+    ctx.font = '22px serif'; ctx.textAlign = 'left'; ctx.fillText(icon, px + 8, py + 28);
     lines.forEach((l, i) => outlinedText(l, px + 42, py + 20 + i * 17, i === 0 ? '#fff' : '#ffe2b0', i === 0 ? 14 : 12, 'left'));
     // hint
-    if (!isTouch && humanTurn && phase === 'play' && !fired && cssW > 760) {
+    if (!isTouch && humanTurn && phase === 'play' && !fired && cssW > 760 && !(practice && practice.drill === 'cover')) {
         ctx.globalAlpha = 0.85;
         outlinedText('←→ WALK   ↑↓ AIM   SPACE FIRE   ENTER JUMP   BKSP FLIP   TAB WEAPONS', cssW / 2, cssH - 14, '#ffe9c4', 12);
         ctx.globalAlpha = 1;
@@ -2978,7 +3501,9 @@ function drawHUD() {
     if (minimapDirty) { mmTimer -= 1; if (mmTimer <= 0) { rebuildMinimap(); mmTimer = 12; } }
     if (minimap) {
         const mw = mmW, mh = mw * MM_H / MM_W;
-        const mx = cssW - mw - 10, my = isTouch ? (cssW < 640 ? 100 : 58) : cssH - mh - 10;
+        const mx = cssW - mw - 10;
+        let my = isTouch ? (cssW < 640 ? 100 : 58) : cssH - mh - 10;
+        if (practice && isTouch && cssW < 640) { my = Math.max(my, pbarBottom + 8); practiceHudBottom = Math.max(practiceHudBottom, my + mh + 4); }
         ctx.fillStyle = 'rgba(20,10,6,0.55)'; roundRect(mx - 4, my - 4, mw + 8, mh + 8, 6); ctx.fill();
         ctx.fillStyle = 'rgba(40,90,140,0.6)';
         const wy = my + waterY / H * mh; ctx.fillRect(mx, wy, mw, my + mh - wy);
@@ -2990,6 +3515,7 @@ function drawHUD() {
             if (h === active) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx + h.x * k, my + h.y * k, 4.5, 0, TAU); ctx.stroke(); }
         }
         for (const o of objects) if (o.type === 'crate') { ctx.fillStyle = '#ffd84a'; ctx.fillRect(mx + o.x * k - 1.5, my + o.y * k - 1.5, 3, 3); }
+        for (const t of targets) if (!t.hit) { ctx.fillStyle = '#ff3a2a'; circ(mx + t.x * k, my + t.y * k, 2.6); ctx.fillStyle = '#fff'; circ(mx + t.x * k, my + t.y * k, 1.1); }
         for (const p of projectiles) { ctx.fillStyle = '#fff'; ctx.fillRect(mx + p.x * k - 1, my + p.y * k - 1, 2, 2); }
         ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
         ctx.strokeRect(mx + cam.x * k, my + Math.max(0, cam.y) * k, viewW() * k, Math.min(H, viewH()) * k);
@@ -3014,6 +3540,8 @@ function render() {
     drawLighthouseBeam();
     drawFlag();
     for (const o of objects) drawObject(o);
+    if (targets.length) drawTargets();
+    if (practice) drawTrails();
     for (const h of hedgehogs) if (h.alive && h !== active) drawHedgehog(h);
     if (active && active.alive) { drawHedgehog(active); drawAimUI(active); }
     for (const p of projectiles) drawProjectile(p);
@@ -3023,6 +3551,7 @@ function render() {
     drawReticle();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (matchOn || phase === 'over') { drawLabels(); drawHUD(); }
+    updatePracticeUI();
     if (slowT > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.08, slowT * 0.15)})`; ctx.fillRect(0, 0, cssW, cssH);
     }
@@ -3177,8 +3706,13 @@ bindHold('tb-fuse', () => cycleFuse());
 function updateTouchVisibility() {
     const show = isTouch && matchOn && !paused && active && !ai && (phase === 'play' || phase === 'intro');
     document.getElementById('touch').classList.toggle('on', !!show);
+    const cover = !!(practice && practice.drill === 'cover');
+    document.getElementById('tb-fire').style.display = cover ? 'none' : '';
+    document.getElementById('tb-weapon').style.display = cover ? 'none' : '';
+    document.getElementById('tb-up').style.display = cover ? 'none' : '';
+    document.getElementById('tb-down').style.display = cover ? 'none' : '';
     const fz = document.getElementById('tb-fuse');
-    if (show && WEAP[weapon] && WEAP[weapon].fuse) { fz.style.display = 'flex'; fz.textContent = teams[active.team].fuse + 's'; }
+    if (show && !cover && WEAP[weapon] && WEAP[weapon].fuse) { fz.style.display = 'flex'; fz.textContent = teams[active.team].fuse + 's'; }
     else fz.style.display = 'none';
 }
 
@@ -3186,7 +3720,8 @@ function updateTouchVisibility() {
 //  Menus
 // ============================================================
 const setupEl = document.getElementById('setup'), weaponsEl = document.getElementById('weapons'),
-    pauseEl = document.getElementById('pause'), overEl = document.getElementById('gameover');
+    pauseEl = document.getElementById('pause'), overEl = document.getElementById('gameover'),
+    drillsEl = document.getElementById('drills'), ddEl = document.getElementById('drilldone');
 
 function syncSetup() {
     document.querySelectorAll('#setup .row[data-opt]').forEach(row => {
@@ -3212,6 +3747,8 @@ document.getElementById('start').addEventListener('click', () => {
     startMatch();
 });
 function openSetup() {
+    practice = null; targets = [];
+    drillsEl.classList.remove('open'); ddEl.classList.remove('open');
     matchOn = false; phase = 'title'; paused = false; active = null; ai = null;
     hedgehogs = []; objects = []; projectiles = []; pend = [];
     pauseEl.classList.remove('open'); overEl.classList.remove('open'); weaponsEl.classList.remove('open');
@@ -3224,6 +3761,7 @@ function openSetup() {
 
 function openWeapons() {
     if (!humanCanAct() && !(phase === 'intro' && !ai && matchOn)) return;
+    if (practice && practice.drill === 'cover') return;
     if (fired || jet) return;
     const grid = document.getElementById('wgrid');
     grid.innerHTML = '';
@@ -3258,10 +3796,33 @@ document.getElementById('resume').addEventListener('click', () => setPaused(fals
 document.getElementById('quit').addEventListener('click', () => openSetup());
 document.getElementById('again').addEventListener('click', () => { overEl.classList.remove('open'); startMatch(); });
 document.getElementById('tomenu').addEventListener('click', () => openSetup());
+document.getElementById('practice-btn').addEventListener('click', () => {
+    sfx.ensure(); sfx.click();
+    setupEl.classList.remove('open'); drillsEl.classList.add('open');
+});
+document.getElementById('drills-back').addEventListener('click', () => { sfx.click(); drillsEl.classList.remove('open'); setupEl.classList.add('open'); });
+drillsEl.querySelectorAll('[data-drill]').forEach(b => b.addEventListener('click', () => {
+    sfx.ensure(); sfx.click(); drillsEl.classList.remove('open'); startPractice(b.dataset.drill);
+}));
+pbarEl.querySelectorAll('[data-drill]').forEach(b => b.addEventListener('click', () => {
+    b.blur(); sfx.ensure(); sfx.click(); startPractice(b.dataset.drill);
+}));
+pwindEl.addEventListener('click', () => {
+    pwindEl.blur();
+    if (!practice || (practice.drill === 'cover' && phase === 'settle')) { sfx.deny(); return; }
+    sfx.click();
+    practice.windMode = (practice.windMode + 1) % WIND_MODES.length;
+    wind = windValue();
+});
+document.getElementById('dd-again').addEventListener('click', () => { sfx.click(); startPractice(practice ? practice.drill : 'targets'); });
+document.getElementById('dd-other').addEventListener('click', () => { sfx.click(); startPractice(practice && practice.drill === 'cover' ? 'targets' : 'cover'); });
+document.getElementById('dd-menu').addEventListener('click', () => openSetup());
 
 function handleEscape() {
     if (weaponsEl.classList.contains('open')) { closeWeapons(); return; }
     if (targeting) { targeting = false; return; }
+    if (drillsEl.classList.contains('open')) { drillsEl.classList.remove('open'); setupEl.classList.add('open'); return; }
+    if (ddEl.classList.contains('open')) { openSetup(); return; }
     if (setupEl.classList.contains('open')) { window.location.href = 'index.html'; return; }
     if (overEl.classList.contains('open')) { openSetup(); return; }
     if (matchOn) setPaused(!paused);
@@ -3301,6 +3862,7 @@ setTimeout(() => {
     cam.x = cam.tx = W / 2 - viewW() / 2; cam.y = cam.ty = 500;
     document.getElementById('loading').style.display = 'none';
     document.getElementById('start').disabled = false;
+    document.getElementById('practice-btn').disabled = false;
 }, 30);
 
 // Test hooks (harmless in normal play)
@@ -3309,7 +3871,13 @@ window.__hh = {
         hedgehogs: hedgehogs.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded, curled: h.curled, rolling: !!h.rolling })),
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
-    get hogs() { return hedgehogs; }, get activeHog() { return active; },
+    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; },
+    surfaceYAt, solid, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
+    testFire(wid, face, aim, pw, target) { if (!active) return false; active.face = face; active.aim = aim; weapon = wid; return doFire(wid, aim, pw, target); },
+    get targets() { return targets; },
+    get practice() { return practice && { drill: practice.drill, score: practice.score, hits: practice.hits, shots: practice.shots, bulls: practice.bulls,
+        wave: practice.wave, stage: practice.stage, taken: practice.taken, results: practice.results.slice(), left: targets.filter(t => !t.hit).length,
+        captain: practice.captain && { x: Math.round(practice.captain.x), y: Math.round(practice.captain.y) } }; },
     step(n) { for (let i = 0; i < n; i++) update(DT); updateCamera(0.5); },
     focus(x, y) { cam.x = cam.tx = x - viewW() / 2; cam.y = cam.ty = y - viewH() / 2; camFree = 5; clampCam(); },
 };

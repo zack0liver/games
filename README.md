@@ -261,7 +261,19 @@ guide has the free, no-credit-card steps.
    watch CPU vs CPU. PC: arrows to walk/aim, SPACE fire, ENTER jump,
    BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
    around, wheel to zoom. Phones get on-screen buttons, drag to pan and
-   pinch to zoom.
+   pinch to zoom.  
+   **Practice Range** (button on the setup screen) has two drills with
+   unlimited ammo. *Target Practice*: ten classic red-and-white bullseye
+   targets placed above and below you (in the cave behind you, down in the
+   valley, on the stepping stones, way up on the crystal island, on a
+   floating balloon, and far off on the beach). Rings score 10-50, your last
+   shot leaves a dotted trail labelled with its angle and power, and you can
+   switch the wind between calm, light, strong and random to learn how it
+   bends rockets. *Take Cover*: pirate Captain Thorne fires at you after a
+   10-second countdown (a rocket from the crystal island, grenades from the
+   shipwreck's crow's nest, then an air strike), and you have to find a
+   hiding spot each time. He aims with the real game physics, so standing
+   in the open always gets you hit.
 
 ## Planned Enhancements
 
@@ -290,6 +302,10 @@ guide has the free, no-credit-card steps.
 - **More animal crews** to pick from, each with its own signature move:
   frogs (long tongue grab), penguins (belly slide), pufferfish (puff up to
   float).
+- **More practice drills**: a movement course (jumps, backflips, Spike Roll
+  and jetpack through rings against the clock), a Take Cover wave that
+  teaches digging your own foxhole with dynamite, and practice targets on
+  the other levels once they exist.
 
 ### Galaga
 
