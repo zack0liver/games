@@ -263,7 +263,12 @@ guide has the free, no-credit-card steps.
    BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
    around, wheel to zoom, Z for the whole-island view, click the minimap to
    look there. The camera pulls back on its own for long shots and air
-   strikes. Phones get on-screen buttons, drag to pan and
+   strikes. Aiming help: a dotted line and outlined crosshair with the angle
+   shown, a dotted preview of the shot's opening arc (wind included, red ×
+   if it would hit something early), the power % while charging plus your
+   last power, a faint ghost of your team's last shot, tap-to-nudge and
+   SHIFT fine aim, and drag from your hedgehog to point the aim (great on
+   phones). Phones get on-screen buttons, drag to pan and
    pinch to zoom.  
    **Practice Range** (button on the setup screen) has two drills with
    unlimited ammo. *Target Practice*: ten classic red-and-white bullseye
