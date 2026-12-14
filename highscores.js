@@ -1,8 +1,25 @@
 // Shared high-score storage + initials-entry overlay for the arcade's
 // single-player, score-based games. Loaded via <script src="highscores.js">
 // in each game file and in index.html.
+//
+// When the arcade server is set up (arcade-auth.js), boards are shared:
+// signed-in players' scores post under their approved name, guests keep a
+// personal best on this device. With no server, everything stays local.
 (function () {
     const KEY_PREFIX = 'arcade_hs_';
+
+    // Load the sign-in client next to this file, unless the page already has it.
+    if (!window.ArcadeAuth && document.currentScript && document.currentScript.src) {
+        const s = document.createElement('script');
+        s.src = new URL('arcade-auth.js', document.currentScript.src).href;
+        document.head.appendChild(s);
+    }
+    function shared() {
+        return !!(window.ArcadeAuth && window.ArcadeAuth.enabled());
+    }
+    function signedIn() {
+        return shared() ? window.ArcadeAuth.player() : null;
+    }
     const MAX_ROWS = 10;
 
     function today() {
@@ -38,8 +55,16 @@
         return board;
     }
 
-    function getBoard(slug, legacyKey) {
+    function localBoard(slug, legacyKey) {
         return load(slug) || migrate(slug, legacyKey);
+    }
+
+    // In shared mode the top 10 is the arcade-wide board (last copy fetched
+    // from the server); the personal best is always this device's own.
+    function getBoard(slug, legacyKey) {
+        const local = localBoard(slug, legacyKey);
+        if (!shared()) return local;
+        return { top10: window.ArcadeAuth.cachedBoard(slug) || [], personalBest: local.personalBest };
     }
 
     // Per-board options. Default boards rank higher scores first. A time-trial
@@ -71,12 +96,14 @@
     function checkQualifies(slug, score, legacyKey) {
         const board = getBoard(slug, legacyKey);
         if (beats(slug, score, board.personalBest.score)) return true;
+        // Guests only hear about new personal bests; the shared board is for players.
+        if (shared() && !signedIn()) return false;
         if (board.top10.length < MAX_ROWS) return true;
         return beats(slug, score, board.top10[board.top10.length - 1].score);
     }
 
     function recordScore(slug, name, score) {
-        const board = getBoard(slug);
+        const board = localBoard(slug);
         board.top10.push({ name, score, date: today() });
         if (lowerIsBetter(slug)) board.top10.sort((a, b) => a.score - b.score);
         else board.top10.sort((a, b) => b.score - a.score);
@@ -85,7 +112,8 @@
             board.personalBest = { score, date: today() };
         }
         save(slug, board);
-        return board;
+        if (signedIn()) window.ArcadeAuth.submitScore(slug, score, lowerIsBetter(slug));
+        return getBoard(slug);
     }
 
     // ---- Initials entry overlay ----
@@ -190,6 +218,20 @@
                 touch-action: manipulation;
             }
             #hs-overlay .hs-done:active { transform: translateY(4px); box-shadow: none; }
+            #hs-overlay .hs-saved {
+                font-family: 'Press Start 2P', monospace;
+                font-size: 14px;
+                line-height: 1.6;
+                color: #00ff88;
+                text-shadow: 0 0 8px #00ff8899;
+                margin-bottom: 14px;
+            }
+            #hs-overlay .hs-note {
+                font-size: 22px;
+                color: #c9c2e6;
+                max-width: 340px;
+                margin: 0 auto 18px;
+            }
             #hs-overlay .hs-hint {
                 font-size: 16px;
                 color: #00ff8899;
@@ -198,7 +240,53 @@
         document.head.appendChild(style);
     }
 
+    // Shared mode: signed-in players skip initials (their name is already
+    // known); guests get a note on how to join. Either way onSubmit runs.
+    function showSharedOverlay(opts, player) {
+        injectStyles();
+        const title = (opts && opts.title) || 'NEW HIGH SCORE';
+        const overlay = document.createElement('div');
+        overlay.id = 'hs-overlay';
+        overlay.innerHTML = `
+            <div class="hs-panel">
+                <div class="hs-title"></div>
+                <div class="hs-saved"></div>
+                <div class="hs-note"></div>
+                <button class="hs-done">OK</button>
+            </div>`;
+        overlay.querySelector('.hs-title').textContent = title;
+        const saved = overlay.querySelector('.hs-saved');
+        const note = overlay.querySelector('.hs-note');
+        if (player) {
+            saved.textContent = 'SAVED AS ' + window.ArcadeAuth.cleanName(player.username).toUpperCase() + '\u00A0\u2713';
+            if (player.status === 'pending') note.textContent = 'It goes on the big board once a grown-up says OK to your name.';
+            else if (player.status === 'rejected') note.textContent = 'Pick a new name on the arcade menu to get on the big board.';
+            else note.textContent = 'You\u2019re on the arcade board!';
+        } else {
+            saved.textContent = 'NEW PERSONAL BEST!';
+            note.textContent = 'Saved on this device. To get your name on the big board, ask a grown-up for an invite link.';
+        }
+        document.body.appendChild(overlay);
+        let done = false;
+        function close() {
+            if (done) return;
+            done = true;
+            window.removeEventListener('keydown', onKey, true);
+            overlay.remove();
+            opts.onSubmit(player ? window.ArcadeAuth.cleanName(player.username) : 'YOU');
+        }
+        function onKey(e) {
+            e.stopPropagation();
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); close(); }
+        }
+        overlay.querySelector('.hs-done').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); });
+        // Let the key that ended the game finish before listening.
+        setTimeout(() => { if (!done) window.addEventListener('keydown', onKey, true); }, 250);
+        overlay.querySelector('.hs-done').focus();
+    }
+
     function showInitialsOverlay(opts) {
+        if (shared()) { showSharedOverlay(opts, signedIn()); return; }
         injectStyles();
         const title = (opts && opts.title) || 'NEW HIGH SCORE';
         const slots = ['A', 'A', 'A'];

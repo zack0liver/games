@@ -1,0 +1,15 @@
+{
+  "name": "zacks-arcade-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply arcade --local",
+    "db:remote": "wrangler d1 migrations apply arcade --remote",
+    "deploy": "wrangler deploy",
+    "test": "node test/api-test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
