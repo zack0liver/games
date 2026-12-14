@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Hamster Havoc</title>
+<title>Hedgehog Havoc</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" media="print" onload="this.media='all'">
@@ -227,7 +227,7 @@
 
 <div id="setup" class="overlay open">
     <div class="panel">
-        <h1 class="title">HAMSTER<br>HAVOC</h1>
+        <h1 class="title">HEDGEHOG<br>HAVOC</h1>
         <div class="sub">The Battle for Skull Rock Cove</div>
 
         <div class="lbl">MODE</div>
@@ -242,7 +242,7 @@
             <button class="opt" data-v="normal">NORMAL</button>
             <button class="opt" data-v="hard">HARD</button>
         </div>
-        <div class="lbl">HAMSTERS PER TEAM</div>
+        <div class="lbl">HEDGEHOGS PER TEAM</div>
         <div class="row" data-opt="size">
             <button class="opt" data-v="3">3</button>
             <button class="opt" data-v="4">4</button>
@@ -259,12 +259,13 @@
 
         <details id="howto">
             <summary>&#9662; HOW TO PLAY &#9662;</summary>
-            <p>Two pirate hamster crews, one island. Take turns: on your turn, move your hamster, pick a weapon and fire. Last crew with a hamster standing wins the cove. Falling in the sea is the end of a hamster, so blasting enemies off cliffs is a great plan.</p>
+            <p>Two pirate hedgehog crews, one island. Take turns: on your turn, move your hedgehog, pick a weapon and fire. Last crew with a hedgehog standing wins the cove. Falling in the sea is the end of a hedgehog, so blasting enemies off cliffs is a great plan.</p>
             <ul>
                 <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> walk &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> aim</li>
                 <li><kbd>SPACE</kbd> fire &mdash; hold to charge power, let go to throw</li>
                 <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher)</li>
-                <li><kbd>TAB</kbd> weapon menu (or keys <kbd>1</kbd>&ndash;<kbd>0</kbd>, <kbd>J</kbd>) &middot; <kbd>F</kbd> grenade fuse</li>
+                <li><kbd>TAB</kbd> weapon menu (or keys <kbd>1</kbd>&ndash;<kbd>0</kbd>, <kbd>J</kbd>, <kbd>R</kbd>) &middot; <kbd>F</kbd> grenade fuse</li>
+                <li><kbd>R</kbd> Spike Roll: curl into a prickly ball and bowl your enemies over</li>
                 <li>Drag the map to look around, mouse wheel or <kbd>+</kbd><kbd>&minus;</kbd> to zoom, <kbd>C</kbd> to re-center</li>
                 <li>Wind pushes rockets and air strikes. Grenades ignore it.</li>
                 <li>After you fire you get a few seconds to run for cover. Get hurt on your own turn and the turn ends.</li>
@@ -433,7 +434,9 @@ const sfx = (() => {
         throw() { tone('triangle', 280, 620, 0.12, 0.22); },
         bounce(v) { tone('square', 160 + Math.random() * 80, 110, 0.05, Math.min(0.12, v / 2500)); },
         jump() { tone('sine', 320, 760, 0.14, 0.22); },
-        squeak() { tone('sine', 1200, 1900, 0.06, 0.16); tone('sine', 1900, 950, 0.1, 0.13, 0.06); },
+        huff() { noise(0.08, 0.32, 'bandpass', 1500, 700); noise(0.09, 0.28, 'bandpass', 1300, 600, 0.12); tone('sine', 1100, 1500, 0.05, 0.08, 0.03); },
+        roll() { noise(0.16, 0.12, 'lowpass', 500, 260); },
+        prick() { tone('square', 680, 240, 0.14, 0.2); noise(0.12, 0.25, 'highpass', 2000, 900); },
         splash() { noise(0.6, 0.45, 'highpass', 800, 3200); tone('sine', 520, 110, 0.3, 0.12); },
         shot() { noise(0.2, 0.6, 'lowpass', 3500, 250); tone('square', 130, 55, 0.09, 0.2); },
         bonk() { tone('square', 420, 130, 0.16, 0.25); tone('sine', 900, 650, 0.1, 0.2); },
@@ -580,7 +583,7 @@ function buildLevelShape() {
     // palms
     palm(1800, 838, 1826, 700);
     palm(1966, 832, 1944, 714);
-    // the wreck of the Squeaky Wheel
+    // the wreck of the Prickly
     fillPoly([2384, 1018, 2402, 1033, 2982, 1000, 2994, 984, 3012, 998, 2994, 1082, 2962, 1172, 2902, 1252,
         2802, 1312, 2652, 1328, 2522, 1302, 2452, 1222, 2406, 1122], M.WOOD);
     fillPoly([2428, 1047, 2960, 1016, 2950, 1090, 2915, 1170, 2850, 1226, 2700, 1246, 2560, 1240, 2480, 1192, 2436, 1112], 0, true);
@@ -839,7 +842,7 @@ function decorate(c) {
     c.strokeRect(2890, 930, 18, 16); c.strokeRect(2935, 930, 18, 16);
     c.fillStyle = '#3a2210'; c.fillRect(2884, 964, 90, 22);
     c.fillStyle = '#f5c542'; c.font = '13px "Luckiest Guy", "Trebuchet MS", sans-serif';
-    c.textAlign = 'center'; c.fillText('THE SQUEAKY', 2929, 981);
+    c.textAlign = 'center'; c.fillText('THE PRICKLY', 2929, 981);
     // treasure glints
     c.fillStyle = 'rgba(255,255,220,0.9)';
     for (let k = 0; k < 14; k++) { const x = 2620 + seeded(k, 1, 50) * 160, y = 1230 + seeded(k, 2, 51) * 18; if (mat[(y | 0) * W + (x | 0)] === M.GOLD) star4(c, x, y, 2.5); }
@@ -998,9 +1001,10 @@ const WEAP_LIST = [
     { id: 'cluster', name: 'Cluster Bomb', icon: '🎆', key: '3', ammo: 3, charge: true, speed: 780, fuse: true, retreat: 3, desc: 'Pops, then scatters five bomblets.' },
     { id: 'shotgun', name: 'Shotgun', icon: '🔫', key: '4', ammo: Infinity, retreat: 3, desc: 'Two quick blasts. Aim, fire, aim, fire.' },
     { id: 'hammer', name: 'Bonk Hammer', icon: '🔨', key: '5', ammo: Infinity, retreat: 3, desc: 'Walk right up and launch a neighbor. Aim sets the angle.' },
+    { id: 'roll', name: 'Spike Roll', icon: '🦔', key: 'R', ammo: Infinity, retreat: 2, desc: 'Curl into a prickly ball and roll forward, bowling over anyone in the way. Hops one wall.' },
     { id: 'dynamite', name: 'Dynamite', icon: '🧨', key: '6', ammo: 1, drop: true, retreat: 5, desc: 'Drop it and RUN. Enormous blast.' },
     { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, retreat: 4, desc: 'Arms after a moment. Anyone who wanders close sets it off.' },
-    { id: 'cheese', name: 'Cheese Wheel', icon: '🧀', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'Rolls ahead and hops over walls. SPACE again to detonate.' },
+    { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
     { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 2, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn.' },
     { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! SPACE or ↑ to thrust, ←→ to steer. You can still fire after.' },
@@ -1008,25 +1012,28 @@ const WEAP_LIST = [
 ];
 const WEAP = Object.fromEntries(WEAP_LIST.map(w => [w.id, w]));
 const EXPL = { rocket: [50, 50], missile: [34, 30], grenade: [48, 48], cluster: [32, 26], bomblet: [24, 20],
-    dynamite: [80, 72], cheese: [64, 62], mine: [46, 45], keg: [62, 45] };
-const CRATE_WEAPONS = ['cluster', 'dynamite', 'mine', 'cheese', 'airstrike', 'teleport', 'jetpack', 'cluster', 'dynamite'];
+    dynamite: [80, 72], apple: [64, 62], mine: [46, 45], keg: [62, 45] };
+const CRATE_WEAPONS = ['cluster', 'dynamite', 'mine', 'apple', 'airstrike', 'teleport', 'jetpack', 'cluster', 'dynamite'];
 const TEAM_DEFS = [
-    { name: 'RED CHEEKS', color: '#ec4a3f', dark: '#8f1f19', light: '#ffb0a6' },
-    { name: 'BLUE WHISKERS', color: '#3d8ff0', dark: '#1b4c8f', light: '#a9d2ff' },
+    { name: 'RED QUILLS', color: '#ec4a3f', dark: '#8f1f19', light: '#ffb0a6' },
+    { name: 'BLUE BRISTLES', color: '#3d8ff0', dark: '#1b4c8f', light: '#a9d2ff' },
 ];
-const NAMES = ['Nibbles', 'Peanut', 'Biscuit', 'Pip', 'Mochi', 'Waffles', 'Pickle', 'Bean', 'Noodle', 'Turbo', 'Sprout',
-    'Gizmo', 'Nugget', 'Pebble', 'Toffee', 'Squeak', 'Hazel', 'Crumb', 'Muffin', 'Button', 'Pudding', 'Tater', 'Ziggy', 'Cashew'];
-const FURS = [
-    { body: '#e8a95c', dark: '#c4813a' }, { body: '#f6f1e6', dark: '#d6ccba' }, { body: '#b3aba6', dark: '#8a817c' },
-    { body: '#a06d40', dark: '#7a4f2c' }, { body: '#f4d39c', dark: '#d6b075' }, { body: '#d98c5f', dark: '#b06a40' },
+const NAMES = ['Prickles', 'Bramble', 'Thistle', 'Acorn', 'Conker', 'Hazel', 'Pinecone', 'Truffle', 'Pudding', 'Bristle', 'Burr',
+    'Nettle', 'Chestnut', 'Sorrel', 'Pip', 'Mossy', 'Snuffles', 'Button', 'Biscuit', 'Nutmeg', 'Clover', 'Figgy', 'Dumpling', 'Quill'];
+// quill colors: classic, chocolate, cinnamon, snowflake, salt & pepper, champagne
+const QUILLS = [
+    { quill: '#5e4128', tip: '#efe0c4', face: '#e6c49a' }, { quill: '#3e2a1c', tip: '#c9a27a', face: '#d9b48a' },
+    { quill: '#9a5a30', tip: '#f6dcb8', face: '#f0cfa6' }, { quill: '#b8a48c', tip: '#ffffff', face: '#f6e6d0' },
+    { quill: '#5f5a58', tip: '#e6e2dc', face: '#e0cdb4' }, { quill: '#a88a66', tip: '#fff4e0', face: '#f3dcbc' },
 ];
 const TIDE_ROUND = 10;
+const ROLL_SPEED = 270, ROLL_TIME = 2.2, ROLL_DMG = 18;
 
 let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hh_settings') || '{}')); } catch (e) {}
 
 // world state
-let hamsters = [], objects = [], projectiles = [], particles = [], floaters = [], ghosts = [], rings = [],
+let hedgehogs = [], objects = [], projectiles = [], particles = [], floaters = [], ghosts = [], rings = [],
     tracers = [], planes = [], lights = [], pend = [], birds = [], clouds = [];
 let teams = [];
 let phase = 'title';          // title | intro | play | settle | deaths | over
@@ -1102,11 +1109,12 @@ function slowmo(t) { slowT = Math.max(slowT, t); }
 // ============================================================
 //  Entities
 // ============================================================
-function makeHamster(team, name, x, y) {
+function makeHedgehog(team, name, x, y) {
     return {
         team, name, x, y, vx: 0, vy: 0, r: 10, hp: 100, alive: true, grounded: false,
-        face: x < W / 2 ? 1 : -1, aim: 0.4, fur: choice(FURS), seed: Math.random() * 10,
+        face: x < W / 2 ? 1 : -1, aim: 0.4, fur: choice(QUILLS), seed: Math.random() * 10,
         blink: 0, blinkT: rand(1, 4), walking: false, walkT: 0, walkAcc: 0, hurtT: 0, spin: 0, swingT: 0, stillT: 0,
+        curled: false, curlHold: 0, rolling: null,
     };
 }
 function makeProj(kind, x, y, vx, vy, owner, extra) {
@@ -1139,7 +1147,7 @@ function spawnSpots() {
 }
 
 function spawnWorld() {
-    hamsters = []; objects = []; projectiles = []; particles = []; floaters = []; ghosts = []; rings = [];
+    hedgehogs = []; objects = []; projectiles = []; particles = []; floaters = []; ghosts = []; rings = [];
     tracers = []; planes = []; lights = []; pend = [];
     const spots = spawnSpots();
     const size = parseInt(settings.size, 10);
@@ -1155,11 +1163,11 @@ function spawnWorld() {
         }
         if (!spot) spot = choice(spots);
         taken.push(spot);
-        const h = makeHamster(team, names[i], spot.x, spot.y);
+        const h = makeHedgehog(team, names[i], spot.x, spot.y);
         teams[team].members.push(h);
-        hamsters.push(h);
+        hedgehogs.push(h);
     }
-    hamsters.forEach(h => { placeOnGround(h, 60); h.grounded = supportBelow(h.x, h.y, h.r); h.face = h.x < W / 2 ? 1 : -1; });
+    hedgehogs.forEach(h => { placeOnGround(h, 60); h.grounded = supportBelow(h.x, h.y, h.r); h.face = h.x < W / 2 ? 1 : -1; });
     // powder kegs
     [[580, 0], [1722, 0], [2760, 0], [1372, 0]].forEach(([x]) => {
         const o = { type: 'keg', x, y: surfaceYAt(x) - 14, vx: 0, vy: 0, r: 9, rest: false };
@@ -1176,7 +1184,7 @@ function spawnWorld() {
     for (let i = 0; i < 4; i++) {
         for (let tries = 0; tries < 100; tries++) {
             const s = choice(spots);
-            if (hamsters.some(h => Math.hypot(h.x - s.x, h.y - s.y) < 110)) continue;
+            if (hedgehogs.some(h => Math.hypot(h.x - s.x, h.y - s.y) < 110)) continue;
             if (objects.some(o => Math.hypot(o.x - s.x, o.y - s.y) < 80)) continue;
             const o = { type: 'mine', x: s.x, y: s.y + 4, vx: 0, vy: 0, r: 5, rest: false, armed: true, armT: 0, fuseT: null, beepT: 0 };
             placeOnGround(o, 60); objects.push(o);
@@ -1188,12 +1196,13 @@ function spawnWorld() {
 // ============================================================
 //  Explosions & damage
 // ============================================================
-function damageHamster(h, amt, byTeam) {
+function curl(h) { h.curled = true; h.curlHold = 0.4; }
+function damageHedgehog(h, amt, byTeam) {
     if (!h.alive || amt <= 0) return;
     h.hp -= amt;
     h.hurtT = 0.6;
     floater(h.x, h.y - 26, '-' + amt, '#ff5a4a');
-    sfx.squeak();
+    sfx.huff();
     if (byTeam !== undefined && byTeam >= 0 && byTeam !== h.team && teams[byTeam]) teams[byTeam].dmg += amt;
     if (amt >= 40 || h.hp <= 0) slowmo(0.45);
     if (h === active && phase === 'play') loseControl();
@@ -1211,7 +1220,7 @@ function explode(x, y, R, dmg, opts = {}) {
     }
     birds.forEach(b => { const d = Math.hypot(b.x - x, b.y - y); if (d < 500) { b.panic = 2.5; b.vx = (b.x > x ? 1 : -1) * 220; b.vy = -120; } });
     if (dmg > 0) {
-        for (const h of hamsters) {
+        for (const h of hedgehogs) {
             if (!h.alive) continue;
             const dx = h.x - x, dy = h.y - y, d = Math.hypot(dx, dy), reach = R + h.r;
             if (d >= reach) continue;
@@ -1222,7 +1231,8 @@ function explode(x, y, R, dmg, opts = {}) {
             h.vx += ux * imp; h.vy += uy * imp - 120 * f;
             h.grounded = false; h.y -= 1;
             if (imp > 250) h.spin = rand(-0.4, 0.4);
-            damageHamster(h, amt, opts.by);
+            if (imp > 200) curl(h);
+            damageHedgehog(h, amt, opts.by);
         }
     }
     for (const o of objects) {
@@ -1243,7 +1253,7 @@ function explode(x, y, R, dmg, opts = {}) {
         }
     }
     for (const p of projectiles) {
-        if (p.kind === 'grenade' || p.kind === 'cluster' || p.kind === 'dynamite' || p.kind === 'cheese') {
+        if (p.kind === 'grenade' || p.kind === 'cluster' || p.kind === 'dynamite' || p.kind === 'apple') {
             const d = Math.hypot(p.x - x, p.y - y), reach = R + 10;
             if (d < reach && d > 0.5) {
                 const f = 1 - d / reach;
@@ -1272,7 +1282,7 @@ function updateProjectile(p, dt, sim) {
             for (let i = 0; i < n; i++) {
                 p.x += p.vx * dt / n; p.y += p.vy * dt / n;
                 if (solid(p.x, p.y)) return { x: p.x, y: p.y };
-                for (const h of hamsters) {
+                for (const h of hedgehogs) {
                     if (!h.alive || (h === p.owner && p.age < 0.3)) continue;
                     const dx = h.x - p.x, dy = h.y - p.y;
                     if (dx * dx + dy * dy < (h.r + 3) * (h.r + 3)) return { x: p.x, y: p.y, hit: h };
@@ -1303,10 +1313,10 @@ function updateProjectile(p, dt, sim) {
             if (p.x < -700 || p.x > W + 700 || p.y > H + 100) return { gone: true };
             return null;
         }
-        case 'cheese': {
+        case 'apple': {
             p.fuse -= dt;
             if (p.fuse <= 0) return { x: p.x, y: p.y };
-            for (const h of hamsters) {
+            for (const h of hedgehogs) {
                 if (!h.alive || (h === p.owner && p.age < 1.2)) continue;
                 if (Math.hypot(h.x - p.x, h.y - p.y) < h.r + p.r) return { x: p.x, y: p.y };
             }
@@ -1376,6 +1386,12 @@ function doFire(wid, aim, pw, target) {
             break;
         }
         case 'hammer': hammerBonk(h, aim); break;
+        case 'roll':
+            if (!h.grounded) { sfx.deny(); return false; }
+            h.rolling = { dir: h.face, t: ROLL_TIME, acc: 0, hopped: false, hit: [], sndT: 0 };
+            curl(h); h.walking = false;
+            sfx.huff();
+            break;
         case 'dynamite':
             projectiles.push(makeProj('dynamite', h.x + h.face * 8, h.y - 2, h.face * 40, -90, h, { r: 4, e: 0.15, fr: 0.6, fuse: 5 }));
             sfx.throw();
@@ -1385,8 +1401,8 @@ function doFire(wid, aim, pw, target) {
             objects.push(o); sfx.throw();
             break;
         }
-        case 'cheese':
-            projectiles.push(makeProj('cheese', h.x + h.face * 14, h.y - 4, h.face * 90, -60, h,
+        case 'apple':
+            projectiles.push(makeProj('apple', h.x + h.face * 14, h.y - 4, h.face * 90, -60, h,
                 { r: 7, fuse: 6, dir: h.face, grounded: false, acc: 0, hops: 0, since: 0, spin: 0 }));
             sfx.throw();
             break;
@@ -1424,11 +1440,11 @@ function shotgunBlast(h, aim) {
     let x = x0, y = y0, done = false;
     for (let d = 0; d < 700 && !done; d += 2) {
         x += v.x * 2; y += v.y * 2;
-        for (const o of hamsters) {
+        for (const o of hedgehogs) {
             if (!o.alive || o === h) continue;
             if ((o.x - x) ** 2 + (o.y - y) ** 2 < o.r * o.r) {
-                o.vx += v.x * 260; o.vy += v.y * 260 - 90; o.grounded = false; o.y -= 1;
-                damageHamster(o, 25, h.team);
+                o.vx += v.x * 260; o.vy += v.y * 260 - 90; o.grounded = false; o.y -= 1; curl(o);
+                damageHedgehog(o, 25, h.team);
                 for (let i = 0; i < 8; i++) addParticle({ type: 'spark', x, y, vx: rand(-120, 120), vy: rand(-120, 60), life: 0.3, max: 0.3, size: 2, color: '#ffe08a' });
                 done = true; break;
             }
@@ -1458,11 +1474,11 @@ function hammerBonk(h, aim) {
     const px = h.x + h.face * 15, py = h.y;
     const a = Math.max(aim, 0.3), v = { x: Math.cos(a) * h.face, y: -Math.sin(a) };
     let hit = false;
-    for (const o of hamsters) {
+    for (const o of hedgehogs) {
         if (!o.alive || o === h) continue;
         if (Math.hypot(o.x - px, o.y - py) < 15 + o.r) {
-            o.vx = v.x * 560; o.vy = v.y * 560; o.grounded = false; o.y -= 2; o.spin = 0.3;
-            damageHamster(o, 20, h.team);
+            o.vx = v.x * 560; o.vy = v.y * 560; o.grounded = false; o.y -= 2; o.spin = 0.3; curl(o);
+            damageHedgehog(o, 20, h.team);
             hit = true;
             for (let i = 0; i < 10; i++) addParticle({ type: 'star', x: o.x, y: o.y - 6, vx: rand(-120, 120), vy: rand(-160, -20), life: 0.7, max: 0.7, size: 3, color: '#fff4a0' });
         }
@@ -1542,14 +1558,14 @@ function beginTurn() {
 function loseControl() {
     if (phase !== 'play') return;
     charging = false; targeting = false; jet = null;
-    if (active) active.walking = false;
+    if (active) { active.walking = false; if (active.rolling) { active.rolling = null; active.curlHold = 0.3; } }
     phase = 'settle'; settleT = 0;
     updateTouchVisibility();
 }
 
 function worldSettled() {
     if (projectiles.length || pend.length) return false;
-    for (const h of hamsters) if (h.alive && !h.grounded) return false;
+    for (const h of hedgehogs) if (h.alive && (!h.grounded || h.rolling)) return false;
     for (const o of objects) {
         if (o.dead || o.chute) continue;
         if (!o.rest) return false;
@@ -1559,7 +1575,7 @@ function worldSettled() {
 }
 
 function resolveTurn() {
-    const dying = hamsters.filter(h => h.alive && h.hp <= 0);
+    const dying = hedgehogs.filter(h => h.alive && h.hp <= 0);
     if (dying.length) {
         dying.forEach(h => {
             h.alive = false;
@@ -1609,7 +1625,7 @@ function collectCrate(h, o) {
         h.hp = Math.min(150, h.hp + 30);
         floater(h.x, h.y - 30, '+30 HEALTH', '#7dff8a', true);
     } else if (o.kind === 'chest') {
-        const a = choice(CRATE_WEAPONS), b = choice(['airstrike', 'dynamite', 'cheese']);
+        const a = choice(CRATE_WEAPONS), b = choice(['airstrike', 'dynamite', 'apple']);
         team.ammo[a]++; team.ammo[b]++;
         floater(h.x, h.y - 30, `TREASURE! ${WEAP[a].name.toUpperCase()} + ${WEAP[b].name.toUpperCase()}`, '#ffd84a', true);
         h.hp = Math.min(150, h.hp + 20);
@@ -1650,7 +1666,7 @@ function update(dt) {
             if (turnTimer <= 0) { banner("TIME'S UP!", '#ffd84a', 1); loseControl(); }
         } else {
             const w = WEAP[firedWeapon];
-            const waiting = !w.drop && projectiles.length > 0;
+            const waiting = (!w.drop && projectiles.length > 0) || (active && active.rolling);
             if (!waiting) retreatT -= dt;
             if (retreatT <= 0) loseControl();
         }
@@ -1672,8 +1688,8 @@ function update(dt) {
         if (overT <= 0 && overT > -1) { overT = -5; showGameOver(); }
     }
 
-    // hamsters
-    for (const h of hamsters) updateHamster(h, dt);
+    // hedgehogs
+    for (const h of hedgehogs) updateHedgehog(h, dt);
     // objects
     for (const o of objects) if (!o.dead) updateObject(o, dt);
     objects = objects.filter(o => !o.dead);
@@ -1684,7 +1700,7 @@ function update(dt) {
         if (p.delay <= 0) projTrail(p, dt);
         if (r) {
             projectiles.splice(i, 1);
-            if (r.water) splash(r.x, waterY, p.kind === 'cheese' || p.kind === 'dynamite');
+            if (r.water) splash(r.x, waterY, p.kind === 'apple' || p.kind === 'dynamite');
             else if (!r.gone) detonate(p, r.x, r.y);
         }
     }
@@ -1699,7 +1715,7 @@ function update(dt) {
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
 }
 
-function updateHamster(h, dt) {
+function updateHedgehog(h, dt) {
     if (!h.alive) return;
     h.hurtT = Math.max(0, h.hurtT - dt);
     h.swingT = Math.max(0, h.swingT - dt);
@@ -1707,24 +1723,32 @@ function updateHamster(h, dt) {
     if (h.blinkT <= 0) { h.blink = 0.12; h.blinkT = rand(2, 5); }
     if (h.blink > 0) h.blink -= dt;
     if (h.grounded) {
-        if (!supportBelow(h.x, h.y, h.r)) { h.grounded = false; h.vx = 0; h.vy = 0; }
+        if (!supportBelow(h.x, h.y, h.r)) { h.grounded = false; h.vx = h.rolling ? h.rolling.dir * ROLL_SPEED * 0.8 : 0; h.vy = 0; }
         else if (circleHit(h.x, h.y, h.r)) pushOut(h, { x: 0, y: -1 });
     }
+    if (h.rolling) updateRoll(h, dt);
     if (!h.grounded) {
         const c = stepBody(h, dt, 0.28, 0.72);
-        if (Math.hypot(h.vx, h.vy) > 260) h.spin += h.vx * dt * 0.03;
+        const sp = Math.hypot(h.vx, h.vy);
+        if (sp > 380 && !(jet && h === active)) curl(h);
+        if (h.curled) h.spin += h.vx * dt / h.r * 0.7;
+        else if (sp > 260) h.spin += h.vx * dt * 0.03;
         if (c) {
             if (c.impact > 120) sfx.bounce(c.impact);
             if (c.impact > 440 && !(jet && h === active)) {
                 const dmg = Math.round((c.impact - 440) * 0.1);
-                if (dmg > 0) damageHamster(h, dmg, -1);
+                if (dmg > 0) damageHedgehog(h, dmg, -1);
             }
-            if (c.normal.y < -0.5 && Math.hypot(h.vx, h.vy) < 90) {
-                h.grounded = true; h.vx = 0; h.vy = 0; h.spin = 0;
+            if (c.normal.y < -0.5 && (h.rolling || Math.hypot(h.vx, h.vy) < 90)) {
+                h.grounded = true; h.vx = 0; h.vy = 0; if (!h.curled) h.spin = 0;
             }
         }
-        if (Math.hypot(h.vx, h.vy) < 25 && !(jet && h === active)) { h.stillT += dt; if (h.stillT > 0.6) { h.grounded = true; h.vx = h.vy = 0; h.spin = 0; h.stillT = 0; } }
+        if (Math.hypot(h.vx, h.vy) < 25 && !(jet && h === active)) { h.stillT += dt; if (h.stillT > 0.6) { h.grounded = true; h.vx = h.vy = 0; if (!h.curled) h.spin = 0; h.stillT = 0; } }
         else h.stillT = 0;
+    }
+    if (h.curled && h.grounded && !h.rolling) {
+        h.curlHold -= dt;
+        if (h.curlHold <= 0) { h.curled = false; h.spin = 0; }
     }
     if (h.y > waterY + 4) {
         h.alive = false; h.hp = 0;
@@ -1740,6 +1764,43 @@ function updateHamster(h, dt) {
         if (o.dead || o.type !== 'crate') continue;
         if (Math.hypot(o.x - h.x, o.y - h.y) < o.r + h.r + 3) collectCrate(h, o);
     }
+}
+
+function updateRoll(h, dt) {
+    const R = h.rolling;
+    R.t -= dt;
+    h.curled = true; h.curlHold = 0.35;
+    if (h.grounded) {
+        h.spin += R.dir * ROLL_SPEED * dt / h.r;
+        R.sndT -= dt; if (R.sndT <= 0) { R.sndT = 0.14; sfx.roll(); }
+        if (Math.random() < 0.3) addParticle({ type: 'smoke', x: h.x - R.dir * 6, y: h.y + 8, vx: -R.dir * rand(10, 40), vy: rand(-30, -5), life: 0.5, max: 0.5, size: rand(2, 4), color: '200,180,150' });
+        R.acc += ROLL_SPEED * dt;
+        while (R.acc >= 1) {
+            R.acc -= 1;
+            const r = groundMove(h, R.dir, 9);
+            if (r === 'blocked') {
+                if (!R.hopped) { R.hopped = true; h.vx = R.dir * 170; h.vy = -300; h.grounded = false; h.y -= 2; sfx.jump(); }
+                else R.t = 0;
+                R.acc = 0; break;
+            }
+            if (r === 'fall') { h.grounded = false; h.vx = R.dir * ROLL_SPEED * 0.8; h.vy = 0; R.acc = 0; break; }
+        }
+    }
+    for (const o of hedgehogs) {
+        if (!o.alive || o === h || R.hit.includes(o)) continue;
+        if (Math.hypot(o.x - h.x, o.y - h.y) < o.r + h.r + 2) {
+            R.hit.push(o);
+            o.vx = R.dir * 300; o.vy = -230; o.grounded = false; o.y -= 2; curl(o);
+            for (let i = 0; i < 10; i++) addParticle({ type: 'star', x: (o.x + h.x) / 2, y: (o.y + h.y) / 2, vx: rand(-140, 140), vy: rand(-180, -30), life: 0.7, max: 0.7, size: 3, color: '#fff4a0' });
+            sfx.prick(); shake = Math.max(shake, 5);
+            damageHedgehog(o, ROLL_DMG, h.team);
+        }
+    }
+    for (const o of objects) {
+        if (o.dead || o.type !== 'keg') continue;
+        if (Math.hypot(o.x - h.x, o.y - h.y) < o.r + h.r + 2) { o.dead = true; pend.push({ x: o.x, y: o.y, R: EXPL.keg[0], dmg: EXPL.keg[1], t: 0.05, by: h.team }); }
+    }
+    if (R.t <= 0) { h.rolling = null; h.curlHold = 0.3; }
 }
 
 function updateObject(o, dt) {
@@ -1762,7 +1823,7 @@ function updateObject(o, dt) {
     if (o.type === 'mine') {
         if (!o.armed) { o.armT -= dt; if (o.armT <= 0) o.armed = true; }
         else if (o.fuseT === null) {
-            for (const h of hamsters) {
+            for (const h of hedgehogs) {
                 if (h.alive && Math.hypot(h.x - o.x, h.y - o.y) < 34) { o.fuseT = 1.3; floater(o.x, o.y - 14, '!', '#ff5a4a'); break; }
             }
         }
@@ -1827,7 +1888,7 @@ function updateAmbient(dt) {
 function controlHuman(dt) {
     const h = active;
     if (!h || !h.alive) { loseControl(); return; }
-    if (jet) return;
+    if (jet || h.rolling) return;
     if (targeting) {
         const sp = 520 * dt;
         if (input.left) reticle.x -= sp;
@@ -1856,7 +1917,7 @@ function walkStep(h, dir, dt) {
 }
 function jump(back) {
     const h = active;
-    if (!h || !h.grounded || charging) return;
+    if (!h || !h.grounded || charging || h.rolling) return;
     if (back) { h.vx = -h.face * 55; h.vy = -365; } else { h.vx = h.face * 125; h.vy = -255; }
     h.grounded = false; h.y -= 2; h.walking = false;
     moved = true; camFree = 0;
@@ -1884,7 +1945,7 @@ function updateJet(h, dt) {
 function fireDown() {
     if (phase !== 'play' || ai || !active) return;
     if (fired) {
-        const ch = projectiles.find(p => p.kind === 'cheese' && p.owner === active);
+        const ch = projectiles.find(p => p.kind === 'apple' && p.owner === active);
         if (ch) ch.fuse = 0;
         return;
     }
@@ -1949,7 +2010,7 @@ function simShot(h, wid, face, a, pw) {
 }
 function scoreBlast(x, y, R, dmg, h) {
     let s = 0, near = 1e9;
-    for (const o of hamsters) {
+    for (const o of hedgehogs) {
         if (!o.alive) continue;
         const d = Math.hypot(o.x - x, o.y - y);
         if (o.team !== h.team) near = Math.min(near, d);
@@ -1984,7 +2045,7 @@ function* aiSearch(h) {
             }
         }
     }
-    const enemies = hamsters.filter(o => o.alive && o.team !== h.team);
+    const enemies = hedgehogs.filter(o => o.alive && o.team !== h.team);
     // shotgun: clean line of sight
     for (const e of enemies) {
         const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
@@ -2003,6 +2064,18 @@ function* aiSearch(h) {
             if (sc > best.score) best = { wid: 'hammer', face: e.x >= h.x ? 1 : -1, a: 0.6, pw: 1, score: sc, x: e.x, y: e.y };
         }
     }
+    // spike roll: bowl over whoever is along the ground ahead
+    for (const face of [-1, 1]) {
+        const hits = simRoll(h, face);
+        if (!hits || !hits.length) continue;
+        let sc = 0;
+        for (const o of hits) {
+            const dm = Math.min(Math.max(0, o.hp), ROLL_DMG);
+            if (o.team === h.team) sc -= dm * 1.6 + (o.hp <= ROLL_DMG ? 40 : 0);
+            else { sc += dm + (o.hp <= ROLL_DMG ? 30 : 0); if (o.y > waterY - 140) sc += 8; }
+        }
+        if (sc > best.score) best = { wid: 'roll', face, a: h.aim, pw: 1, score: sc, x: h.x, y: h.y };
+    }
     // air strike on someone standing in the open
     if (team.ammo.airstrike > 0 && diff !== 'easy') {
         for (const e of enemies) {
@@ -2013,13 +2086,47 @@ function* aiSearch(h) {
     }
     return best;
 }
+// Roll a stand-in body along the same path the real Spike Roll takes. Returns who it would hit,
+// or null if the roll ends in the sea, a hard landing or a powder keg.
+function simRoll(h, dir) {
+    if (!h.grounded) return null;
+    const b = { x: h.x, y: h.y, r: h.r, vx: 0, vy: 0 };
+    let grounded = true, hopped = false, acc = 0, t = ROLL_TIME;
+    const hits = [];
+    for (let i = 0; i < 120 * 6; i++) {
+        t -= DT;
+        if (grounded && t > 0) {
+            if (!supportBelow(b.x, b.y, b.r)) { grounded = false; b.vx = dir * ROLL_SPEED * 0.8; b.vy = 0; }
+            else {
+                acc += ROLL_SPEED * DT;
+                while (acc >= 1) {
+                    acc -= 1;
+                    const r = groundMove(b, dir, 9);
+                    if (r === 'blocked') { if (!hopped) { hopped = true; b.vx = dir * 170; b.vy = -300; grounded = false; b.y -= 2; } else t = 0; acc = 0; break; }
+                    if (r === 'fall') { grounded = false; b.vx = dir * ROLL_SPEED * 0.8; b.vy = 0; acc = 0; break; }
+                }
+            }
+        }
+        if (!grounded) {
+            const c = stepBody(b, DT, 0.28, 0.72);
+            if (c && c.impact > 440) return null;
+            if (c && c.normal.y < -0.5) { grounded = true; b.vx = 0; b.vy = 0; }
+        }
+        if (b.y > waterY - 6 || b.x < 10 || b.x > W - 10) return null;
+        if (t > 0) {
+            for (const o of hedgehogs) if (o.alive && o !== h && !hits.includes(o) && Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r + 2) hits.push(o);
+            for (const o of objects) if (!o.dead && o.type === 'keg' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r + 10) return null;
+        } else if (grounded) return hits;
+    }
+    return null;
+}
 function rayClear(h, face, a, len) {
     const v = { x: Math.cos(a) * face, y: -Math.sin(a) };
     let x = h.x + v.x * (h.r + 4), y = h.y + v.y * (h.r + 4) - 1;
     for (let d = h.r + 4; d < len; d += 2) {
         x += v.x * 2; y += v.y * 2;
         if (solid(x, y)) return false;
-        for (const o of hamsters) if (o.alive && o !== h && o.team === h.team && (o.x - x) ** 2 + (o.y - y) ** 2 < o.r * o.r) return false;
+        for (const o of hedgehogs) if (o.alive && o !== h && o.team === h.team && (o.x - x) ** 2 + (o.y - y) ** 2 < o.r * o.r) return false;
     }
     return true;
 }
@@ -2045,7 +2152,7 @@ function updateAI(dt) {
             if (!r.done) break;
             const plan = r.value;
             if (plan.score < 2 && !A.walked && h.grounded) {
-                const enemies = hamsters.filter(o => o.alive && o.team !== h.team);
+                const enemies = hedgehogs.filter(o => o.alive && o.team !== h.team);
                 const tgt = enemies.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
                 A.walkDir = tgt && tgt.x < h.x ? -1 : 1;
                 A.stage = 'walk'; A.t = rand(1.2, 2.2); A.walked = true;
@@ -2098,7 +2205,7 @@ function updateAI(dt) {
         }
         case 'after': {
             const p = A.plan;
-            if (fired && h.grounded && A.t <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < 120) {
+            if (fired && h.grounded && !h.rolling && p.wid !== 'roll' && A.t <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < 120) {
                 const dir = h.x >= p.x ? 1 : -1;
                 if (safeAhead(h, dir)) { h.face = dir; walkStep(h, dir, dt); }
             } else h.walking = false;
@@ -2119,7 +2226,7 @@ function camTarget() {
     if (targeting && active) return { x: (active.x + reticle.x) / 2, y: (active.y + reticle.y) / 2 };
     if (phase === 'settle' || phase === 'deaths') {
         let best = null, bs = 60;
-        for (const h of hamsters) { if (!h.alive) continue; const s = Math.hypot(h.vx, h.vy); if (s > bs) { bs = s; best = h; } }
+        for (const h of hedgehogs) { if (!h.alive) continue; const s = Math.hypot(h.vx, h.vy); if (s > bs) { bs = s; best = h; } }
         if (best) return best;
         if (ghosts.length) return ghosts[ghosts.length - 1];
         return null;
@@ -2299,66 +2406,162 @@ function drawFlag() {
     ctx.closePath();
     ctx.fillStyle = '#1e1a22'; ctx.fill();
     const m = pts[4];
-    ctx.fillStyle = '#f5c542';
-    ctx.beginPath(); ctx.moveTo(m[0] - 6, m[1] + 15); ctx.lineTo(m[0] + 6, m[1] + 15); ctx.lineTo(m[0] + 3, m[1] + 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#c98a1a'; ctx.beginPath(); ctx.arc(m[0] + 1, m[1] + 12, 1.3, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(m[0], m[1] + 12); ctx.scale(0.8, 0.8);
+    drawAppleShape();
+    ctx.restore();
+}
+function drawAppleShape() {
+    ctx.fillStyle = '#d8262a';
+    ctx.beginPath(); ctx.moveTo(0, -4.2);
+    ctx.bezierCurveTo(3, -7.5, 8, -5, 7.4, 0.5); ctx.bezierCurveTo(7, 5.5, 3, 7.8, 0, 6.2);
+    ctx.bezierCurveTo(-3, 7.8, -7, 5.5, -7.4, 0.5); ctx.bezierCurveTo(-8, -5, -3, -7.5, 0, -4.2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(120,10,20,0.35)'; ell(2.5, 2.5, 4, 3.2, 0.5);
+    ctx.fillStyle = 'rgba(255,230,230,0.75)'; ell(-3.6, -2, 1.5, 2.4, 0.5);
+    ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -4); ctx.quadraticCurveTo(0.3, -7, 1.6, -8.6); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = '#4caf3c'; ell(4, -7.4, 3, 1.4, -0.45);
 }
 
 function ell(x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, TAU); ctx.fill(); }
 function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
 
-function drawHamsterBody(fur, teamDef, opts) {
+function drawHedgehogBody(q, teamDef, opts) {
     const { blink, hurt, flap } = opts;
-    ctx.fillStyle = '#f2a2a2';
-    ell(-4.5, 9, 3.4, 2.1); ell(5, 9, 3.4, 2.1);
-    ctx.fillStyle = fur.body; ell(0, 0.5, 11, 9.6);
-    ctx.globalAlpha = 0.45; ctx.fillStyle = fur.dark; ell(-4, -1.5, 6.5, 6, -0.3); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#fff1dc'; ell(4, 4, 6, 4.8);
-    ctx.fillStyle = fur.body; circ(1.5, -8.6, 3.3);
-    ctx.fillStyle = '#f5a3a3'; circ(1.7, -8.4, 1.7);
-    // bandana
+    const ruffle = opts.ruffle || 0;
+    // feet
+    ctx.fillStyle = '#7a5040';
+    ell(-4.5, 9.2, 3.2, 1.9); ell(5.5, 9.2, 3.2, 1.9);
+    // quills: spikes all over the back and the top of the head, leaning back toward the tail
+    const cx = -1.5, cy = -0.5, rx = 9.6, ry = 8.6, n = 13, a0 = Math.PI * 0.62, a1 = Math.PI * 1.8;
+    const tips = [];
+    ctx.fillStyle = q.quill;
+    ctx.beginPath(); ctx.moveTo(4, 4);
+    for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * i / n;
+        ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+        if (i < n) {
+            const m = a0 + (a1 - a0) * (i + 0.5) / n;
+            const L = 4.6 + (i % 3) * 0.7 + ruffle * Math.sin(i * 2.3 + time * 30) * 0.8;
+            const ox = Math.cos(m), oy = Math.sin(m);
+            const tx = cx + ox * rx + (ox + oy * 0.55) * L, ty = cy + oy * ry + (oy - ox * 0.55) * L;
+            ctx.lineTo(tx, ty);
+            tips.push([tx, ty, ox + oy * 0.55, oy - ox * 0.55]);
+        }
+    }
+    ctx.closePath(); ctx.fill();
+    // light quill tips and a few banded quills inside the coat
+    ctx.strokeStyle = q.tip; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const [tx, ty, dx, dy] of tips) { const k = 2.6 / Math.hypot(dx, dy); ctx.moveTo(tx, ty); ctx.lineTo(tx - dx * k, ty - dy * k); }
+    ctx.stroke();
+    ctx.globalAlpha = 0.5; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+        const m = a0 + 0.25 + (a1 - a0 - 0.6) * i / 8, ox = Math.cos(m), oy = Math.sin(m), f = 0.5 + (i % 2) * 0.18;
+        const x0 = cx + ox * rx * f, y0 = cy + oy * ry * f;
+        ctx.moveTo(x0, y0); ctx.lineTo(x0 + (ox + oy * 0.55) * 3.2, y0 + (oy - ox * 0.55) * 3.2);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    // bandana over the forehead
     if (teamDef) {
         ctx.fillStyle = teamDef.color;
         ctx.beginPath();
-        ctx.moveTo(-9.5, -3.5); ctx.quadraticCurveTo(0, -12.5, 9.8, -5.5);
-        ctx.lineTo(10, -2.6); ctx.quadraticCurveTo(0, -8.5, -9.5, -0.6);
+        ctx.moveTo(-3, -10.2); ctx.quadraticCurveTo(3.5, -11.6, 8.4, -6.4);
+        ctx.lineTo(7.4, -4.4); ctx.quadraticCurveTo(2.8, -8.6, -3.2, -7.4);
         ctx.closePath(); ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(-8.5, -2.5); ctx.lineTo(-15, -6 + flap); ctx.lineTo(-13.5, -1.5 + flap * 0.6); ctx.closePath(); ctx.fill();
+        ctx.moveTo(-2.5, -9.4); ctx.lineTo(-10.5, -13 + flap); ctx.lineTo(-9.5, -8.6 + flap * 0.6); ctx.closePath(); ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(-8.5, -1.5); ctx.lineTo(-14, 1.5 + flap * 0.8); ctx.lineTo(-11.5, 3.2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)'; circ(-3, -6.2, 0.9); circ(2, -7.6, 0.9); circ(6.5, -6.2, 0.9);
+        ctx.moveTo(-2.5, -8.2); ctx.lineTo(-9.5, -5 + flap * 0.8); ctx.lineTo(-7, -3.6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; circ(-0.5, -9.4, 0.85); circ(3.5, -9.4, 0.85); circ(6.6, -7.2, 0.85);
     }
-    // face
+    // face, belly and pointy snout
+    ctx.fillStyle = q.face;
+    ell(4, 3, 8, 6.3, -0.15);
+    ctx.beginPath(); ctx.moveTo(6.5, -3.8); ctx.quadraticCurveTo(12.5, -1.8, 15, 0.8); ctx.quadraticCurveTo(12.2, 3.9, 7.5, 4.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(120,80,50,0.18)'; ell(1.5, 6.2, 4.5, 2.4);
+    // ear
+    ctx.fillStyle = q.face; circ(2.4, -5.4, 2.3);
+    ctx.fillStyle = 'rgba(150,90,70,0.55)'; circ(2.5, -5.2, 1.2);
+    // eye
     if (hurt) {
         ctx.strokeStyle = '#1a1010'; ctx.lineWidth = 1.1;
-        ctx.beginPath(); ctx.moveTo(4.6, -4.6); ctx.lineTo(7.4, -1.6); ctx.moveTo(7.4, -4.6); ctx.lineTo(4.6, -1.6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(5.8, -3.2); ctx.lineTo(8.4, -0.6); ctx.moveTo(8.4, -3.2); ctx.lineTo(5.8, -0.6); ctx.stroke();
     } else {
-        ctx.fillStyle = '#1a1010'; ell(6, -3, 1.9, blink ? 0.35 : 2.2);
-        if (!blink) { ctx.fillStyle = '#fff'; circ(6.6, -3.8, 0.7); }
+        ctx.fillStyle = '#1a1010'; ell(7.1, -1.8, 1.6, blink ? 0.32 : 1.9);
+        if (!blink) { ctx.fillStyle = '#fff'; circ(7.6, -2.5, 0.6); }
     }
-    ctx.fillStyle = 'rgba(255,120,130,0.55)'; ell(6.5, 1.6, 2.4, 1.6);
-    ctx.fillStyle = '#e57a8a'; circ(10.4, -0.4, 1.4);
-    ctx.strokeStyle = 'rgba(60,40,30,0.55)'; ctx.lineWidth = 0.5;
-    ctx.beginPath(); ctx.moveTo(9.5, 0.6); ctx.lineTo(14.5, -1); ctx.moveTo(9.5, 1.2); ctx.lineTo(14.5, 1.8); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,120,120,0.45)'; ell(8.8, 2.3, 2, 1.3);
+    // nose
+    ctx.fillStyle = '#2a1a14'; circ(14.8, 0.8, 1.7);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; circ(14.3, 0.2, 0.5);
+    ctx.strokeStyle = 'rgba(60,35,25,0.6)'; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(10.2, 3.2); ctx.quadraticCurveTo(11.6, 4, 12.8, 3); ctx.stroke();
 }
 
-function drawHamster(h) {
+// curled up: a spiky ball, team band showing, nose tucked in
+function drawHedgehogBall(q, teamDef, rot) {
+    ctx.rotate(rot);
+    const n = 18;
+    ctx.fillStyle = q.quill;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const a = i / n * TAU, m = (i + 0.5) / n * TAU, L = 13.2 + (i % 3) * 0.6;
+        ctx.lineTo(Math.cos(a) * 9.2, Math.sin(a) * 9.2);
+        ctx.lineTo(Math.cos(m) * L, Math.sin(m) * L);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = q.tip; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const m = (i + 0.5) / n * TAU, L = 13.2 + (i % 3) * 0.6;
+        ctx.moveTo(Math.cos(m) * L, Math.sin(m) * L); ctx.lineTo(Math.cos(m) * (L - 2.6), Math.sin(m) * (L - 2.6));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 0.45; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const m = i / 10 * TAU + 0.3, r0 = 3 + (i % 2) * 2.2;
+        ctx.moveTo(Math.cos(m) * r0, Math.sin(m) * r0); ctx.lineTo(Math.cos(m + 0.35) * (r0 + 3.4), Math.sin(m + 0.35) * (r0 + 3.4));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    if (teamDef) {
+        ctx.strokeStyle = teamDef.color; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(0, 0, 6.6, -2.7, -0.7); ctx.stroke();
+    }
+    ctx.fillStyle = q.face; ell(4, 4.2, 4.6, 3.6, 0.75);
+    ctx.fillStyle = '#2a1a14'; circ(6.6, 6.3, 1.4);
+    ctx.fillStyle = '#7a5040'; ell(0.5, 6.6, 1.8, 1.2, 0.3);
+}
+
+function drawHedgehog(h) {
     const isActive = h === active && (phase === 'play' || phase === 'intro');
     ctx.save();
     ctx.translate(h.x, h.y);
+    if (h.curled) {
+        ctx.scale(h.face, 1);
+        drawHedgehogBall(h.fur, teams[h.team], h.spin * h.face);
+        ctx.restore();
+        return;
+    }
     if (!h.grounded) ctx.rotate(clamp(h.vx * 0.0015, -0.4, 0.4) + h.spin);
     ctx.scale(h.face, 1);
     const bob = h.walking ? -Math.abs(Math.sin(h.walkT * 14)) * 1.6 : Math.sin(time * 2 + h.seed) * 0.4;
     ctx.translate(0, bob);
-    if (jet && h === active) {
-        ctx.fillStyle = '#8a929e'; ctx.fillRect(-14, -6, 6, 12);
-        ctx.fillStyle = '#5a616c'; ctx.fillRect(-14, 4, 6, 3);
-    }
-    drawHamsterBody(h.fur, teams[h.team], {
+    drawHedgehogBody(h.fur, teams[h.team], {
         blink: h.blink > 0, hurt: h.hurtT > 0.25,
         flap: Math.sin(time * 9 + h.seed) * 1.5 + (h.grounded ? 0 : 2),
+        ruffle: h.hurtT > 0.25 ? 1 : 0,
     });
+    if (jet && h === active) {
+        ctx.fillStyle = '#5a616c'; ctx.fillRect(-10, -2, 9, 2.2);
+        ctx.fillStyle = '#8a929e'; roundRect(-16, -8, 7, 13, 2); ctx.fill();
+        ctx.fillStyle = '#5a616c'; ctx.fillRect(-15.5, 4, 6, 3);
+        ctx.fillStyle = '#ff6a3c'; circ(-12.5, -5, 1.2);
+    }
     ctx.restore();
     if (isActive && phase === 'play' && !fired && !jet && h.grounded !== undefined) drawHeld(h);
     if (h.swingT > 0) drawHeld(h, 'hammer');
@@ -2391,9 +2594,8 @@ function drawHeld(h, force) {
             break;
         case 'dynamite': ctx.fillStyle = '#d93a2f'; ctx.fillRect(4, -2.2, 11, 4.4); ctx.fillStyle = '#ffe08a'; circ(16, -2, 1.3 + Math.random()); break;
         case 'mine': ctx.fillStyle = '#3a3a44'; circ(9, 1, 4.6); ctx.fillStyle = '#ff4a3a'; circ(9, -2.5, 1.3); break;
-        case 'cheese':
-            ctx.fillStyle = '#ffcc33'; ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(17, 4); ctx.lineTo(6, -5); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#e0a21c'; circ(9, 1.5, 1.2); circ(12, 2.5, 0.9);
+        case 'apple':
+            ctx.save(); ctx.translate(11, 0); ctx.rotate(a); ctx.scale(0.75, 0.75); drawAppleShape(); ctx.restore();
             break;
         case 'airstrike':
             ctx.fillStyle = '#4a4f58'; ctx.fillRect(4, -3, 7, 8);
@@ -2405,7 +2607,8 @@ function drawHeld(h, force) {
             ctx.fillStyle = '#fff4a0'; star4(ctx, 15, 0, 4 + Math.sin(time * 10));
             break;
     }
-    ctx.fillStyle = h.fur.body; circ(6, 2.5, 2.4); circ(3, 3, 2.2);
+    if (wid === 'roll') { ctx.restore(); return; }
+    ctx.fillStyle = h.fur.face; circ(6, 2.5, 2.4); circ(3, 3, 2.2);
     ctx.restore();
 }
 
@@ -2414,7 +2617,17 @@ function drawAimUI(h) {
         if (!(h === active && ai && phase === 'play' && !fired)) return;
     }
     const w = WEAP[weapon];
-    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'mine' || weapon === 'cheese') return;
+    if (weapon === 'roll') {
+        const col = teams[h.team].color, x0 = h.x + h.face * 20, y0 = h.y + 2, wob = Math.sin(time * 8) * 2;
+        ctx.fillStyle = col; ctx.globalAlpha = 0.85;
+        for (let i = 0; i < 3; i++) {
+            const x = x0 + h.face * (i * 9 + wob);
+            ctx.beginPath(); ctx.moveTo(x, y0 - 5); ctx.lineTo(x + h.face * 6, y0); ctx.lineTo(x, y0 + 5); ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        return;
+    }
+    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'mine' || weapon === 'apple') return;
     const v = aimVec(h, h.aim);
     const cx = h.x + v.x * 58, cy = h.y + v.y * 58;
     const col = teams[h.team].color;
@@ -2510,16 +2723,13 @@ function drawProjectile(p) {
             ctx.fillStyle = '#1e1a22'; ctx.fillRect(-5, 0, 11, 1.4);
             ctx.strokeStyle = '#3a3030'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(1, -7); ctx.stroke();
             break;
-        case 'cheese':
-            ctx.rotate(p.spin);
-            ctx.fillStyle = '#e0a21c'; circ(0, 0, 7.2);
-            ctx.fillStyle = '#ffcc33'; circ(0, 0, 6);
-            ctx.fillStyle = '#e0a21c'; circ(2.5, -1.5, 1.4); circ(-2.5, 2, 1.1); circ(-1, -3.5, 0.9); circ(2, 3, 0.8);
-            ctx.fillStyle = '#fff1a8'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 6, -0.3, 0.4); ctx.closePath(); ctx.fill();
+        case 'apple':
+            ctx.rotate(p.spin); ctx.translate(0, -0.6);
+            drawAppleShape();
             break;
     }
     ctx.restore();
-    if ((p.kind === 'grenade' || p.kind === 'cluster' || p.kind === 'dynamite' || p.kind === 'cheese') && p.fuse > 0) {
+    if ((p.kind === 'grenade' || p.kind === 'cluster' || p.kind === 'dynamite' || p.kind === 'apple') && p.fuse > 0) {
         ctx.fillStyle = '#fff'; ctx.font = '10px "Luckiest Guy", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(String(Math.ceil(p.fuse)), p.x, p.y - 10);
     }
@@ -2581,10 +2791,16 @@ function drawPlane(p) {
     ctx.beginPath(); ctx.moveTo(-24, -3); ctx.quadraticCurveTo(-10, -7, 14, -5); ctx.quadraticCurveTo(20, 0, 14, 5); ctx.quadraticCurveTo(-10, 6, -24, 2); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-24, -3); ctx.lineTo(-30, -13); ctx.lineTo(-22, -13); ctx.lineTo(-16, -4); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#fff3d6'; ctx.fillRect(-12, -2, 18, 2);
-    // pilot hamster
-    ctx.fillStyle = '#e8a95c'; circ(-2, -8, 4.5);
-    ctx.fillStyle = '#7a4a24'; ctx.fillRect(-6, -12, 8, 3);
-    ctx.fillStyle = '#9fe3f5'; circ(0.5, -10.5, 1.6);
+    // pilot hedgehog
+    ctx.fillStyle = '#5e4128';
+    ctx.beginPath(); ctx.moveTo(-1, -4);
+    for (let i = 0; i <= 6; i++) { const a = Math.PI * (0.75 + i * 0.13); ctx.lineTo(-2 + Math.cos(a) * 7.5, -8 + Math.sin(a) * 7); ctx.lineTo(-2 + Math.cos(a + 0.07) * 4, -8 + Math.sin(a + 0.07) * 4); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e6c49a'; circ(0, -7.5, 3.6);
+    ctx.beginPath(); ctx.moveTo(1.5, -10); ctx.quadraticCurveTo(5.5, -8.2, 6.6, -6.6); ctx.quadraticCurveTo(4.5, -5, 1.5, -5); ctx.fill();
+    ctx.fillStyle = '#2a1a14'; circ(6.6, -6.7, 0.9);
+    ctx.fillStyle = '#7a4a24'; ctx.fillRect(-3.5, -11.5, 7, 2.4);
+    ctx.fillStyle = '#9fe3f5'; circ(1.8, -10.3, 1.5);
     // upper wing + struts
     ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-4, -12); ctx.lineTo(-4, 4); ctx.moveTo(8, -12); ctx.lineTo(8, 4); ctx.stroke();
@@ -2603,7 +2819,7 @@ function drawGhosts() {
         ctx.globalAlpha = a * 0.75;
         ctx.translate(g.x + Math.sin(g.t * 3) * 6, g.y);
         ctx.scale(0.9, 0.9);
-        drawHamsterBody({ body: '#f4f6ff', dark: '#c8cce0' }, null, { blink: true, hurt: false, flap: 0 });
+        drawHedgehogBody({ quill: '#dfe4f6', tip: '#ffffff', face: '#f4f6ff' }, null, { blink: true, hurt: false, flap: 0 });
         ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.ellipse(0, -15, 7, 2.2, 0, 0, TAU); ctx.stroke();
         ctx.restore();
@@ -2656,7 +2872,7 @@ function outlinedText(text, x, y, fill, size, align = 'center') {
 
 function drawLabels() {
     const z = zoom();
-    for (const h of hamsters) {
+    for (const h of hedgehogs) {
         if (!h.alive) continue;
         const [sx, sy] = w2s(h.x, h.y);
         if (sx < -60 || sx > cssW + 60 || sy < -60 || sy > cssH + 60) continue;
@@ -2704,7 +2920,7 @@ function drawHUD() {
         ctx.fillStyle = t.color; roundRect(14, y + 13, Math.max(0, w * clamp(total / maxTotal, 0, 1.5)), 6, 3); ctx.fill();
         ctx.font = HUD_FONT(11); ctx.textAlign = 'left'; ctx.fillStyle = t.light;
         ctx.fillText(`${t.name}${t.cpu ? ' (CPU)' : ''}`, 15, y + 11);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${alive}🐹`, w + 13, y + 11);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${alive}🦔`, w + 13, y + 11);
         if (i === turnTeam && matchOn) { ctx.fillStyle = t.color; circ(w + 24, y + 11, 4 + Math.sin(time * 6)); }
     });
     // timer
@@ -2742,7 +2958,7 @@ function drawHUD() {
     let lines = [`${w.name.toUpperCase()}  ${ammo === Infinity ? '∞' : '×' + ammo}`];
     if (w.fuse) lines.push(`FUSE ${team.fuse}s${humanTurn && !isTouch ? '  [F]' : ''}`);
     if (jet) lines = [`JETPACK FUEL ${Math.max(0, jet.fuel).toFixed(1)}`];
-    if (fired && projectiles.some(p => p.kind === 'cheese' && p.owner === active) && humanTurn) lines.push(isTouch ? 'FIRE = DETONATE' : 'SPACE = DETONATE');
+    if (fired && projectiles.some(p => p.kind === 'apple' && p.owner === active) && humanTurn) lines.push(isTouch ? 'FIRE = DETONATE' : 'SPACE = DETONATE');
     if (targeting && humanTurn) lines.push(isTouch ? 'TAP A TARGET' : 'CLICK A TARGET (OR ARROWS + SPACE)');
     if (weapon === 'shotgun' && shotsFired === 1) lines.push('ONE MORE SHOT!');
     const mmW = isTouch ? 150 : MM_W;
@@ -2768,7 +2984,7 @@ function drawHUD() {
         const wy = my + waterY / H * mh; ctx.fillRect(mx, wy, mw, my + mh - wy);
         ctx.drawImage(minimap, mx, my, mw, mh);
         const k = mw / W;
-        for (const h of hamsters) {
+        for (const h of hedgehogs) {
             if (!h.alive) continue;
             ctx.fillStyle = teams[h.team].color; circ(mx + h.x * k, my + h.y * k, h === active ? 3.5 : 2.4);
             if (h === active) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx + h.x * k, my + h.y * k, 4.5, 0, TAU); ctx.stroke(); }
@@ -2798,8 +3014,8 @@ function render() {
     drawLighthouseBeam();
     drawFlag();
     for (const o of objects) drawObject(o);
-    for (const h of hamsters) if (h.alive && h !== active) drawHamster(h);
-    if (active && active.alive) { drawHamster(active); drawAimUI(active); }
+    for (const h of hedgehogs) if (h.alive && h !== active) drawHedgehog(h);
+    if (active && active.alive) { drawHedgehog(active); drawAimUI(active); }
     for (const p of projectiles) drawProjectile(p);
     drawParticles();
     drawWater(true);
@@ -2844,7 +3060,7 @@ document.addEventListener('keydown', (e) => {
     if (document.getElementById('weapons').classList.contains('open')) {
         e.preventDefault();
         if (k === 'Tab' || k === 'q' || k === 'Q') closeWeapons();
-        else if (/^[0-9]$/.test(k) || k === 'j' || k === 'J') {
+        else if (/^[0-9jJrR]$/.test(k)) {
             const w = WEAP_LIST.find(x => x.key === k.toUpperCase());
             if (w) { closeWeapons(); selectWeapon(w.id); }
         }
@@ -2865,6 +3081,7 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'Tab' || k === 'q' || k === 'Q') { e.preventDefault(); openWeapons(); }
     else if (k === 'f' || k === 'F') { if (humanCanAct() || (phase === 'intro' && !ai)) cycleFuse(); }
     else if (k === 'j' || k === 'J') selectWeapon('jetpack');
+    else if (k === 'r' || k === 'R') selectWeapon('roll');
     else if (/^[0-9]$/.test(k)) { const w = WEAP_LIST.find(x => x.key === k); if (w) selectWeapon(w.id); }
 });
 document.addEventListener('keyup', (e) => {
@@ -2996,7 +3213,7 @@ document.getElementById('start').addEventListener('click', () => {
 });
 function openSetup() {
     matchOn = false; phase = 'title'; paused = false; active = null; ai = null;
-    hamsters = []; objects = []; projectiles = []; pend = [];
+    hedgehogs = []; objects = []; projectiles = []; pend = [];
     pauseEl.classList.remove('open'); overEl.classList.remove('open'); weaponsEl.classList.remove('open');
     setupEl.classList.add('open');
     document.getElementById('pausebtn').style.display = 'none';
@@ -3014,6 +3231,7 @@ function openWeapons() {
     WEAP_LIST.forEach(w => {
         const b = document.createElement('button');
         b.className = 'wbtn' + (w.id === weapon ? ' sel' : '');
+        if (w.id === 'skip') b.style.gridColumn = '1 / -1';
         const am = team.ammo[w.id];
         b.disabled = !(am > 0);
         b.innerHTML = `<span class="ky">${w.key}</span><span class="am">${am === Infinity ? '∞' : '×' + am}</span><span class="ic">${w.icon}</span><span class="nm">${w.name.toUpperCase()}</span>`;
@@ -3088,9 +3306,10 @@ setTimeout(() => {
 // Test hooks (harmless in normal play)
 window.__hh = {
     get state() { return { phase, matchOn, round, turnTeam, active: active && active.name, weapon, wind, waterY,
-        hamsters: hamsters.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded })),
+        hedgehogs: hedgehogs.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded, curled: h.curled, rolling: !!h.rolling })),
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
+    get hogs() { return hedgehogs; }, get activeHog() { return active; },
     step(n) { for (let i = 0; i < n; i++) update(DT); updateCamera(0.5); },
     focus(x, y) { cam.x = cam.tx = x - viewW() / 2; cam.y = cam.ty = y - viewH() / 2; camFree = 5; clampCam(); },
 };

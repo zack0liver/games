@@ -228,29 +228,32 @@ Drag a cartridge into the console (or tap one) to play.
    propellers) and a postcard on its intro card. Set a best time and your
    **ghost** skis with you on the next attempt.
 
-12. **Hamster Havoc**  
-   Direct link: [https://zack0liver.github.io/games/index_hamster_havoc.html](https://zack0liver.github.io/games/index_hamster_havoc.html)  
-   A turn-based team artillery brawl between two crews of pirate hamsters
-   (Red Cheeks vs Blue Whiskers, 3-5 each), fought over one big hand-built,
+12. **Hedgehog Havoc**  
+   Direct link: [https://zack0liver.github.io/games/index_hedgehog_havoc.html](https://zack0liver.github.io/games/index_hedgehog_havoc.html)  
+   A turn-based team artillery brawl between two crews of pirate hedgehogs
+   (Red Quills vs Blue Bristles, 3-5 each), fought over one big hand-built,
    fully destructible island: **Skull Rock Cove**. A striped lighthouse with a
    sweeping beam on the western cliff (with a cave and a sealed treasure
    pocket), a grassy valley, the giant Skull Rock with glowing eye sockets and
    a tunnel through its teeth, a floating crystal island and stepping stones
-   overhead, a palm meadow and beach, and the wreck of *The Squeaky*: a
+   overhead, a palm meadow and beach, and the wreck of *The Prickly*: a
    pirate ship with a crow's nest, a torn sail, and a gold-filled hold
    under a broken deck. Every shot carves the terrain pixel by pixel, and
-   anything that falls in the sea is out. On your turn walk, jump or
+   anything that falls in the sea is out. Hedgehogs curl into spiky balls
+   when they get blasted or take a big fall. On your turn walk, jump or
    backflip, aim, and hold to charge: Rocket (rides the wind), Grenade
    (bouncy, 1-5 s fuse), Cluster Bomb, two-shot Shotgun, Bonk Hammer,
-   Dynamite, Mines, a rolling **Cheese Wheel** that hops walls (detonate it
-   any time), Air Strike (a hamster biplane drops five missiles), Teleport
-   and Jetpack. After firing you get a few seconds to run. Powder kegs chain
+   **Spike Roll** (curl up and bowl over anyone in your path), Dynamite,
+   Mines, a **Rolling Apple** that hops walls (detonate it any time), Air
+   Strike (a hedgehog biplane drops five missiles), Teleport and Jetpack.
+   After firing you get a few seconds to run. Powder kegs chain
    explosions, parachute crates bring health and weapons, two treasure
    chests are hidden in the level, and from round 10 the tide rises until
    someone wins. Play 1P vs a CPU (easy/normal/hard), 2P pass-and-play, or
    watch CPU vs CPU. PC: arrows to walk/aim, SPACE fire, ENTER jump,
-   BACKSPACE backflip, TAB weapons, F fuse; drag to look around, wheel to
-   zoom. Phones get on-screen buttons, drag to pan and pinch to zoom.
+   BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
+   around, wheel to zoom. Phones get on-screen buttons, drag to pan and
+   pinch to zoom.
 
 ## Planned Enhancements
 
@@ -281,14 +284,17 @@ Drag a cartridge into the console (or tap one) to play.
   would be a separate overlay layer), and CPU players that deliberately
   blast a hole under an enemy instead of only aiming at the tank.
 
-### Hamster Havoc
+### Hedgehog Havoc
 
 - **More levels**: Skull Rock Cove is the first battlefield. Ideas for the
   next ones: a candy kitchen counter, a snowy mountain observatory, and a
   junkyard of giant toys, each with its own hazards, then a level picker on
   the setup screen.
 - **Grappling hook** and placeable planks for movement puzzles.
-- **More than two teams** (3-4 crews) and custom team/hamster names.
+- **More than two teams** (3-4 crews) and custom team/hedgehog names.
+- **More animal crews** to pick from, each with its own signature move:
+  frogs (long tongue grab), penguins (belly slide), pufferfish (puff up to
+  float).
 
 ### Galaga
 
