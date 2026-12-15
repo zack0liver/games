@@ -240,13 +240,23 @@ guide has the free, no-credit-card steps.
    Direct link: [https://zack0liver.github.io/games/index_hedgehog_havoc.html](https://zack0liver.github.io/games/index_hedgehog_havoc.html)  
    A turn-based team artillery brawl between two crews of pirate hedgehogs
    (Red Quills vs Blue Bristles, 3-5 each), fought over one big hand-built,
-   fully destructible island: **Skull Rock Cove**. A striped lighthouse with a
+   fully destructible battlefield. There are three to pick from on the setup
+   screen (or RANDOM): **Skull Rock Cove**, A striped lighthouse with a
    sweeping beam on the western cliff (with a cave and a sealed treasure
    pocket), a grassy valley, the giant Skull Rock with glowing eye sockets and
    a tunnel through its teeth, a floating crystal island and stepping stones
    overhead, a palm meadow and beach, and the wreck of *The Prickly*: a
    pirate ship with a crow's nest, a torn sail, and a gold-filled hold
-   under a broken deck. Every shot carves the terrain pixel by pixel, and
+   under a broken deck. **Prairie Burrows** is rolling grassland over two
+   networks of prairie-dog tunnels (ramps down from the surface, deep
+   chambers with treasure and powder kegs, and shafts down through a red
+   mesa and butte), with a windmill, a red barn with a hay loft, and a rope
+   bridge over a creek canyon. **Lunar Outpost** has half gravity (jumps go
+   twice as high and blasts fling hogs much further): a grey moon with
+   craters, a lava tube and a dome base, a red planet with a space shuttle
+   on its launch pad, a second shuttle floating in the middle with its
+   cargo bay open, a little moon up top and asteroids to hop across. Fall
+   off and you drift into the void. Every shot carves the terrain pixel by pixel, and
    anything that falls in the sea is out. Hedgehogs curl into spiky balls
    when they get blasted or take a big fall. On your turn walk, jump or
    backflip (tap for a hop, hold for a big leap), aim, and hold to charge.
@@ -274,7 +284,8 @@ guide has the free, no-credit-card steps.
    last power, a faint ghost of your team's last shot, tap-to-nudge and
    SHIFT fine aim, and drag from your hedgehog to point the aim (great on
    phones). Phones get on-screen buttons, drag to pan and
-   pinch to zoom.  
+   pinch to zoom. A **Controls** screen lists every key and touch button
+   (CONTROLS on the setup screen or pause menu, the ? button, or H).  
    **Practice Range** (button on the setup screen) has two drills with
    unlimited ammo. *Target Practice*: ten classic red-and-white bullseye
    targets placed above and below you (in the cave behind you, down in the
@@ -306,10 +317,11 @@ guide has the free, no-credit-card steps.
 
 ### Hedgehog Havoc
 
-- **More levels**: Skull Rock Cove is the first battlefield. Ideas for the
-  next ones: a candy kitchen counter, a snowy mountain observatory, and a
-  junkyard of giant toys, each with its own hazards, then a level picker on
-  the setup screen.
+- **More levels**: Skull Rock Cove, Prairie Burrows and Lunar Outpost are
+  done. Ideas for the next ones: a candy kitchen counter, a snowy mountain
+  observatory, and a junkyard of giant toys, each with its own hazards.
+- **Practice Range on every level**: the drills only use Skull Rock Cove so
+  far.
 - **Grappling hook** and placeable planks for movement puzzles.
 - **More than two teams** (3-4 crews) and custom team/hedgehog names.
 - **More animal crews** to pick from, each with its own signature move:
