@@ -316,7 +316,9 @@
                 <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> walk &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> aim (tap to nudge, hold <kbd>SHIFT</kbd> for fine aim) &middot; or drag from your hedgehog to point the aim</li>
                 <li>The dotted arc shows where your shot starts to fly (with wind), a red &times; marks a hit inside it, and your last shot's path stays faintly on screen</li>
                 <li><kbd>SPACE</kbd> fire &mdash; hold to charge power, let go to throw</li>
-                <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher)</li>
+                <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher). Tap to hop, hold for a big leap</li>
+                <li>Each turn has a MOVE bar: walking and jumping use it up, so pick your spot, then aim. Running away after you fire is free. The POWER bar fills while you hold fire</li>
+                <li>Mines: hold fire to throw one like a grenade. It arms after 2.5 s, then blows when anyone comes close</li>
                 <li><kbd>TAB</kbd> weapon menu (or keys <kbd>1</kbd>&ndash;<kbd>0</kbd>, <kbd>J</kbd>, <kbd>R</kbd>) &middot; <kbd>F</kbd> grenade fuse</li>
                 <li><kbd>R</kbd> Spike Roll: curl into a prickly ball and bowl your enemies over</li>
                 <li>Drag the map to look around, mouse wheel or <kbd>+</kbd><kbd>&minus;</kbd> to zoom, <kbd>Z</kbd> for the whole-island view, <kbd>C</kbd> to re-center. Click or tap the minimap to look there</li>
@@ -1083,11 +1085,11 @@ const WEAP_LIST = [
     { id: 'hammer', name: 'Bonk Hammer', icon: '🔨', key: '5', ammo: Infinity, retreat: 3, desc: 'Walk right up and launch a neighbor. Aim sets the angle.' },
     { id: 'roll', name: 'Spike Roll', icon: '🦔', key: 'R', ammo: Infinity, retreat: 2, desc: 'Curl into a prickly ball and roll forward, bowling over anyone in the way. Hops one wall.' },
     { id: 'dynamite', name: 'Dynamite', icon: '🧨', key: '6', ammo: 1, drop: true, retreat: 5, desc: 'Drop it and RUN. Enormous blast.' },
-    { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, retreat: 4, desc: 'Arms after a moment. Anyone who wanders close sets it off.' },
+    { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, charge: true, speed: 520, retreat: 4, desc: 'Hold to throw it like a grenade. It arms after 2.5 s, then anyone who comes close sets it off. Lob it next to an enemy, or guard a doorway.' },
     { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
     { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. One per match, so save it!' },
-    { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! SPACE or ↑ to thrust, ←→ to steer. You can still fire after.' },
+    { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! Hold SPACE or ↑ (FIRE on phones) to thrust, ←→ to steer. Lands itself when you touch down, or press JUMP to switch it off. You can still fire after.' },
     { id: 'skip', name: 'Skip Turn', icon: '💤', key: '', ammo: Infinity, desc: 'Pass the turn.' },
 ];
 const WEAP = Object.fromEntries(WEAP_LIST.map(w => [w.id, w]));
@@ -1524,7 +1526,8 @@ function doFire(wid, aim, pw, target) {
             sfx.throw();
             break;
         case 'mine': {
-            const o = { type: 'mine', x: h.x + h.face * 10, y: h.y - 2, vx: h.face * 50, vy: -80, r: 5, rest: false, armed: false, armT: 2.5, fuseT: null, beepT: 0 };
+            const m = muzzle(h, aim), v = aimVec(h, aim), s = w.speed * pw;
+            const o = { type: 'mine', x: m.x, y: m.y, vx: v.x * s, vy: v.y * s, r: 5, rest: false, armed: false, armT: 2.5, fuseT: null, beepT: 0, owner: h };
             objects.push(o); sfx.throw();
             break;
         }
@@ -1708,7 +1711,7 @@ function beginTurn() {
     active = nextMember(team);
     turnsTaken++;
     wind = clamp((Math.random() * 2 - 1) * (0.25 + 0.75 * Math.random()), -1, 1);
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     weapon = team.ammo[team.weapon] > 0 ? team.weapon : 'rocket';
     turnTimer = parseInt(settings.time, 10); retreatT = 0; lastTick = 0;
     let sub = '';
@@ -1724,7 +1727,7 @@ function beginTurn() {
 
 function loseControl() {
     if (phase !== 'play') return;
-    charging = false; targeting = false; jet = null;
+    charging = false; targeting = false; jet = null; jumpCh = null;
     if (active) { active.walking = false; if (active.rolling) { active.rolling = null; active.curlHold = 0.3; } }
     phase = 'settle'; settleT = 0;
     updateTouchVisibility();
@@ -1820,6 +1823,7 @@ function update(dt) {
     time += dt;
     waterY += clamp(waterTarget - waterY, -18 * dt, 18 * dt);
     updateAmbient(dt);
+    if (tiredT > 0) tiredT -= dt;
     if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) bannerEl.classList.remove('show'); }
     if (!levelReady) return;
 
@@ -1908,10 +1912,12 @@ function updateHedgehog(h, dt) {
         else if (sp > 260) h.spin += h.vx * dt * 0.03;
         if (c) {
             if (c.impact > 120) sfx.bounce(c.impact);
-            if (c.impact > 440 && !(jet && h === active)) {
-                const dmg = Math.round((c.impact - 440) * 0.1);
+            const hurtAt = h.softLand ? 600 : 440;
+            if (c.impact > hurtAt && !(jet && h === active)) {
+                const dmg = Math.round((c.impact - hurtAt) * 0.1);
                 if (dmg > 0) damageHedgehog(h, dmg, -1);
             }
+            if (c.normal.y < -0.5) h.softLand = false;
             if (c.normal.y < -0.5 && (h.rolling || Math.hypot(h.vx, h.vy) < 90)) {
                 h.grounded = true; h.vx = 0; h.vy = 0; if (!h.curled) h.spin = 0;
             }
@@ -2078,6 +2084,12 @@ function controlHuman(dt) {
         if (input.up) h.aim = Math.min(1.55, h.aim + sp * dt);
         if (input.down) h.aim = Math.max(-1.55, h.aim - sp * dt);
     } else aimHoldT = 0;
+    if (jumpCh) {
+        jumpCh.t += dt;
+        if (jumpCh.t >= JUMP_HOLD || !h.grounded) releaseJump();
+        h.walking = false;
+        return;
+    }
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (dir && !charging) {
         h.face = dir; moved = true; camFree = 0;
@@ -2085,20 +2097,49 @@ function controlHuman(dt) {
     } else h.walking = false;
 }
 function walkStep(h, dir, dt) {
+    const capped = moveCapped(h);
+    if (capped && moveLeft <= 0) { h.walking = false; h.walkAcc = 0; if (!ai) tired(h); return; }
     h.walking = true; h.walkT += dt;
     h.walkAcc += WALK * dt;
     while (h.walkAcc >= 1) {
         h.walkAcc -= 1;
+        if (capped) { if (moveLeft <= 0) { h.walkAcc = 0; break; } moveLeft -= 1; }
         const r = groundMove(h, dir, 7);
         if (r === 'fall') { h.grounded = false; h.vx = dir * 55; h.vy = 0; h.walkAcc = 0; break; }
         if (r === 'blocked') { h.walkAcc = 0; break; }
     }
 }
-function jump(back) {
+// Movement budget: each turn you can walk about MOVE_MAX pixels (jumps cost a chunk) before you have to stop and shoot.
+// It only counts before you fire (running for cover afterwards is free) and never in the practice range.
+const MOVE_MAX = 340, JUMP_COST = 40, FLIP_COST = 50, JUMP_HOLD = 0.45;
+let moveLeft = MOVE_MAX, tiredT = 0, jumpCh = null;
+const moveCapped = (h) => h === active && matchOn && !fired && !practice;
+function tired(h) {
+    if (tiredT > 0) return;
+    tiredT = 1.2; sfx.deny();
+    floater(h.x, h.y - 34, 'OUT OF MOVES! AIM AND FIRE', '#ffb0a0');
+}
+// Jumps charge while the button is held: tap for a hop, hold for a big leap.
+function startJump(back) {
+    const h = active;
+    if (!h || !h.grounded || charging || h.rolling || jet || jumpCh) return;
+    jumpCh = { back, t: 0 };
+}
+function releaseJump() {
+    if (!jumpCh) return;
+    const { back, t } = jumpCh; jumpCh = null;
+    jump(back, clamp(t / JUMP_HOLD, 0, 1));
+}
+function jump(back, k = 0) {
     const h = active;
     if (!h || !h.grounded || charging || h.rolling) return;
-    if (back) { h.vx = -h.face * 55; h.vy = -365; } else { h.vx = h.face * 125; h.vy = -255; }
-    h.grounded = false; h.y -= 2; h.walking = false;
+    const cost = (back ? FLIP_COST : JUMP_COST) * (1 + k * 0.6);
+    if (moveCapped(h)) {
+        if (moveLeft < cost * 0.5) { tired(h); return; }
+        moveLeft = Math.max(0, moveLeft - cost);
+    }
+    if (back) { h.vx = -h.face * (55 + 20 * k); h.vy = -(365 + 55 * k); } else { h.vx = h.face * (125 + 45 * k); h.vy = -(255 + 105 * k); }
+    h.grounded = false; h.y -= 2; h.walking = false; h.softLand = true;   // your own jumps land softly (a real cliff drop still hurts)
     moved = true; camFree = 0;
     sfx.jump();
 }
@@ -2108,6 +2149,7 @@ function updateJet(h, dt) {
     let up, dir;
     if (ai) { up = ai.jetUp; dir = ai.jetDir || 0; }
     else { up = input.up || input.fire; dir = (input.right ? 1 : 0) - (input.left ? 1 : 0); }
+    jet.idle = up ? 0 : (jet.idle || 0) + dt;
     if (jet.fuel > 0 && up) {
         h.vy -= 1000 * dt; jet.fuel -= dt;
         if (h.grounded) { h.grounded = false; h.y -= 2; }
@@ -2117,7 +2159,15 @@ function updateJet(h, dt) {
     if (jet.fuel > 0 && dir) { h.vx += dir * 520 * dt; h.face = dir; jet.fuel -= dt * 0.35; }
     h.vx *= Math.pow(0.45, dt);
     h.vx = clamp(h.vx, -230, 230); h.vy = Math.max(h.vy, -280);
-    if ((h.grounded && jet.age > 0.35) || jet.fuel <= 0) jet = null;
+    // Landed? The normal landing check skips the active jetpacker, so on a ledge, slope or deck it could
+    // sit "airborne" forever with the jetpack still on (no walking, no firing). Settle it here.
+    if (!h.grounded && !up && jet.age > 0.35 && Math.hypot(h.vx, h.vy) < 45 && supportBelow(h.x, h.y, h.r)) {
+        h.grounded = true; h.vx = h.vy = 0; if (!h.curled) h.spin = 0;
+    }
+    if ((h.grounded && jet.age > 0.35) || jet.fuel <= 0 || (jet.idle > 0.5 && Math.hypot(h.vx, h.vy) < 25)) {
+        jet = null;
+        if (h.alive) floater(h.x, h.y - 30, 'JETPACK OFF', '#e0e8ff');
+    }
     camFree = 0;
 }
 
@@ -2447,7 +2497,7 @@ function practiceHog(spot) {
 
 function beginPracticeTurn() {
     active = practice.me; turnTeam = 0; ai = null;
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     weapon = teams[0].weapon;
     turnTimer = Infinity; retreatT = 0; lastTick = 0;
     if (WIND_MODES[practice.windMode].v === null) wind = windValue();
@@ -2579,7 +2629,7 @@ function startWave(i) {
     practice.captain = c;
     wind = windValue();
     active = me; turnTeam = 0; ai = null;
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     turnTimer = wv.time; retreatT = 0; lastTick = 0;
     practice.stage = 'intro';
     phase = 'intro'; introT = 2.4;
@@ -2674,7 +2724,7 @@ function updateCover(dt) {
 function showDrillDone() {
     const P = practice;
     phase = 'over'; overT = -5; matchOn = false;
-    charging = false; targeting = false; jet = null;
+    charging = false; targeting = false; jet = null; jumpCh = null;
     updateTouchVisibility();
     const title = document.getElementById('dd-title'), sub = document.getElementById('dd-sub'), tbl = document.getElementById('dd-stats');
     const other = document.getElementById('dd-other');
@@ -3194,7 +3244,7 @@ function drawAimUI(h) {
         ctx.globalAlpha = 1;
         return;
     }
-    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'mine' || weapon === 'apple') return;
+    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'apple') return;
     const v = aimVec(h, h.aim);
     const cx = h.x + v.x * 70, cy = h.y + v.y * 70;
     const col = teams[h.team].color;
@@ -3246,7 +3296,8 @@ function drawAimPreview(h, v, col) {
     const team = teams[h.team], wid = weapon, w = WEAP[wid];
     const pw = charging ? Math.max(0.08, power) : ((team.lastPw && team.lastPw[wid]) || 0.6);
     const m = muzzle(h, h.aim), sp = w.speed * pw;
-    const p = makeProj(wid, m.x, m.y, v.x * sp, v.y * sp, h, wid === 'rocket' ? {} : { r: 4, e: 0.45, fr: 0.82, fuse: 99 });
+    const p = wid === 'mine' ? makeProj('grenade', m.x, m.y, v.x * sp, v.y * sp, h, { r: 5, e: 0.2, fr: 0.6, fuse: 99 })
+        : makeProj(wid, m.x, m.y, v.x * sp, v.y * sp, h, wid === 'rocket' ? {} : { r: 4, e: 0.45, fr: 0.82, fuse: 99 });
     ctx.save();
     let hit = null;
     const steps = Math.round(PREVIEW_T / DT);
@@ -3622,7 +3673,8 @@ function drawHUD() {
     if (weapon === 'shotgun' && shotsFired === 1) lines.push('ONE MORE SHOT!');
     if (practice && practice.drill === 'cover') { icon = '🛡️'; lines = ['TAKE COVER!', isTouch ? 'WALK ◀ ▶  ·  JUMP / FLIP' : '←→ WALK  ·  ENTER JUMP  ·  BKSP FLIP']; }
     const mmW = isTouch ? 150 : MM_W;
-    let pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250; const ph = 26 + lines.length * 17;
+    const bars = !(practice && practice.drill === 'cover');   // MOVE + POWER meters for the turn
+    let pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250; const ph = 26 + lines.length * 17 + (bars ? 34 : 0);
     let px = 10, py = isTouch ? (practice ? Math.max(104, pbarBottom + 8) : 104) : cssH - ph - 10;
     if (practice && isTouch && cssH < 500) {   // landscape phone: the practice bar fills the top-left, so sit bottom-centre between the thumb buttons
         const l = document.getElementById('tb-up').getBoundingClientRect().right || 220;
@@ -3635,6 +3687,27 @@ function drawHUD() {
     ctx.strokeStyle = team.color; ctx.lineWidth = 2; roundRect(px, py, pw, ph, 8); ctx.stroke();
     ctx.font = '22px serif'; ctx.textAlign = 'left'; ctx.fillText(icon, px + 8, py + 28);
     lines.forEach((l, i) => outlinedText(l, px + 42, py + 20 + i * 17, i === 0 ? '#fff' : '#ffe2b0', i === 0 ? 14 : 12, 'left'));
+    if (bars) {
+        const bx = px + 62, bw = pw - 62 - 46, by0 = py + 22 + lines.length * 17;
+        const bar = (y, label, frac, fill, txt, marker) => {
+            outlinedText(label, px + 10, y + 8, '#ffe2b0', 10, 'left');
+            ctx.fillStyle = 'rgba(255,255,255,0.14)'; roundRect(bx, y, bw, 9, 4); ctx.fill();
+            if (frac > 0) { ctx.fillStyle = fill; roundRect(bx, y, Math.max(4, bw * clamp(frac, 0, 1)), 9, 4); ctx.fill(); }
+            if (marker != null) { ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * clamp(marker, 0, 1) - 1, y - 2, 2, 13); }
+            outlinedText(txt, px + pw - 8, y + 8, '#fff', 10, 'right');
+        };
+        // MOVE (or jetpack FUEL while flying)
+        if (jet) bar(by0, 'FUEL', jet.fuel / 4.5, '#6fd0ff', jet.fuel.toFixed(1) + 's');
+        else if (practice || fired) bar(by0, 'MOVE', 1, fired && !practice ? 'rgba(125,255,138,0.45)' : '#7dff8a', fired && !practice ? 'RUN!' : '∞');
+        else {
+            const f = moveLeft / MOVE_MAX;
+            bar(by0, 'MOVE', f, f > 0.5 ? '#7dff8a' : f > 0.2 ? '#ffd84a' : '#ff6a4a', f <= 0 ? 'TIRED' : Math.round(f * 100) + '%');
+        }
+        // POWER: live while charging, with a tick at the power you used last time
+        const lp = team.lastPw && team.lastPw[weapon];
+        if (w.charge) bar(by0 + 15, 'POWER', charging ? power : 0, `hsl(${60 - power * 60},100%,55%)`, charging ? Math.round(power * 100) + '%' : (lp ? 'last ' + Math.round(lp * 100) : 'HOLD'), lp || null);
+        else bar(by0 + 15, 'POWER', 0, '#fff', '—');
+    }
     // hint
     if (!isTouch && humanTurn && phase === 'play' && !fired && cssW > 760 && !(practice && practice.drill === 'cover')) {
         ctx.globalAlpha = 0.85;
@@ -3688,7 +3761,14 @@ function render() {
     if (targets.length) drawTargets();
     if (practice) drawTrails(); else drawLastShot();
     for (const h of hedgehogs) if (h.alive && h !== active) drawHedgehog(h);
-    if (active && active.alive) { drawHedgehog(active); drawAimUI(active); }
+    if (active && active.alive) {
+        drawHedgehog(active); drawAimUI(active);
+        if (jumpCh) {   // jump wind-up meter beside the hedgehog
+            const k = clamp(jumpCh.t / JUMP_HOLD, 0, 1), x = active.x - active.face * 17, y = active.y + 9;
+            ctx.fillStyle = 'rgba(20,10,6,0.7)'; ctx.fillRect(x - 3, y - 27, 6, 28);
+            ctx.fillStyle = `hsl(${120 - k * 80},90%,55%)`; ctx.fillRect(x - 2, y - 26 * k, 4, 26 * k);
+        }
+    }
     for (const p of projectiles) drawProjectile(p);
     drawParticles();
     drawWater(true);
@@ -3752,8 +3832,8 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'ArrowUp' || k === 'w' || k === 'W') { input.up = true; e.preventDefault(); }
     else if (k === 'ArrowDown' || k === 's' || k === 'S') { input.down = true; e.preventDefault(); }
     else if (k === ' ') { e.preventDefault(); if (!e.repeat) { input.fire = true; fireDown(); } }
-    else if (k === 'Enter') { e.preventDefault(); if (humanCanAct()) { if (jet) jet = null; else jump(false); } }
-    else if (k === 'Backspace') { e.preventDefault(); if (humanCanAct()) jump(true); }
+    else if (k === 'Enter') { e.preventDefault(); if (!e.repeat && humanCanAct()) { if (jet) jet = null; else startJump(false); } }
+    else if (k === 'Backspace') { e.preventDefault(); if (!e.repeat && humanCanAct()) startJump(true); }
     else if (k === 'Tab' || k === 'q' || k === 'Q') { e.preventDefault(); openWeapons(); }
     else if (k === 'f' || k === 'F') { if (humanCanAct() || (phase === 'intro' && !ai)) cycleFuse(); }
     else if (k === 'j' || k === 'J') selectWeapon('jetpack');
@@ -3768,6 +3848,7 @@ document.addEventListener('keyup', (e) => {
     else if (k === 'ArrowUp' || k === 'w' || k === 'W') input.up = false;
     else if (k === 'ArrowDown' || k === 's' || k === 'S') input.down = false;
     else if (k === ' ') { input.fire = false; if (humanCanAct()) releaseFire(); }
+    else if (k === 'Enter' || k === 'Backspace') releaseJump();
 });
 window.addEventListener('blur', () => { input.left = input.right = input.up = input.down = input.fire = false; if (humanCanAct() && charging) releaseFire(); });
 
@@ -3874,8 +3955,8 @@ bindHold('tb-right', () => input.right = true, () => input.right = false);
 bindHold('tb-up', () => input.up = true, () => input.up = false);
 bindHold('tb-down', () => input.down = true, () => input.down = false);
 bindHold('tb-fire', () => { input.fire = true; fireDown(); }, () => { input.fire = false; if (humanCanAct()) releaseFire(); });
-bindHold('tb-jump', () => { if (humanCanAct()) { if (jet) jet = null; else jump(false); } });
-bindHold('tb-flip', () => { if (humanCanAct()) jump(true); });
+bindHold('tb-jump', () => { if (humanCanAct()) { if (jet) jet = null; else startJump(false); } }, () => releaseJump());
+bindHold('tb-flip', () => { if (humanCanAct()) startJump(true); }, () => releaseJump());
 bindHold('tb-weapon', () => openWeapons());
 bindHold('tb-fuse', () => cycleFuse());
 function updateTouchVisibility() {
@@ -4046,7 +4127,7 @@ window.__hh = {
         hedgehogs: hedgehogs.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded, curled: h.curled, rolling: !!h.rolling })),
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
-    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get teams() { return teams; },
+    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get jet() { return jet; }, get objs() { return objects; }, get moveLeft() { return moveLeft; }, get fired() { return fired; }, get teams() { return teams; },
     surfaceYAt, solid, w2s, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
     testFire(wid, face, aim, pw, target) { if (!active) return false; active.face = face; active.aim = aim; weapon = wid; return doFire(wid, aim, pw, target); },
     get targets() { return targets; },

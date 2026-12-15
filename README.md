@@ -249,12 +249,17 @@ guide has the free, no-credit-card steps.
    under a broken deck. Every shot carves the terrain pixel by pixel, and
    anything that falls in the sea is out. Hedgehogs curl into spiky balls
    when they get blasted or take a big fall. On your turn walk, jump or
-   backflip, aim, and hold to charge: Rocket (rides the wind), Grenade
+   backflip (tap for a hop, hold for a big leap), aim, and hold to charge.
+   A **MOVE bar** shows how much walking you have left this turn (jumps use
+   some; you can run freely after firing) and a **POWER bar** shows your
+   charge with a tick at your last power. Weapons: Rocket (rides the wind), Grenade
    (bouncy, 1-5 s fuse), Cluster Bomb, two-shot pellet Shotgun (brutal up close), Bonk Hammer,
    **Spike Roll** (curl up and bowl over anyone in your path), Dynamite,
-   Mines, a **Rolling Apple** that hops walls (detonate it any time), Air
+   Mines (thrown like a grenade; they arm after 2.5 s and go off when
+   anyone comes near, so lob one beside an enemy or guard a doorway), a **Rolling Apple** that hops walls (detonate it any time), Air
    Strike (a hedgehog biplane drops five missiles), Teleport (one per team
-   per match) and Jetpack.
+   per match) and Jetpack (lands itself when you touch down, or press JUMP
+   to switch it off).
    After firing you get a few seconds to run. Powder kegs chain
    explosions, parachute crates bring health and weapons, two treasure
    chests are hidden in the level, and from round 10 the tide rises until
