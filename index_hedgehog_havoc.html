@@ -258,6 +258,41 @@
     .drillcard .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 2.1rem; }
     .drillcard b { display: block; font-family: var(--hud-font); font-weight: normal; font-size: 1.15rem; letter-spacing: 1px; color: var(--gold); margin-bottom: 2px; }
     .stats td.good { color: #7dff8a; }
+    #helpbtn {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        right: calc(max(10px, env(safe-area-inset-right)) + 92px);
+        z-index: 500;
+        width: 38px; height: 34px;
+        font-family: var(--hud-font); font-size: 1.15rem;
+        background: rgba(40, 20, 10, 0.75);
+        border: 2px solid var(--gold);
+        border-radius: 10px;
+        color: var(--gold);
+        cursor: pointer;
+        display: none;
+        touch-action: manipulation;
+    }
+    #controls { z-index: 600; }
+    #controls .panel { width: min(860px, 97vw); }
+    .ctl-cols { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; text-align: left; }
+    .ctl { flex: 1 1 340px; background: rgba(30, 15, 6, 0.45); border: 2px solid rgba(245, 197, 66, 0.5); border-radius: 14px; padding: 8px 10px 6px; }
+    .ctl h3 { margin: 0 0 6px; font-weight: normal; font-size: 1.1rem; letter-spacing: 1px; color: var(--gold); text-align: center; }
+    .ctl table { width: 100%; border-collapse: collapse; font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 0.88rem; color: #ffeccc; }
+    .ctl td { padding: 4px 4px; vertical-align: middle; border-top: 1px solid rgba(245, 197, 66, 0.15); }
+    .ctl tr:first-child td { border-top: 0; }
+    .ctl td:first-child { white-space: nowrap; width: 1%; padding-right: 10px; text-align: right; }
+    .ctl .tbi { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px;
+        background: rgba(40, 20, 10, 0.8); border: 2px solid rgba(245, 197, 66, 0.85); font-family: var(--hud-font); font-size: 0.8rem; color: var(--cream); }
+    .ctl .tbi.fire { background: rgba(210, 58, 47, 0.85); }
+    .ctl-turn { margin-top: 12px; text-align: left; font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 0.9rem; color: #ffeccc; line-height: 1.45;
+        background: rgba(30, 15, 6, 0.45); border: 2px solid rgba(245, 197, 66, 0.5); border-radius: 14px; padding: 8px 12px; }
+    .ctl-turn b { font-family: var(--hud-font); font-weight: normal; color: var(--gold); letter-spacing: 1px; }
+    .ctl-turn ol { margin: 4px 0 0; padding-left: 22px; }
+    .lvopt { font-size: 0.82rem !important; padding: 8px 10px 5px !important; }
+    #lvdesc { font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 0.85rem; color: #ffe2b0; min-height: 1.2em; margin-bottom: 2px; }
+    .rowbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .rowbtns .big { margin-top: 10px; }
     .stats td.bad { color: #ff7a6a; }
 </style>
 </head>
@@ -266,6 +301,7 @@
 <a id="back-to-arcade" href="index.html" aria-label="Back to arcade">&#8249; ARCADE</a>
 <button id="pausebtn" aria-label="Pause">&#10074;&#10074;</button>
 <button id="mute" aria-label="Mute">&#128266;</button>
+<button id="helpbtn" aria-label="Controls">?</button>
 <div id="banner"></div>
 <div id="pbar">
     <div class="pbtns">
@@ -279,7 +315,16 @@
 <div id="setup" class="overlay open">
     <div class="panel">
         <h1 class="title">HEDGEHOG<br>HAVOC</h1>
-        <div class="sub">The Battle for Skull Rock Cove</div>
+        <div class="sub" id="setup-sub">The Battle for Skull Rock Cove</div>
+
+        <div class="lbl">BATTLEFIELD</div>
+        <div class="row" data-opt="level">
+            <button class="opt lvopt" data-v="cove">&#127965;&#65039; SKULL ROCK COVE</button>
+            <button class="opt lvopt" data-v="prairie">&#127806; PRAIRIE BURROWS</button>
+            <button class="opt lvopt" data-v="moon">&#128640; LUNAR OUTPOST</button>
+            <button class="opt lvopt" data-v="random">&#127922; RANDOM</button>
+        </div>
+        <div id="lvdesc"></div>
 
         <div class="lbl">MODE</div>
         <div class="row" data-opt="mode">
@@ -306,7 +351,7 @@
             <button class="opt" data-v="60">60s</button>
         </div>
         <button id="start" class="big" disabled>SET SAIL!</button>
-        <div><button id="practice-btn" class="big alt" disabled>&#127919; PRACTICE RANGE</button></div>
+        <div class="rowbtns"><button id="practice-btn" class="big alt" disabled>&#127919; PRACTICE RANGE</button><button id="controls-btn" class="big alt">&#127918; CONTROLS</button></div>
         <div id="loading">Building Skull Rock Cove&hellip;</div>
 
         <details id="howto">
@@ -316,7 +361,9 @@
                 <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> walk &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> aim (tap to nudge, hold <kbd>SHIFT</kbd> for fine aim) &middot; or drag from your hedgehog to point the aim</li>
                 <li>The dotted arc shows where your shot starts to fly (with wind), a red &times; marks a hit inside it, and your last shot's path stays faintly on screen</li>
                 <li><kbd>SPACE</kbd> fire &mdash; hold to charge power, let go to throw</li>
-                <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher)</li>
+                <li><kbd>ENTER</kbd> jump forward &middot; <kbd>BACKSPACE</kbd> backflip (higher). Tap to hop, hold for a big leap</li>
+                <li>Each turn has a MOVE bar: walking and jumping use it up, so pick your spot, then aim. Running away after you fire is free. The POWER bar fills while you hold fire</li>
+                <li>Mines: hold fire to throw one like a grenade. It arms after 2.5 s, then blows when anyone comes close</li>
                 <li><kbd>TAB</kbd> weapon menu (or keys <kbd>1</kbd>&ndash;<kbd>0</kbd>, <kbd>J</kbd>, <kbd>R</kbd>) &middot; <kbd>F</kbd> grenade fuse</li>
                 <li><kbd>R</kbd> Spike Roll: curl into a prickly ball and bowl your enemies over</li>
                 <li>Drag the map to look around, mouse wheel or <kbd>+</kbd><kbd>&minus;</kbd> to zoom, <kbd>Z</kbd> for the whole-island view, <kbd>C</kbd> to re-center. Click or tap the minimap to look there</li>
@@ -342,6 +389,7 @@
         <h1 class="title" style="font-size:2.6rem">PAUSED</h1>
         <div class="row" style="flex-direction:column;align-items:center">
             <button class="big" id="resume">RESUME</button>
+            <button class="big alt" id="pause-controls">&#127918; CONTROLS</button>
             <button class="big plain" id="quit">QUIT TO MENU</button>
             <a class="big plain" href="index.html" style="text-decoration:none">ARCADE</a>
         </div>
@@ -367,6 +415,61 @@
         <button class="drillcard" data-drill="targets"><span class="ic">&#127919;</span><b>TARGET PRACTICE</b>Ten red-and-white targets, some high above you and some far below. Try every weapon, learn how much power each shot needs, and go for bullseyes. Change the wind to test it.</button>
         <button class="drillcard" data-drill="cover"><span class="ic">&#128737;&#65039;</span><b>TAKE COVER</b>Captain Thorne fires at you after a countdown: a rocket, then a grenade, then an air strike. Find cover before each shot lands!</button>
         <button class="big plain" id="drills-back">BACK</button>
+    </div>
+</div>
+
+<div id="controls" class="overlay">
+    <div class="panel">
+        <h1 class="title" style="font-size:clamp(2rem, 7vw, 3rem)">CONTROLS</h1>
+        <div class="ctl-cols">
+            <div class="ctl">
+                <h3>&#9000;&#65039; KEYBOARD &amp; MOUSE</h3>
+                <table>
+                    <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>Walk (or <kbd>A</kbd> <kbd>D</kbd>)</td></tr>
+                    <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Aim up / down (or <kbd>W</kbd> <kbd>S</kbd>). Tap to nudge, hold <kbd>SHIFT</kbd> for fine aim</td></tr>
+                    <tr><td>Drag from you</td><td>Point the aim with the mouse</td></tr>
+                    <tr><td><kbd>SPACE</kbd></td><td><b>Fire.</b> Hold to charge power, let go to shoot</td></tr>
+                    <tr><td><kbd>ENTER</kbd></td><td>Jump forward. Tap = hop, hold = big leap. Also switches the jetpack off</td></tr>
+                    <tr><td><kbd>BACKSPACE</kbd></td><td>Backflip (jumps higher)</td></tr>
+                    <tr><td><kbd>TAB</kbd> / <kbd>Q</kbd></td><td>Weapon menu</td></tr>
+                    <tr><td><kbd>1</kbd>&ndash;<kbd>0</kbd> <kbd>J</kbd> <kbd>R</kbd></td><td>Pick a weapon straight away (J jetpack, R Spike Roll)</td></tr>
+                    <tr><td><kbd>F</kbd></td><td>Grenade fuse, 1&ndash;5 seconds</td></tr>
+                    <tr><td>Click the map</td><td>Choose the spot for an Air Strike or Teleport</td></tr>
+                    <tr><td>Drag the map</td><td>Look around. Wheel or <kbd>+</kbd> <kbd>&minus;</kbd> to zoom</td></tr>
+                    <tr><td><kbd>Z</kbd> &middot; <kbd>C</kbd></td><td>Whole-map view &middot; back to your hedgehog</td></tr>
+                    <tr><td>Minimap</td><td>Click it to look there</td></tr>
+                    <tr><td><kbd>P</kbd> / <kbd>ESC</kbd> &middot; <kbd>M</kbd></td><td>Pause &middot; mute</td></tr>
+                    <tr><td><kbd>H</kbd></td><td>Show this screen</td></tr>
+                </table>
+            </div>
+            <div class="ctl">
+                <h3>&#128241; TOUCH</h3>
+                <table>
+                    <tr><td><span class="tbi">&#9664;</span> <span class="tbi">&#9654;</span></td><td>Walk</td></tr>
+                    <tr><td><span class="tbi">&#9650;</span> <span class="tbi">&#9660;</span></td><td>Aim up / down. Tap to nudge</td></tr>
+                    <tr><td>Drag from you</td><td>Point the aim with your finger</td></tr>
+                    <tr><td><span class="tbi fire">FIRE</span></td><td><b>Fire.</b> Hold to charge power, let go to shoot. Thrust on the jetpack</td></tr>
+                    <tr><td><span class="tbi">&#10548; JUMP</span></td><td>Jump forward. Tap = hop, hold = big leap. Switches the jetpack off</td></tr>
+                    <tr><td><span class="tbi">&#8630; FLIP</span></td><td>Backflip (jumps higher)</td></tr>
+                    <tr><td><span class="tbi">&#127890;</span></td><td>Weapon menu</td></tr>
+                    <tr><td><span class="tbi">3s</span></td><td>Grenade fuse (shows with grenades)</td></tr>
+                    <tr><td>Tap the map</td><td>Choose the spot for an Air Strike or Teleport</td></tr>
+                    <tr><td>Drag &middot; pinch</td><td>Look around &middot; zoom</td></tr>
+                    <tr><td>Minimap</td><td>Tap it to look there</td></tr>
+                    <tr><td><span class="tbi">&#10074;&#10074;</span> <span class="tbi">?</span></td><td>Pause &middot; this screen</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="ctl-turn">
+            <b>YOUR TURN, STEP BY STEP</b>
+            <ol>
+                <li><b>Move.</b> The MOVE bar (bottom left) shows how far you can still walk. Jumps use a bit of it.</li>
+                <li><b>Aim.</b> The dotted line and arc show where your shot will go, wind included. A red &times; means it hits something early.</li>
+                <li><b>Fire.</b> Hold fire and watch the POWER bar fill. The white tick marks the power of your last shot.</li>
+                <li><b>Run!</b> After you fire you get a few seconds to get to cover, and moving is free.</li>
+            </ol>
+        </div>
+        <button class="big" id="controls-close">GOT IT!</button>
     </div>
 </div>
 
@@ -404,7 +507,7 @@
 // ============================================================
 const W = 3200, H = 1400;
 const WATER_START = 1270;
-const G = 520;             // gravity px/s^2
+let G = 520;               // gravity px/s^2 (each level sets its own)
 const WIND_ACC = 170;      // max wind acceleration px/s^2
 const DT = 1 / 120;        // fixed physics step
 const WALK = 58;           // px/s
@@ -542,10 +645,11 @@ const sfx = (() => {
 // ============================================================
 //  Terrain: material grid (also the collision mask)
 // ============================================================
-const M = { AIR: 0, EARTH: 1, SAND: 2, STONE: 3, WOOD: 4, TOWER: 5, CRYSTAL: 6, LEAF: 7, GOLD: 8, TRUNK: 9, NUT: 10, ROOF: 11, BONE: 12 };
+const M = { AIR: 0, EARTH: 1, SAND: 2, STONE: 3, WOOD: 4, TOWER: 5, CRYSTAL: 6, LEAF: 7, GOLD: 8, TRUNK: 9, NUT: 10, ROOF: 11, BONE: 12, CLAY: 13, HAY: 14, MOON: 15, METAL: 16, ROCK: 17, MARS: 18 };
 // Rough colors, used for debris, the minimap and anything that needs "what does this look like".
 const MAT_RGB = [null, [120, 82, 50], [226, 196, 128], [122, 126, 140], [130, 82, 44], [236, 220, 210],
-    [110, 90, 170], [70, 160, 60], [240, 190, 70], [120, 86, 56], [110, 70, 40], [150, 40, 40], [214, 202, 176]];
+    [110, 90, 170], [70, 160, 60], [240, 190, 70], [120, 86, 56], [110, 70, 40], [150, 40, 40], [214, 202, 176],
+    [198, 106, 64], [230, 190, 92], [170, 172, 186], [222, 228, 238], [112, 96, 110], [204, 96, 60]];
 
 const mat = new Uint8Array(W * H);   // 0 = air, else material id
 const back = new Uint8Array(W * H);  // dark back-wall for carved caves (visual only)
@@ -629,9 +733,35 @@ function palm(bx, by, tx, ty) {
 }
 const deckY = (x) => 1033 - (x - 2402) * (33 / 580);
 
-// ---- The level: Skull Rock Cove ----
-function buildLevelShape() {
-    mat.fill(0); back.fill(0);
+// ---- Level helpers ----
+// Dig a round tunnel along a path of points (leaves a dark back-wall behind it).
+function dig(pts, r) {
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+        const x0 = pts[i], y0 = pts[i + 1], x1 = pts[i + 2], y1 = pts[i + 3];
+        const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+        for (let k = 0; k <= n; k++) fillEll(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, r * 0.92, 0, true);
+    }
+}
+// A lumpy space rock.
+function blob(cx, cy, r, m, seed) {
+    const pts = [];
+    for (let i = 0; i < 40; i++) {
+        const a = i / 40 * TAU, k = 0.84 + 0.32 * vnoise(Math.cos(a) * 1.7 + seed * 7, Math.sin(a) * 1.7 + seed * 3);
+        pts.push(cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k * 0.78);
+    }
+    fillPoly(pts, m);
+}
+// The top half of an ellipse (domes, bowls), sitting on y = by.
+function halfEll(cx, by, rx, ry, m, rec) {
+    const pts = [];
+    for (let i = 0; i <= 28; i++) { const a = Math.PI + i / 28 * Math.PI; pts.push(cx + Math.cos(a) * rx, by + Math.sin(a) * ry); }
+    fillPoly(pts, m, rec);
+}
+const lvMark = {};   // handy spots a level remembers while it builds (barn floor, dome floor, ...)
+function buildLevelShape() { mat.fill(0); back.fill(0); LV.build(); }
+
+// ---- Level 1: Skull Rock Cove ----
+function buildCove() {
     // beach and sea floor
     fillPoly([1980, 1400, 1980, 900, 2060, 898, 2140, 925, 2230, 985, 2300, 1040, 2360, 1100, 2420, 1170, 2480, 1240,
         2540, 1300, 2620, 1330, 2760, 1345, 2950, 1350, 3200, 1338, 3200, 1400], M.SAND);
@@ -689,6 +819,124 @@ function buildLevelShape() {
     for (let i = 0; i < 8; i++) fillPoly([1214 + i * 34, 772, 1236 + i * 34, 772, 1230 + i * 34, 789, 1220 + i * 34, 789], M.BONE);
     fillRect(2890, 930, 18, 16, 0, true);     // cabin windows
     fillRect(2935, 930, 18, 16, 0, true);
+}
+
+// ---- Level 2: Prairie Burrows ----
+const prairieY = (x) => 772 + Math.sin(x * 0.0042 + 0.6) * 46 + Math.sin(x * 0.0117 + 2.1) * 20;
+function burrowHole(x, pts) {
+    const y = prairieY(x);
+    fillEll(x - 26, y + 3, 17, 9, M.EARTH); fillEll(x + 26, y + 3, 17, 9, M.EARTH);   // dirt mounds
+    dig([x, y - 14].concat(pts), 19);
+}
+function buildPrairie() {
+    // two big slabs of prairie with a creek canyon between them
+    const L = [0, 1400, 0, 1300, 60, 1240];
+    for (let x = 120; x <= 1450; x += 10) L.push(x, prairieY(x));
+    L.push(1462, 1000, 1476, 1180, 1490, 1300, 1500, 1400);
+    fillPoly(L, M.EARTH);
+    const R = [1700, 1400, 1712, 1300, 1726, 1180, 1738, 1000];
+    for (let x = 1750; x <= 3080; x += 10) R.push(x, prairieY(x));
+    R.push(3140, 1240, 3200, 1300, 3200, 1400);
+    fillPoly(R, M.EARTH);
+    fillRect(1480, 1330, 240, 70, M.SAND);   // creek bed
+    // red rock mesa (west) and butte (east)
+    fillPoly([210, 940, 250, 700, 285, 560, 318, 486, 340, 470, 500, 468, 522, 486, 548, 560, 575, 700, 610, 940], M.CLAY);
+    fillPoly([2680, 940, 2712, 760, 2740, 620, 2768, 552, 2790, 540, 2930, 540, 2950, 556, 2972, 640, 2992, 780, 3020, 940], M.CLAY);
+    // windmill tower
+    const mg = prairieY(900);
+    lvMark.millGround = mg;
+    fillPoly([884, mg + 8, 893, mg - 150, 907, mg - 150, 916, mg + 8], M.WOOD);
+    fillRect(886, mg - 158, 28, 9, M.WOOD);
+    // lone tree
+    const ty = prairieY(1270);
+    fillRect(1264, ty - 70, 12, 76, M.TRUNK);
+    fillEll(1270, ty - 96, 46, 30, M.LEAF); fillEll(1242, ty - 80, 28, 20, M.LEAF); fillEll(1298, ty - 82, 28, 20, M.LEAF);
+    // red barn with a hay loft
+    const bY = Math.min(prairieY(2160), prairieY(2320));
+    lvMark.barnY = bY;
+    fillRect(2160, bY - 10, 160, 40, M.EARTH);
+    fillRect(2160, bY - 124, 160, 128, M.WOOD);
+    fillPoly([2146, bY - 122, 2240, bY - 192, 2334, bY - 122], M.ROOF);
+    fillRect(2172, bY - 112, 136, 104, 0, true);
+    fillRect(2156, bY - 66, 20, 58, 0, true);   // doors at both ends
+    fillRect(2304, bY - 66, 20, 58, 0, true);
+    fillRect(2178, bY - 36, 40, 28, M.HAY);
+    fillRect(2172, bY - 70, 70, 8, M.WOOD);     // loft shelf
+    fillRect(2180, bY - 94, 50, 24, M.HAY);
+    // round hay bales out in the field
+    [1930, 2510, 640].forEach(x => fillEll(x, prairieY(x) - 12, 20, 19, M.HAY));
+    // rope bridge over the creek
+    for (let x = 1440; x <= 1760; x++) {
+        const t = (x - 1440) / 320, y = prairieY(1440) + (prairieY(1760) - prairieY(1440)) * t + Math.sin(Math.PI * t) * 34 - 4;
+        fillRect(x, y, 1, 7, M.WOOD);
+    }
+    // ---- the burrows: two tunnel networks with chambers, ramps up to the surface and exits in the cliffs
+    dig([70, 1010, 300, 995, 520, 1012, 800, 965, 1090, 1000, 1300, 975, 1480, 985], 20);      // west main gallery
+    dig([260, 1160, 480, 1185, 720, 1170, 960, 1190, 1180, 1160, 1340, 1185], 19);             // west deep gallery
+    dig([300, 995, 270, 1080, 260, 1160], 18);
+    dig([560, 1012, 620, 1100, 720, 1168], 18);
+    dig([1190, 990, 1230, 1080, 1180, 1162], 18);
+    dig([420, 458, 432, 560, 384, 660, 440, 760, 418, 860, 470, 998], 17);                     // shaft down through the mesa
+    burrowHole(700, [732, prairieY(700) + 80, 786, prairieY(700) + 150, 800, 968]);
+    burrowHole(1150, [1124, prairieY(1150) + 90, 1066, prairieY(1150) + 160, 1090, 1000]);
+    burrowHole(1380, [1404, prairieY(1380) + 100, 1350, 978]);
+    fillEll(720, 1162, 74, 38, 0, true);    // treasure chamber
+    fillEll(1090, 996, 52, 32, 0, true);    // powder keg den
+    dig([1720, 990, 1960, 1010, 2250, 968, 2520, 1000, 2800, 975, 3020, 1000, 3150, 1010], 20);  // east main gallery
+    dig([1880, 1175, 2120, 1190, 2380, 1165, 2640, 1190, 2900, 1170], 19);                     // east deep gallery
+    dig([2100, 992, 2130, 1090, 2120, 1186], 18);
+    dig([2700, 986, 2660, 1090, 2640, 1188], 18);
+    dig([2860, 530, 2850, 640, 2900, 760, 2860, 880, 2800, 976], 17);                          // shaft down through the butte
+    burrowHole(1880, [1910, prairieY(1880) + 90, 1960, 1006]);
+    burrowHole(2440, [2470, prairieY(2440) + 100, 2520, 1000]);
+    fillEll(2380, 1160, 74, 38, 0, true);
+    fillEll(2560, 998, 52, 32, 0, true);
+}
+
+// ---- Level 3: Lunar Outpost (low gravity) ----
+function buildMoon() {
+    fillEll(650, 1270, 540, 520, M.MOON);       // big grey moon
+    fillEll(2560, 1330, 500, 500, M.MARS);      // red planet
+    fillEll(1580, 250, 92, 86, M.MOON);         // little moon up top
+    // craters with raised rims
+    [[330, 58], [560, 48], [1000, 52]].forEach(([x, r]) => {
+        const y = surfaceYAt(x);
+        fillEll(x, y + 5, r, r * 0.4, 0);
+        fillEll(x - r - 2, y + 2, r * 0.34, r * 0.16, M.MOON); fillEll(x + r + 2, y + 2, r * 0.34, r * 0.16, M.MOON);
+    });
+    [[2300, 40], [2840, 46]].forEach(([x, r]) => { const y = surfaceYAt(x); fillEll(x, y + 4, r, r * 0.38, 0); });
+    { const y = surfaceYAt(1600); fillEll(1600, y + 3, 26, 10, 0); }
+    // lava tube under the big moon, opening into the west crater
+    dig([300, 905, 500, 965, 720, 938, 930, 985], 18);
+    dig([330, surfaceYAt(330) + 10, 312, 850, 300, 905], 17);
+    fillEll(720, 935, 56, 30, 0, true);
+    // the outpost dome
+    const dy = surfaceYAt(780);
+    lvMark.domeX = 780; lvMark.domeY = dy;
+    fillRect(700, dy - 4, 160, 30, M.MOON);
+    halfEll(780, dy + 2, 76, 64, M.METAL);
+    halfEll(780, dy + 2, 64, 52, 0, true);
+    fillRect(700, dy - 34, 24, 36, 0, true);    // airlock door
+    // launch pad and a shuttle standing on it (orbiter, fuel tank, booster)
+    const py = surfaceYAt(2560) - 10;
+    lvMark.padY = py;
+    fillPoly([2460, py + 12, 2660, py + 12, 2690, py + 60, 2430, py + 60], M.MARS);
+    fillRect(2470, py, 180, 14, M.METAL);
+    fillRect(2536, py - 200, 26, 200, M.METAL);                                   // orbiter
+    fillPoly([2536, py - 200, 2549, py - 232, 2562, py - 200], M.METAL);
+    fillPoly([2536, py - 84, 2510, py - 22, 2510, py, 2536, py], M.METAL);       // wing
+    fillRect(2564, py - 236, 36, 236, M.METAL); fillEll(2582, py - 236, 18, 16, M.METAL);   // fuel tank
+    fillRect(2602, py - 206, 14, 206, M.METAL); fillPoly([2602, py - 206, 2609, py - 228, 2616, py - 206], M.METAL); // booster
+    // a shuttle floating in the middle, cargo bay doors open
+    fillPoly([1400, 612, 1700, 612, 1750, 624, 1772, 640, 1750, 656, 1700, 664, 1400, 664], M.METAL);
+    fillPoly([1404, 612, 1430, 548, 1462, 548, 1478, 612], M.METAL);
+    fillPoly([1460, 660, 1640, 660, 1500, 686, 1450, 686], M.METAL);
+    fillRect(1384, 618, 18, 14, M.METAL); fillRect(1384, 642, 18, 14, M.METAL);
+    fillRect(1484, 620, 180, 38, 0, true);
+    fillRect(1520, 608, 110, 14, 0, true);
+    // asteroids to hop across
+    [[1130, 520, 58], [1960, 470, 52], [1990, 800, 44], [300, 440, 56], [2920, 430, 60], [1230, 880, 42], [1820, 1060, 48], [820, 330, 40], [2350, 600, 40]]
+        .forEach(([x, y, r], i) => blob(x, y, r, M.ROCK, i + 1));
 }
 
 // ---- Texturing ----
@@ -776,7 +1024,59 @@ function colMisc(m, x, y, d) {
         }
     }
 }
+function colSpace(m, x, y, d) {
+    const n = hash(x, y);
+    switch (m) {
+        case M.CLAY: {
+            const b = Math.sin((y + vnoise(x * 0.01, y * 0.02) * 34) * 0.085);
+            const k = 0.84 + n * 0.08 + vnoise(x * 0.05, y * 0.05) * 0.14;
+            if (b > 0.6) { _r = 226 * k; _g = 158 * k; _b = 104 * k; } else if (b < -0.55) { _r = 150 * k; _g = 66 * k; _b = 44 * k; } else { _r = 198 * k; _g = 106 * k; _b = 64 * k; }
+            if (d < 3) { _r += 18; _g += 14; _b += 10; }
+            return;
+        }
+        case M.HAY: {
+            let k = 0.82 + n * 0.22;
+            if (Math.sin(x * 1.3 + y * 0.4 + vnoise(x * 0.1, y * 0.1) * 5) > 0.6) k *= 0.82;
+            if (x % 22 < 2) k *= 0.78;
+            _r = 234 * k; _g = 192 * k; _b = 92 * k;
+            return;
+        }
+        case M.MOON: {
+            let k = 0.74 + vnoise(x * 0.025, y * 0.025) * 0.3 + n * 0.08;
+            const cx = (x / 14) | 0, cy = (y / 14) | 0, hp = hash(cx * 5 + 3, cy * 11 + 1);
+            if (hp > 0.9) {
+                const px = cx * 14 + 7, py = cy * 14 + 7, dd = Math.hypot(x - px, y - py), rr = 2 + (hp - 0.9) * 40;
+                if (dd < rr) k *= dd > rr - 1.5 ? 1.18 : 0.78;
+            }
+            _r = 170 * k; _g = 172 * k; _b = 186 * k;
+            if (d < 3) { _r += 26; _g += 26; _b += 28; }
+            return;
+        }
+        case M.METAL: {
+            let k = 0.9 + n * 0.05;
+            if (x % 28 === 0 || y % 16 === 0) k *= 0.74;
+            if ((x % 28 === 3 || x % 28 === 25) && y % 16 === 4) k *= 0.6;
+            _r = 222 * k; _g = 228 * k; _b = 238 * k;
+            if (d < 1) { _r += 14; _g += 14; _b += 14; }
+            return;
+        }
+        case M.ROCK: {
+            const k = 0.7 + vnoise(x * 0.06, y * 0.06) * 0.4 + n * 0.08;
+            _r = 112 * k; _g = 96 * k; _b = 110 * k;
+            if (d < 3) { _r += 30; _g += 26; _b += 30; }
+            return;
+        }
+        case M.MARS: {
+            const band = Math.sin(y * 0.05 + vnoise(x * 0.008, y * 0.02) * 5);
+            const k = 0.82 + band * 0.08 + n * 0.07 + vnoise(x * 0.04, y * 0.04) * 0.12;
+            _r = 204 * k; _g = 96 * k; _b = 60 * k;
+            if (d < 3) { _r += 34; _g += 22; _b += 10; }
+            return;
+        }
+    }
+}
 function matColor(m, x, y, d) {
+    if (m >= M.CLAY) { colSpace(m, x, y, d); return; }
     switch (m) {
         case M.EARTH: colEarth(x, y, d); return;
         case M.SAND: colSand(x, y, d); return;
@@ -867,9 +1167,27 @@ function decorate(c) {
             } else if ((m === M.STONE || m === M.BONE) && seeded(x, y, 40) < 0.12) {
                 c.strokeStyle = '#4f8a3a'; c.lineWidth = 1;
                 c.beginPath(); c.moveTo(x, y + 1); c.lineTo(x + (seeded(x, y, 41) - 0.5) * 4, y - 2 - seeded(x, y, 42) * 4); c.stroke();
+            } else if (m === M.CLAY && seeded(x, y, 43) < 0.025) {   // sagebrush on the mesas
+                c.fillStyle = seeded(x, y, 44) < 0.5 ? '#7d9a5a' : '#94a86a';
+                c.beginPath(); c.arc(x, y - 2, 3 + seeded(x, y, 45) * 2, Math.PI, TAU); c.fill();
+            } else if ((m === M.MOON || m === M.MARS || m === M.ROCK) && seeded(x, y, 46) < 0.02) {   // pebbles
+                c.fillStyle = m === M.MARS ? 'rgba(120,50,30,0.8)' : 'rgba(80,78,92,0.8)';
+                c.beginPath(); c.arc(x, y, 1.5 + seeded(x, y, 47) * 1.8, Math.PI, TAU); c.fill();
             }
         }
     }
+    LV.decor(c, seeded);
+}
+function levelSign(c, sx, text, wood) {
+    const sy = surfaceYAt(sx);
+    c.fillStyle = wood ? '#5a3a1e' : '#8a90a0'; c.fillRect(sx - 2, sy - 44, 5, 46);
+    c.fillStyle = wood ? '#8a5a33' : '#d8dde6'; c.strokeStyle = wood ? '#3a2210' : '#4a5060'; c.lineWidth = 2;
+    const w = text.length * 7 + 16;
+    c.beginPath(); c.roundRect ? c.roundRect(sx - w / 2, sy - 60, w, 24, 4) : c.rect(sx - w / 2, sy - 60, w, 24); c.fill(); c.stroke();
+    c.fillStyle = wood ? '#fff0c8' : '#2a3040'; c.font = '11px "Luckiest Guy", "Trebuchet MS", sans-serif'; c.textAlign = 'center';
+    c.fillText(text, sx, sy - 44);
+}
+function decorCove(c, seeded) {
     // lighthouse
     c.fillStyle = '#2b2440';
     c.fillRect(295, 178, 11, 18); c.fillRect(295, 228, 11, 16);
@@ -957,13 +1275,90 @@ function decorate(c) {
         const x = 1240 + seeded(k, 5, 70) * 340, y = 280 + seeded(k, 6, 71) * 130;
         if (mat[(y | 0) * W + (x | 0)] === M.CRYSTAL) star4(c, x, y, 2 + seeded(k, 7, 72) * 2);
     }
-    // the cove sign
-    const sx = 2088, sy = surfaceYAt(sx);
-    c.fillStyle = '#5a3a1e'; c.fillRect(sx - 2, sy - 44, 5, 46);
-    c.fillStyle = '#8a5a33'; c.strokeStyle = '#3a2210'; c.lineWidth = 2;
-    c.beginPath(); c.roundRect ? c.roundRect(sx - 48, sy - 60, 96, 24, 4) : c.rect(sx - 48, sy - 60, 96, 24); c.fill(); c.stroke();
-    c.fillStyle = '#fff0c8'; c.font = '11px "Luckiest Guy", "Trebuchet MS", sans-serif'; c.textAlign = 'center';
-    c.fillText('SKULL ROCK COVE', sx, sy - 44);
+    levelSign(c, 2088, 'SKULL ROCK COVE', true);
+}
+function decorPrairie(c, seeded) {
+    const K = lvMark;
+    // windmill lattice
+    const g = K.millGround, xl = (y) => 884 + 9 * (g + 8 - y) / 158, xr = (y) => 916 - 9 * (g + 8 - y) / 158;
+    c.strokeStyle = 'rgba(60,34,16,0.85)'; c.lineWidth = 1.3; c.beginPath();
+    for (let y = g - 146; y < g; y += 18) { c.moveTo(xl(y), y); c.lineTo(xr(y + 18), y + 18); c.moveTo(xr(y), y); c.lineTo(xl(y + 18), y + 18); c.moveTo(xl(y), y); c.lineTo(xr(y), y); }
+    c.stroke();
+    // red barn walls, white trim
+    const b = K.barnY;
+    c.fillStyle = 'rgba(200,40,32,0.62)';
+    c.fillRect(2160, b - 124, 12, 58); c.fillRect(2160, b - 8, 160, 4); c.fillRect(2308, b - 124, 12, 58); c.fillRect(2160, b - 124, 160, 12);
+    c.strokeStyle = '#f4eee0'; c.lineWidth = 2; c.strokeRect(2161, b - 123, 158, 118);
+    c.beginPath(); c.moveTo(2148, b - 122); c.lineTo(2240, b - 191); c.lineTo(2332, b - 122); c.stroke();
+    c.fillStyle = '#f4eee0'; c.beginPath(); c.arc(2240, b - 145, 9, 0, TAU); c.fill();
+    c.fillStyle = '#3a2210'; c.beginPath(); c.arc(2240, b - 145, 6, 0, TAU); c.fill();
+    // fences
+    c.strokeStyle = '#7a5230'; c.lineWidth = 2.5;
+    [[1960, 2120], [560, 680], [2560, 2660]].forEach(([a, z]) => {
+        c.beginPath();
+        for (let x = a; x <= z; x += 24) { const y = surfaceYAt(x); c.moveTo(x, y + 2); c.lineTo(x, y - 18); }
+        for (const h of [8, 15]) { for (let x = a; x <= z; x += 4) { const y = surfaceYAt(x) - h; if (x === a) c.moveTo(x, y); else c.lineTo(x, y); } }
+        c.stroke();
+    });
+    // prairie dogs peeking out of their holes
+    [700, 1150, 1880, 2440].forEach((hx, i) => {
+        const x = hx + (i % 2 ? -30 : 30), y = surfaceYAt(x);
+        c.fillStyle = '#b07a44'; ell2(c, x, y - 9, 5, 9); ell2(c, x, y - 19, 4.5, 4.5);
+        c.fillStyle = '#e8c89a'; ell2(c, x, y - 7, 3, 5);
+        c.fillStyle = '#201008'; c.fillRect(x - 2.5, y - 21, 1.6, 1.6); c.fillRect(x + 1, y - 21, 1.6, 1.6);
+        c.fillStyle = '#5a3418'; c.fillRect(x - 0.8, y - 18, 1.6, 1.2);
+    });
+    // wildflowers in the grass are added by the main pass; a sign for the place
+    levelSign(c, 1830, 'PRAIRIE BURROWS', true);
+    c.fillStyle = 'rgba(30,14,6,0.5)'; c.font = '10px "Luckiest Guy", "Trebuchet MS", sans-serif'; c.textAlign = 'center';
+    c.fillText('HAY', 2240, b - 74);
+}
+function ell2(c, x, y, rx, ry) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
+function decorMoon(c, seeded) {
+    const K = lvMark;
+    // dome: portholes, door frame and an antenna dish
+    const dx = K.domeX, dy = K.domeY;
+    c.fillStyle = '#2a4a7a';
+    for (let a = 0.35; a < 2.9; a += 0.42) { const x = dx - Math.cos(a) * 70, y = dy + 2 - Math.sin(a) * 58; if (mat[(y | 0) * W + (x | 0)] === M.METAL) { c.beginPath(); c.arc(x, y, 3.2, 0, TAU); c.fill(); } }
+    c.strokeStyle = '#ffb030'; c.lineWidth = 2; c.strokeRect(700.5, dy - 34.5, 24, 36);
+    c.strokeStyle = '#9aa0ae'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(dx + 10, dy - 62); c.lineTo(dx + 14, dy - 92); c.stroke();
+    c.fillStyle = '#d8dde6'; c.beginPath(); c.arc(dx + 14, dy - 96, 13, 0.2, Math.PI - 0.2, true); c.fill();
+    c.fillStyle = '#7a8090'; c.fillRect(dx + 13, dy - 108, 2, 12);
+    // floating shuttle paint
+    c.fillStyle = 'rgba(28,28,38,0.92)';
+    c.beginPath(); c.moveTo(1722, 612); c.lineTo(1750, 624); c.lineTo(1772, 640); c.lineTo(1750, 656); c.lineTo(1722, 664); c.closePath(); c.fill();
+    c.fillRect(1400, 657, 322, 7);
+    c.fillStyle = '#7ad0ff'; [[1700, 618], [1712, 619], [1724, 621]].forEach(([x, y]) => c.fillRect(x, y, 8, 6));
+    c.fillStyle = '#e8453c'; c.fillRect(1408, 600, 66, 6);
+    c.fillStyle = '#2a3040'; c.font = '11px "Luckiest Guy", "Trebuchet MS", sans-serif'; c.textAlign = 'center';
+    c.fillText('HOG-1', 1442, 644);
+    c.fillStyle = 'rgba(40,40,50,0.9)'; c.fillRect(1382, 620, 4, 10); c.fillRect(1382, 644, 4, 10);
+    // launch pad shuttle: orange tank, black nose, red booster tip, hazard stripes
+    const py = K.padY;
+    c.fillStyle = 'rgba(226,120,40,0.88)'; c.fillRect(2564, py - 236, 36, 236);
+    c.beginPath(); c.ellipse(2582, py - 236, 18, 16, 0, Math.PI, TAU); c.fill();
+    c.strokeStyle = 'rgba(120,60,20,0.6)'; c.lineWidth = 1; c.beginPath();
+    for (let y = py - 220; y < py; y += 24) { c.moveTo(2564, y); c.lineTo(2600, y); } c.stroke();
+    c.fillStyle = 'rgba(28,28,38,0.92)';
+    c.beginPath(); c.moveTo(2536, py - 200); c.lineTo(2549, py - 232); c.lineTo(2562, py - 200); c.closePath(); c.fill();
+    c.fillStyle = '#7ad0ff'; c.fillRect(2541, py - 194, 6, 7); c.fillRect(2551, py - 194, 6, 7);
+    c.fillStyle = '#e8453c'; c.beginPath(); c.moveTo(2602, py - 206); c.lineTo(2609, py - 228); c.lineTo(2616, py - 206); c.closePath(); c.fill();
+    c.save(); c.translate(2549, py - 120); c.rotate(-Math.PI / 2);
+    c.fillStyle = '#2a3040'; c.font = '10px "Luckiest Guy", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('HEDGEHOG SPACE', 0, 4);
+    c.restore();
+    for (let x = 2470; x < 2650; x += 12) { c.fillStyle = (x / 12) % 2 ? '#f5c542' : '#222'; c.fillRect(x, py + 9, 12, 5); }
+    // flag on the little moon
+    const fy = surfaceYAt(1540);
+    c.strokeStyle = '#d8dde6'; c.lineWidth = 2; c.beginPath(); c.moveTo(1540, fy + 2); c.lineTo(1540, fy - 46); c.stroke();
+    c.fillStyle = '#e8453c'; c.fillRect(1541, fy - 46, 30, 18);
+    c.fillStyle = '#fff'; star4(c, 1556, fy - 37, 6);
+    // a little rover
+    const rx = 1040, ry = surfaceYAt(1040);
+    c.fillStyle = '#d8dde6'; c.fillRect(rx - 16, ry - 17, 32, 9);
+    c.fillStyle = '#f5c542'; c.fillRect(rx - 12, ry - 23, 12, 6);
+    c.fillStyle = '#3a3a48'; [-11, 0, 11].forEach(o => { c.beginPath(); c.arc(rx + o, ry - 5, 5, 0, TAU); c.fill(); });
+    levelSign(c, 450, 'LUNAR OUTPOST', false);
 }
 function star4(c, x, y, r) {
     c.beginPath();
@@ -1083,11 +1478,11 @@ const WEAP_LIST = [
     { id: 'hammer', name: 'Bonk Hammer', icon: '🔨', key: '5', ammo: Infinity, retreat: 3, desc: 'Walk right up and launch a neighbor. Aim sets the angle.' },
     { id: 'roll', name: 'Spike Roll', icon: '🦔', key: 'R', ammo: Infinity, retreat: 2, desc: 'Curl into a prickly ball and roll forward, bowling over anyone in the way. Hops one wall.' },
     { id: 'dynamite', name: 'Dynamite', icon: '🧨', key: '6', ammo: 1, drop: true, retreat: 5, desc: 'Drop it and RUN. Enormous blast.' },
-    { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, retreat: 4, desc: 'Arms after a moment. Anyone who wanders close sets it off.' },
+    { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, charge: true, speed: 520, retreat: 4, desc: 'Hold to throw it like a grenade. It arms after 2.5 s, then anyone who comes close sets it off. Lob it next to an enemy, or guard a doorway.' },
     { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
     { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. One per match, so save it!' },
-    { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! SPACE or ↑ to thrust, ←→ to steer. You can still fire after.' },
+    { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! Hold SPACE or ↑ (FIRE on phones) to thrust, ←→ to steer. Lands itself when you touch down, or press JUMP to switch it off. You can still fire after.' },
     { id: 'skip', name: 'Skip Turn', icon: '💤', key: '', ammo: Infinity, desc: 'Pass the turn.' },
 ];
 const WEAP = Object.fromEntries(WEAP_LIST.map(w => [w.id, w]));
@@ -1141,7 +1536,7 @@ const COVER_WAVES = [
       miss: 'Nothing stops an air strike but a roof. The cliff cave is just up the slope.' },
 ];
 
-let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45' };
+let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hh_settings') || '{}')); } catch (e) {}
 
 // world state
@@ -1192,6 +1587,12 @@ function fireball(x, y, R) {
     lights.push({ x, y, r: R * 3, life: 0.22, maxLife: 0.22 });
 }
 function splash(x, y, big) {
+    if (LV.space) {   // sucked into the void: a puff of purple sparks
+        for (let i = 0; i < (big ? 24 : 10); i++) addParticle({ type: 'spark', x: x + rand(-8, 8), y, vx: rand(-80, 80), vy: rand(-160, -40), life: rand(0.5, 1), max: 1, size: rand(1.5, 3), color: choice(['#e0a0ff', '#a060ff', '#ffffff']) });
+        rings.push({ x, y, r: 4, max: big ? 40 : 22, life: 0.5, maxLife: 0.5, flat: true });
+        sfx.whoosh();
+        return;
+    }
     const n = big ? 28 : 12;
     for (let i = 0; i < n; i++) {
         addParticle({ type: 'drop', x: x + rand(-8, 8), y, vx: rand(-90, 90), vy: rand(-320, -120) * (big ? 1 : 0.7),
@@ -1281,18 +1682,20 @@ function spawnWorld() {
         hedgehogs.push(h);
     }
     hedgehogs.forEach(h => { placeOnGround(h, 60); h.grounded = supportBelow(h.x, h.y, h.r); h.face = h.x < W / 2 ? 1 : -1; });
-    // powder kegs
-    [[580, 0], [1722, 0], [2760, 0], [1372, 0]].forEach(([x]) => {
-        const o = { type: 'keg', x, y: surfaceYAt(x) - 14, vx: 0, vy: 0, r: 9, rest: false };
-        placeOnGround(o, 60); objects.push(o);
+    // this level's powder kegs, hidden treasure chests and weapon crates
+    const L = LV.spawn();
+    L.kegs.forEach(p => {
+        const o = { type: 'keg', x: p.x, y: p.y !== undefined ? p.y : surfaceYAt(p.x) - 14, vx: 0, vy: 0, r: 9, rest: false };
+        placeOnGround(o, 140); objects.push(o);
     });
-    // treasure chests in the sealed pocket and the ship's hold, plus a crate in the cave
-    [{ x: 292, y: 640 }, { x: 2700, y: 1200 }].forEach(p => {
+    L.chests.forEach(p => {
         const o = { type: 'crate', kind: 'chest', x: p.x, y: p.y, vx: 0, vy: 0, r: 10, rest: false };
         placeOnGround(o, 200); objects.push(o);
     });
-    const cave = { type: 'crate', kind: 'weapon', x: 450, y: 470, vx: 0, vy: 0, r: 10, rest: false };
-    placeOnGround(cave, 100); objects.push(cave);
+    L.crates.forEach(p => {
+        const o = { type: 'crate', kind: 'weapon', x: p.x, y: p.y, vx: 0, vy: 0, r: 10, rest: false };
+        placeOnGround(o, 200); objects.push(o);
+    });
     // a few mines
     for (let i = 0; i < 4; i++) {
         for (let tries = 0; tries < 100; tries++) {
@@ -1524,7 +1927,8 @@ function doFire(wid, aim, pw, target) {
             sfx.throw();
             break;
         case 'mine': {
-            const o = { type: 'mine', x: h.x + h.face * 10, y: h.y - 2, vx: h.face * 50, vy: -80, r: 5, rest: false, armed: false, armT: 2.5, fuseT: null, beepT: 0 };
+            const m = muzzle(h, aim), v = aimVec(h, aim), s = w.speed * pw;
+            const o = { type: 'mine', x: m.x, y: m.y, vx: v.x * s, vy: v.y * s, r: 5, rest: false, armed: false, armT: 2.5, fuseT: null, beepT: 0, owner: h };
             objects.push(o); sfx.throw();
             break;
         }
@@ -1680,6 +2084,8 @@ function startMatch() {
         cpu: settings.mode === 'demo' || (settings.mode === 'cpu' && i === 1),
         ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, w.ammo])),
     }));
+    setLevel(chosenLevel());
+    updateLevelText();
     buildLevelShape();
     buildTerrainCanvas();
     waterY = waterTarget = WATER_START;
@@ -1689,7 +2095,7 @@ function startMatch() {
     round = 1; turnsTaken = 0; winnerTeam = -1;
     turnTeam = Math.random() < 0.5 ? 0 : 1;
     if (settings.mode === 'cpu') turnTeam = 0;
-    document.getElementById('pausebtn').style.display = 'block';
+    showMatchBtns('block');
     beginTurn();
 }
 
@@ -1707,13 +2113,13 @@ function beginTurn() {
     const team = teams[turnTeam];
     active = nextMember(team);
     turnsTaken++;
-    wind = clamp((Math.random() * 2 - 1) * (0.25 + 0.75 * Math.random()), -1, 1);
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    wind = clamp((Math.random() * 2 - 1) * (0.25 + 0.75 * Math.random()), -1, 1) * LV.wind;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     weapon = team.ammo[team.weapon] > 0 ? team.weapon : 'rocket';
     turnTimer = parseInt(settings.time, 10); retreatT = 0; lastTick = 0;
     let sub = '';
     if (turnsTaken > 2 && Math.random() < 0.4) { dropCrate(); sub = 'SUPPLY DROP INCOMING!'; }
-    if (round >= TIDE_ROUND) { waterTarget = Math.max(560, waterY - 22); sub = 'THE TIDE IS RISING!'; }
+    if (round >= TIDE_ROUND) { waterTarget = Math.max(560, waterY - 22); sub = LV.tide; }
     phase = 'intro'; introT = 1.3;
     banner(`${active.name.toUpperCase()}'S TURN${sub ? `<small>${sub}</small>` : ''}`, team.color, 1.6);
     sfx.turn();
@@ -1724,7 +2130,7 @@ function beginTurn() {
 
 function loseControl() {
     if (phase !== 'play') return;
-    charging = false; targeting = false; jet = null;
+    charging = false; targeting = false; jet = null; jumpCh = null;
     if (active) { active.walking = false; if (active.rolling) { active.rolling = null; active.curlHold = 0.3; } }
     phase = 'settle'; settleT = 0;
     updateTouchVisibility();
@@ -1820,6 +2226,7 @@ function update(dt) {
     time += dt;
     waterY += clamp(waterTarget - waterY, -18 * dt, 18 * dt);
     updateAmbient(dt);
+    if (tiredT > 0) tiredT -= dt;
     if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) bannerEl.classList.remove('show'); }
     if (!levelReady) return;
 
@@ -1908,10 +2315,12 @@ function updateHedgehog(h, dt) {
         else if (sp > 260) h.spin += h.vx * dt * 0.03;
         if (c) {
             if (c.impact > 120) sfx.bounce(c.impact);
-            if (c.impact > 440 && !(jet && h === active)) {
-                const dmg = Math.round((c.impact - 440) * 0.1);
+            const hurtAt = h.softLand ? 600 : 440;
+            if (c.impact > hurtAt && !(jet && h === active)) {
+                const dmg = Math.round((c.impact - hurtAt) * 0.1);
                 if (dmg > 0) damageHedgehog(h, dmg, -1);
             }
+            if (c.normal.y < -0.5) h.softLand = false;
             if (c.normal.y < -0.5 && (h.rolling || Math.hypot(h.vx, h.vy) < 90)) {
                 h.grounded = true; h.vx = 0; h.vy = 0; if (!h.curled) h.spin = 0;
             }
@@ -1926,7 +2335,7 @@ function updateHedgehog(h, dt) {
     if (h.y > waterY + 4) {
         h.alive = false; h.hp = 0;
         splash(h.x, waterY, true);
-        floater(h.x, waterY - 30, `${h.name.toUpperCase()} WENT FOR A SWIM!`, '#bff3ff', true);
+        floater(h.x, waterY - 30, `${h.name.toUpperCase()} ${LV.lost}`, '#bff3ff', true);
         ghosts.push({ x: h.x, y: waterY, t: 0, team: h.team, name: h.name, fur: h.fur });
         const killer = active && active.team !== h.team ? active.team : -1;
         if (killer >= 0) teams[killer].splashes++;
@@ -2078,6 +2487,12 @@ function controlHuman(dt) {
         if (input.up) h.aim = Math.min(1.55, h.aim + sp * dt);
         if (input.down) h.aim = Math.max(-1.55, h.aim - sp * dt);
     } else aimHoldT = 0;
+    if (jumpCh) {
+        jumpCh.t += dt;
+        if (jumpCh.t >= JUMP_HOLD || !h.grounded) releaseJump();
+        h.walking = false;
+        return;
+    }
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (dir && !charging) {
         h.face = dir; moved = true; camFree = 0;
@@ -2085,20 +2500,49 @@ function controlHuman(dt) {
     } else h.walking = false;
 }
 function walkStep(h, dir, dt) {
+    const capped = moveCapped(h);
+    if (capped && moveLeft <= 0) { h.walking = false; h.walkAcc = 0; if (!ai) tired(h); return; }
     h.walking = true; h.walkT += dt;
     h.walkAcc += WALK * dt;
     while (h.walkAcc >= 1) {
         h.walkAcc -= 1;
+        if (capped) { if (moveLeft <= 0) { h.walkAcc = 0; break; } moveLeft -= 1; }
         const r = groundMove(h, dir, 7);
         if (r === 'fall') { h.grounded = false; h.vx = dir * 55; h.vy = 0; h.walkAcc = 0; break; }
         if (r === 'blocked') { h.walkAcc = 0; break; }
     }
 }
-function jump(back) {
+// Movement budget: each turn you can walk about MOVE_MAX pixels (jumps cost a chunk) before you have to stop and shoot.
+// It only counts before you fire (running for cover afterwards is free) and never in the practice range.
+const MOVE_MAX = 340, JUMP_COST = 40, FLIP_COST = 50, JUMP_HOLD = 0.45;
+let moveLeft = MOVE_MAX, tiredT = 0, jumpCh = null;
+const moveCapped = (h) => h === active && matchOn && !fired && !practice;
+function tired(h) {
+    if (tiredT > 0) return;
+    tiredT = 1.2; sfx.deny();
+    floater(h.x, h.y - 34, 'OUT OF MOVES! AIM AND FIRE', '#ffb0a0');
+}
+// Jumps charge while the button is held: tap for a hop, hold for a big leap.
+function startJump(back) {
+    const h = active;
+    if (!h || !h.grounded || charging || h.rolling || jet || jumpCh) return;
+    jumpCh = { back, t: 0 };
+}
+function releaseJump() {
+    if (!jumpCh) return;
+    const { back, t } = jumpCh; jumpCh = null;
+    jump(back, clamp(t / JUMP_HOLD, 0, 1));
+}
+function jump(back, k = 0) {
     const h = active;
     if (!h || !h.grounded || charging || h.rolling) return;
-    if (back) { h.vx = -h.face * 55; h.vy = -365; } else { h.vx = h.face * 125; h.vy = -255; }
-    h.grounded = false; h.y -= 2; h.walking = false;
+    const cost = (back ? FLIP_COST : JUMP_COST) * (1 + k * 0.6);
+    if (moveCapped(h)) {
+        if (moveLeft < cost * 0.5) { tired(h); return; }
+        moveLeft = Math.max(0, moveLeft - cost);
+    }
+    if (back) { h.vx = -h.face * (55 + 20 * k); h.vy = -(365 + 55 * k); } else { h.vx = h.face * (125 + 45 * k); h.vy = -(255 + 105 * k); }
+    h.grounded = false; h.y -= 2; h.walking = false; h.softLand = true;   // your own jumps land softly (a real cliff drop still hurts)
     moved = true; camFree = 0;
     sfx.jump();
 }
@@ -2108,8 +2552,9 @@ function updateJet(h, dt) {
     let up, dir;
     if (ai) { up = ai.jetUp; dir = ai.jetDir || 0; }
     else { up = input.up || input.fire; dir = (input.right ? 1 : 0) - (input.left ? 1 : 0); }
+    jet.idle = up ? 0 : (jet.idle || 0) + dt;
     if (jet.fuel > 0 && up) {
-        h.vy -= 1000 * dt; jet.fuel -= dt;
+        h.vy -= (G + 480) * dt; jet.fuel -= dt;
         if (h.grounded) { h.grounded = false; h.y -= 2; }
         jet.sndT -= dt; if (jet.sndT <= 0) { jet.sndT = 0.09; sfx.jet(); }
         addParticle({ type: 'spark', x: h.x - h.face * 7, y: h.y + 8, vx: rand(-20, 20), vy: rand(80, 160), life: 0.25, max: 0.25, size: rand(2, 4), color: choice(['#fff3b0', '#ffb347', '#ff6a3c']) });
@@ -2117,7 +2562,15 @@ function updateJet(h, dt) {
     if (jet.fuel > 0 && dir) { h.vx += dir * 520 * dt; h.face = dir; jet.fuel -= dt * 0.35; }
     h.vx *= Math.pow(0.45, dt);
     h.vx = clamp(h.vx, -230, 230); h.vy = Math.max(h.vy, -280);
-    if ((h.grounded && jet.age > 0.35) || jet.fuel <= 0) jet = null;
+    // Landed? The normal landing check skips the active jetpacker, so on a ledge, slope or deck it could
+    // sit "airborne" forever with the jetpack still on (no walking, no firing). Settle it here.
+    if (!h.grounded && !up && jet.age > 0.35 && Math.hypot(h.vx, h.vy) < 45 && supportBelow(h.x, h.y, h.r)) {
+        h.grounded = true; h.vx = h.vy = 0; if (!h.curled) h.spin = 0;
+    }
+    if ((h.grounded && jet.age > 0.35) || jet.fuel <= 0 || (jet.idle > 0.5 && Math.hypot(h.vx, h.vy) < 25)) {
+        jet = null;
+        if (h.alive) floater(h.x, h.y - 30, 'JETPACK OFF', '#e0e8ff');
+    }
     camFree = 0;
 }
 
@@ -2412,6 +2865,7 @@ function groundBelow(x, y0) {
     return H;
 }
 function resetWorld() {
+    setLevel('cove');   // the practice range lives on Skull Rock Cove
     buildLevelShape(); buildTerrainCanvas();
     waterY = waterTarget = WATER_START; minimapDirty = true;
     hedgehogs = []; objects = []; projectiles = []; particles = []; floaters = []; ghosts = []; rings = [];
@@ -2432,7 +2886,7 @@ function startPractice(drill) {
     setupEl.classList.remove('open'); drillsEl.classList.remove('open'); ddEl.classList.remove('open');
     overEl.classList.remove('open'); pauseEl.classList.remove('open'); weaponsEl.classList.remove('open');
     matchOn = true; paused = false; round = 1; turnsTaken = 0; winnerTeam = -1; turnTeam = 0;
-    document.getElementById('pausebtn').style.display = 'block';
+    showMatchBtns('block');
     if (drill === 'targets') startRange(); else startWave(0);
 }
 
@@ -2447,7 +2901,7 @@ function practiceHog(spot) {
 
 function beginPracticeTurn() {
     active = practice.me; turnTeam = 0; ai = null;
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     weapon = teams[0].weapon;
     turnTimer = Infinity; retreatT = 0; lastTick = 0;
     if (WIND_MODES[practice.windMode].v === null) wind = windValue();
@@ -2579,7 +3033,7 @@ function startWave(i) {
     practice.captain = c;
     wind = windValue();
     active = me; turnTeam = 0; ai = null;
-    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false;
+    fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
     turnTimer = wv.time; retreatT = 0; lastTick = 0;
     practice.stage = 'intro';
     phase = 'intro'; introT = 2.4;
@@ -2674,7 +3128,7 @@ function updateCover(dt) {
 function showDrillDone() {
     const P = practice;
     phase = 'over'; overT = -5; matchOn = false;
-    charging = false; targeting = false; jet = null;
+    charging = false; targeting = false; jet = null; jumpCh = null;
     updateTouchVisibility();
     const title = document.getElementById('dd-title'), sub = document.getElementById('dd-sub'), tbl = document.getElementById('dd-stats');
     const other = document.getElementById('dd-other');
@@ -2703,7 +3157,7 @@ function showDrillDone() {
         if (safe === P.results.length) { confettiBurst(); sfx.fanfare(); }
     }
     bannerEl.classList.remove('show'); bannerTimer = 0;
-    document.getElementById('pausebtn').style.display = 'none';
+    showMatchBtns('none');
     ddEl.classList.add('open');
 }
 function confettiBurst() { winnerTeam = 0; confetti(); winnerTeam = -1; }
@@ -2816,8 +3270,80 @@ const s2w = (x, y) => ({ x: x / zoom() + cam.x, y: y / zoom() + cam.y });
 // ============================================================
 //  Background
 // ============================================================
-let farIsles = [], seaStacks = [], stars = [];
+// ============================================================
+//  Levels
+// ============================================================
+const LEVELS = {
+    cove: {
+        name: 'Skull Rock Cove', desc: 'Pirate island: a lighthouse cliff, the Skull Rock tunnel and a shipwreck full of gold.',
+        g: 520, wind: 1, sky: 'sunset', build: buildCove, decor: decorCove, extras: () => { drawLighthouseBeam(); drawFlag(); },
+        spawn: () => ({ kegs: [{ x: 580 }, { x: 1722 }, { x: 2760 }, { x: 1372 }], chests: [{ x: 292, y: 640 }, { x: 2700, y: 1200 }], crates: [{ x: 450, y: 470 }] }),
+        lost: 'WENT FOR A SWIM!', tide: 'THE TIDE IS RISING!', win: 'Skull Rock Cove belongs to them!', allLost: 'The sea claims everyone.',
+    },
+    prairie: {
+        name: 'Prairie Burrows', desc: 'Rolling grassland riddled with prairie-dog tunnels. Duck underground, pop up anywhere. Mind the creek!',
+        g: 520, wind: 1, sky: 'day', build: buildPrairie, decor: decorPrairie, extras: drawWindmill,
+        spawn: () => ({ kegs: [{ x: 1090, y: 990 }, { x: 2560, y: 990 }, { x: 2040 }, { x: 980 }], chests: [{ x: 720, y: 1160 }, { x: 2380, y: 1158 }],
+            crates: [{ x: 2275, y: lvMark.barnY - 50 }, { x: 420, y: 440 }] }),
+        lost: 'WASHED DOWN THE CREEK!', tide: 'THE CREEK IS FLOODING!', win: 'The prairie is theirs!', allLost: 'The creek claims everyone.',
+    },
+    moon: {
+        name: 'Lunar Outpost', battle: 'the Lunar Outpost', desc: 'LOW GRAVITY! Moons, a red planet, space shuttles and asteroids. Jumps go twice as high, and blasts fling hogs far.',
+        g: 270, wind: 0.5, sky: 'space', space: true, build: buildMoon, decor: decorMoon, extras: drawSpaceExtras,
+        spawn: () => ({ kegs: [{ x: 480 }, { x: 1640, y: 640 }, { x: 2380 }, { x: 2820 }], chests: [{ x: 1540, y: 640 }, { x: 720, y: 930 }],
+            crates: [{ x: 800, y: lvMark.domeY - 30 }, { x: 1580, y: 150 }] }),
+        lost: 'DRIFTED OFF INTO SPACE!', tide: 'THE VOID IS RISING!', win: 'They rule the Lunar Outpost!', allLost: 'Lost in space, every one of them.',
+    },
+};
+let LV = LEVELS.cove;
+function setLevel(id) { LV = LEVELS[id] || LEVELS.cove; G = LV.g; }
+function chosenLevel() { return settings.level === 'random' ? choice(Object.keys(LEVELS)) : (LEVELS[settings.level] ? settings.level : 'cove'); }
+
+function drawWindmill() {
+    const g = lvMark.millGround, hx = 900, hy = g - 156;
+    if (matAt(900, hy + 12) !== M.WOOD) return;   // tower blown away
+    const spin = time * (0.7 + Math.abs(wind) * 3) * (wind < 0 ? -1 : 1);
+    ctx.save(); ctx.translate(hx, hy);
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(wind < 0 ? 0 : -34, -3, 34, 6);                 // tail vane
+    ctx.fillStyle = '#b8b0a0'; ctx.fillRect(wind < 0 ? 28 : -44, -12, 16, 18);
+    for (let i = 0; i < 4; i++) {
+        ctx.save(); ctx.rotate(spin + i * Math.PI / 2);
+        ctx.fillStyle = '#6b4226'; ctx.fillRect(-2, -60, 4, 60);
+        ctx.fillStyle = '#f0e6d0'; ctx.fillRect(2, -58, 12, 44);
+        ctx.strokeStyle = 'rgba(90,60,30,0.7)'; ctx.lineWidth = 1; ctx.beginPath();
+        for (let y = -54; y < -14; y += 8) { ctx.moveTo(2, y); ctx.lineTo(14, y); } ctx.stroke();
+        ctx.restore();
+    }
+    ctx.fillStyle = '#4a2c17'; circ(0, 0, 5);
+    ctx.restore();
+}
+function drawSpaceExtras() {
+    const K = lvMark, blink = Math.sin(time * 4) > 0.3;
+    if (blink) {
+        ctx.fillStyle = '#ff4a4a';
+        if (matAt(K.domeX + 10, K.domeY - 60) === M.METAL) { circ(K.domeX + 14, K.domeY - 109, 2.5); }
+        if (matAt(2549, K.padY - 205)) circ(2549, K.padY - 234, 2.2);
+        if (matAt(1440, 560)) circ(1446, 546, 2.2);
+    }
+    // engine glow on the floating shuttle
+    if (matAt(1392, 624) === M.METAL) {
+        const f = 0.5 + 0.5 * Math.sin(time * 23);
+        ctx.fillStyle = `rgba(120,200,255,${0.35 + f * 0.3})`;
+        ell(1374, 625, 8 + f * 4, 4); ell(1374, 649, 8 + f * 4, 4);
+    }
+    // a satellite drifting past
+    const sx = ((time * 22) % (W + 800)) - 400, sy = 110 + Math.sin(time * 0.3) * 20;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(time * 0.5) * 0.3);
+    ctx.fillStyle = '#3a6ad0'; ctx.fillRect(-26, -5, 16, 10); ctx.fillRect(10, -5, 16, 10);
+    ctx.fillStyle = '#d8dde6'; ctx.fillRect(-8, -7, 16, 14); ctx.fillRect(-10, -1, 20, 2);
+    ctx.fillStyle = blink ? '#7dff8a' : '#2a6a3a'; circ(0, -9, 1.8);
+    ctx.restore();
+}
+
+let farIsles = [], seaStacks = [], stars = [], spaceStars = [], nebulae = [];
 function buildBackground() {
+    for (let i = 0; i < 380; i++) spaceStars.push({ x: Math.random(), y: Math.random(), r: rand(0.5, 1.9), b: Math.random() < 0.7 ? rand(0.35, 0.7) : 1, tw: rand(0, TAU), d: rand(0.01, 0.05), c: choice(['255,255,240', '200,220,255', '255,220,200']) });
+    for (let i = 0; i < 5; i++) nebulae.push({ x: Math.random(), y: rand(0.1, 0.8), r: rand(0.25, 0.45), c: choice(['140,60,200', '60,120,200', '200,60,140', '60,180,170']) });
     for (let x = 0; x <= 2400; x += 16) farIsles.push(30 + vnoise(x * 0.004, 1.3) * 110 * (0.4 + vnoise(x * 0.0015, 9)) + vnoise(x * 0.02, 2) * 18);
     for (let i = 0; i < 9; i++) seaStacks.push({ x: i * 420 + rand(0, 200), w: rand(30, 90), h: rand(40, 140), lean: rand(-0.2, 0.2) });
     for (let i = 0; i < 110; i++) stars.push({ x: Math.random(), y: Math.random() * 0.45, r: rand(0.5, 1.6), tw: rand(0, TAU) });
@@ -2825,38 +3351,151 @@ function buildBackground() {
     for (let i = 0; i < 7; i++) birds.push({ x: rand(0, W), y: rand(120, 520), vx: 0, vy: 0, base: rand(35, 70) * (Math.random() < 0.5 ? -1 : 1), flap: rand(0, TAU), seed: rand(0, 10), panic: 0 });
     birds.forEach(b => b.vx = b.base);
 }
+const SKIES = {
+    sunset: { sky: [[0, '#1d1240'], [0.35, '#5b2a6e'], [0.62, '#d0587a'], [0.82, '#ff9e6b'], [1, '#ffc98a']], stars: true,
+        glow: ['rgba(255,220,150,0.65)', 'rgba(255,150,120,0)'], disc: ['#fff6c8', '#ff8a4a'], sunY: -26, sunR: 70, white: false,
+        far: 'rgba(110,60,120,0.85)', ground: [[0, '#f39a7a'], [0.25, '#8a5a8f'], [1, '#2a3a6e']], glitter: true, stack: 'rgba(58,32,80,0.9)', rim: 'rgba(255,200,150,0.25)', mesa: false },
+    day: { sky: [[0, '#2a64c8'], [0.45, '#68a8ee'], [0.75, '#b8dcf5'], [1, '#f2efd6']], stars: false,
+        glow: ['rgba(255,255,220,0.7)', 'rgba(255,255,220,0)'], disc: ['#ffffff', '#fff0a0'], sunY: -330, sunR: 44, white: true,
+        far: 'rgba(116,150,104,0.92)', ground: [[0, '#d8c47c'], [0.3, '#b49a50'], [1, '#6a6634']], glitter: false, stack: 'rgba(176,98,70,0.92)', rim: 'rgba(255,225,180,0.4)', mesa: true },
+};
+// The Milky Way: a diagonal band of glow, dust lanes and thousands of faint stars, painted once.
+let milkyWay = null;
+function buildMilkyWay() {
+    const MW = 2048, MH = 1152;
+    milkyWay = document.createElement('canvas'); milkyWay.width = MW; milkyWay.height = MH;
+    const c = milkyWay.getContext('2d');
+    const ang = -0.42, ca = Math.cos(ang), sa = Math.sin(ang), cx = MW / 2, cy = MH / 2;
+    const at = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca];   // u along the band, v across it
+    const width = (u) => 120 + 70 * vnoise(u * 0.004 + 3, 1.7) + 60 * Math.exp(-Math.pow((u + 150) / 420, 2));   // bulges near the core
+    const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+    // soft glow
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 900; i++) {
+        const u = rand(-1250, 1250), w = width(u), v = gauss() * w * 0.9;
+        const [x, y] = at(u, v), r = rand(40, 130) * (w / 160);
+        const core = Math.exp(-Math.pow((u + 150) / 500, 2));
+        const col = Math.random() < 0.25 + core * 0.4 ? '255,214,170' : Math.random() < 0.5 ? '170,190,255' : '210,170,240';
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${col},${0.022 + core * 0.02})`); g.addColorStop(1, `rgba(${col},0)`);
+        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // dark dust lanes winding along the middle
+    c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 520; i++) {
+        const u = rand(-1250, 1250), v = (vnoise(u * 0.006, 8.1) - 0.5) * 90 + gauss() * 22;
+        const [x, y] = at(u, v), r = rand(14, 46);
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(0,0,0,0.13)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // star dust: dense in the band, sparse outside it
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16000; i++) {
+        const u = rand(-1250, 1250), v = gauss() * width(u) * (Math.random() < 0.2 ? 2.4 : 0.85);
+        const [x, y] = at(u, v), a = rand(0.08, 0.55), r = Math.random() < 0.96 ? 0.8 : 1.5;
+        c.fillStyle = `rgba(${choice(['255,255,255', '255,236,210', '210,225,255'])},${a})`;
+        c.fillRect(x, y, r, r);
+    }
+    // a few bright stars with a soft halo
+    for (let i = 0; i < 70; i++) {
+        const u = rand(-1250, 1250), [x, y] = at(u, gauss() * width(u)), r = rand(3, 7);
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,250,235,0.9)'); g.addColorStop(0.25, 'rgba(220,230,255,0.35)'); g.addColorStop(1, 'rgba(200,210,255,0)');
+        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+}
+function drawSpaceBackground() {
+    const z = zoom(), sc = clamp(z * 1.1, 0.55, 1.25);
+    const g = ctx.createLinearGradient(0, 0, 0, cssH);
+    g.addColorStop(0, '#000000'); g.addColorStop(0.6, '#020108'); g.addColorStop(1, '#0a0418');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cssW, cssH);
+    if (!milkyWay) buildMilkyWay();
+    {   // drifts very slowly as the camera moves, so it feels far away
+        const mw = Math.max(cssW, cssH * 16 / 9) * 1.35, mh = mw * 9 / 16;
+        const ox = clamp((cam.x - W / 2) * z * 0.012, -mw * 0.1, mw * 0.1), oy = clamp((cam.y - 600) * z * 0.01, -mh * 0.1, mh * 0.1);
+        ctx.drawImage(milkyWay, (cssW - mw) / 2 - ox, (cssH - mh) / 2 - oy, mw, mh);
+    }
+    const span = cssW * 1.4;
+    for (const n of nebulae) {
+        const x = ((n.x * span - cam.x * z * 0.03) % span + span) % span - cssW * 0.2, y = n.y * cssH - (cam.y - 600) * z * 0.02, r = n.r * cssW;
+        const ng = ctx.createRadialGradient(x, y, 0, x, y, r);
+        ng.addColorStop(0, `rgba(${n.c},0.07)`); ng.addColorStop(1, `rgba(${n.c},0)`);
+        ctx.fillStyle = ng; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (const s of spaceStars) {
+        const a = (0.45 + 0.4 * Math.sin(time * 1.3 + s.tw)) * s.b;
+        ctx.fillStyle = `rgba(${s.c},${a})`;
+        const x = ((s.x * span - cam.x * z * s.d) % span + span) % span - cssW * 0.2;
+        const y = ((s.y * cssH * 1.2 - cam.y * z * s.d) % (cssH * 1.2) + cssH * 1.2) % (cssH * 1.2) - cssH * 0.1;
+        ctx.fillRect(x, y, s.r, s.r);
+    }
+    // ringed planet
+    const px = cssW * 0.24 - (cam.x - W / 2) * z * 0.03, py = cssH * 0.3 - (cam.y - 600) * z * 0.02, pr = 80 * sc;
+    const ring = (front) => {
+        ctx.strokeStyle = 'rgba(240,210,160,0.75)'; ctx.lineWidth = 7 * sc;
+        ctx.beginPath(); ctx.ellipse(px, py, pr * 1.9, pr * 0.42, -0.3, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(200,160,110,0.5)'; ctx.lineWidth = 3 * sc;
+        ctx.beginPath(); ctx.ellipse(px, py, pr * 1.55, pr * 0.33, -0.3, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke();
+    };
+    ring(false);
+    const pg = ctx.createLinearGradient(px - pr, py - pr, px + pr, py + pr);
+    pg.addColorStop(0, '#ffd59a'); pg.addColorStop(0.6, '#d08850'); pg.addColorStop(1, '#6a3a2a');
+    ctx.fillStyle = pg; circ(px, py, pr);
+    ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.clip();
+    ctx.fillStyle = 'rgba(150,80,50,0.35)';
+    for (let i = -3; i <= 3; i++) ctx.fillRect(px - pr, py + i * pr * 0.26, pr * 2, pr * 0.09);
+    ctx.restore();
+    ring(true);
+    // big blue planet low on the right
+    const ex = cssW * 0.82 - (cam.x - W / 2) * z * 0.05, ey = cssH * 0.86 - (cam.y - 600) * z * 0.04, er = 170 * sc;
+    const atm = ctx.createRadialGradient(ex, ey, er * 0.9, ex, ey, er * 1.25);
+    atm.addColorStop(0, 'rgba(120,200,255,0.35)'); atm.addColorStop(1, 'rgba(120,200,255,0)');
+    ctx.fillStyle = atm; circ(ex, ey, er * 1.25);
+    const eg = ctx.createRadialGradient(ex - er * 0.4, ey - er * 0.4, er * 0.1, ex, ey, er);
+    eg.addColorStop(0, '#6ac8ff'); eg.addColorStop(0.7, '#2a6ac0'); eg.addColorStop(1, '#10305a');
+    ctx.fillStyle = eg; circ(ex, ey, er);
+    ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.clip();
+    ctx.fillStyle = 'rgba(80,170,90,0.75)';
+    ell(ex - er * 0.3, ey - er * 0.2, er * 0.34, er * 0.22, 0.4); ell(ex + er * 0.35, ey + er * 0.25, er * 0.28, er * 0.18, -0.3);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ell(ex + Math.sin(time * 0.05) * 20, ey - er * 0.55, er * 0.5, er * 0.06, 0.1); ell(ex - er * 0.2, ey + er * 0.05, er * 0.4, er * 0.05, -0.1);
+    ctx.restore();
+}
 function drawBackground() {
+    if (LV.sky === 'space') { drawSpaceBackground(); return; }
+    const T = SKIES[LV.sky] || SKIES.sunset;
     const z = zoom();
     const sky = ctx.createLinearGradient(0, 0, 0, cssH);
-    sky.addColorStop(0, '#1d1240'); sky.addColorStop(0.35, '#5b2a6e'); sky.addColorStop(0.62, '#d0587a'); sky.addColorStop(0.82, '#ff9e6b'); sky.addColorStop(1, '#ffc98a');
+    T.sky.forEach(([o, c]) => sky.addColorStop(o, c));
     ctx.fillStyle = sky; ctx.fillRect(0, 0, cssW, cssH);
     const camCY = cam.y + viewH() / 2;
     const hy = cssH * 0.6 - (camCY - 780) * z * 0.14;
     const sc = clamp(z * 1.1, 0.55, 1.25);
     // stars
-    for (const s of stars) {
+    if (T.stars) for (const s of stars) {
         const a = (0.35 + 0.35 * Math.sin(time * 1.5 + s.tw)) * clamp(1 - s.y * 2.4, 0, 1);
         if (a <= 0.02) continue;
         ctx.fillStyle = `rgba(255,255,240,${a})`;
         ctx.fillRect(((s.x * cssW * 1.3 - cam.x * z * 0.02) % (cssW * 1.3) + cssW * 1.3) % (cssW * 1.3) - cssW * 0.15, s.y * cssH, s.r, s.r);
     }
     // sun
-    const sx = cssW * 0.66 - (cam.x - W / 2) * z * 0.04, sy = hy - 26 * sc;
+    const sx = cssW * 0.66 - (cam.x - W / 2) * z * 0.04, sy = hy + T.sunY * sc;
     const glow = ctx.createRadialGradient(sx, sy, 10, sx, sy, 260 * sc);
-    glow.addColorStop(0, 'rgba(255,220,150,0.65)'); glow.addColorStop(1, 'rgba(255,150,120,0)');
+    glow.addColorStop(0, T.glow[0]); glow.addColorStop(1, T.glow[1]);
     ctx.fillStyle = glow; ctx.fillRect(sx - 270 * sc, sy - 270 * sc, 540 * sc, 540 * sc);
-    const disc = ctx.createLinearGradient(0, sy - 70 * sc, 0, sy + 70 * sc);
-    disc.addColorStop(0, '#fff6c8'); disc.addColorStop(1, '#ff8a4a');
-    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(sx, sy, 70 * sc, 0, TAU); ctx.fill();
+    const disc = ctx.createLinearGradient(0, sy - T.sunR * sc, 0, sy + T.sunR * sc);
+    disc.addColorStop(0, T.disc[0]); disc.addColorStop(1, T.disc[1]);
+    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(sx, sy, T.sunR * sc, 0, TAU); ctx.fill();
     // clouds
     for (const c of clouds) {
         const span = 4000 * c.p * z + cssW + 600;
         let x = ((c.x * c.p * z - cam.x * z * c.p) % span + span) % span - 300;
         const y = c.y * z * 0.7 + hy - 520 * sc - (cam.y - 400) * z * c.p * 0.3;
-        drawCloud(x, y, c.s * sc * 1.4, c.p);
+        drawCloud(x, y, c.s * sc * 1.4, c.p, T.white);
     }
     // far islands
-    ctx.fillStyle = 'rgba(110,60,120,0.85)';
+    ctx.fillStyle = T.far;
     const off = cam.x * z * 0.12, tile = 2400 * 0.8 * sc;
     ctx.beginPath(); ctx.moveTo(-10, hy + 2);
     for (let px = -10; px <= cssW + 20; px += 8) {
@@ -2868,10 +3507,10 @@ function drawBackground() {
     ctx.lineTo(cssW + 20, hy + 2); ctx.closePath(); ctx.fill();
     // sea
     const sea = ctx.createLinearGradient(0, hy, 0, cssH);
-    sea.addColorStop(0, '#f39a7a'); sea.addColorStop(0.25, '#8a5a8f'); sea.addColorStop(1, '#2a3a6e');
+    T.ground.forEach(([o, c]) => sea.addColorStop(o, c));
     ctx.fillStyle = sea; ctx.fillRect(0, hy, cssW, cssH - hy + 2);
     ctx.fillStyle = 'rgba(255,230,170,0.55)';
-    for (let i = 0; i < 16; i++) {
+    if (T.glitter) for (let i = 0; i < 16; i++) {
         const y = hy + 3 + i * i * 1.3 * sc;
         if (y > cssH) break;
         const w = (60 - i * 3) * sc * (0.6 + 0.4 * Math.sin(time * 2 + i * 1.7));
@@ -2883,15 +3522,16 @@ function drawBackground() {
         const span = 3800 * 0.3 * z + cssW;
         const x = ((s.x * 0.3 * z - off2) % span + span) % span - 100;
         const w = s.w * sc * 0.7, h = s.h * sc * 0.7;
-        ctx.fillStyle = 'rgba(58,32,80,0.9)';
+        ctx.fillStyle = T.stack;
         ctx.beginPath();
-        ctx.moveTo(x - w / 2, hy + 6); ctx.lineTo(x - w * 0.35 + s.lean * h, hy - h); ctx.lineTo(x + w * 0.3 + s.lean * h, hy - h * 0.92); ctx.lineTo(x + w / 2, hy + 6);
+        if (T.mesa) { ctx.moveTo(x - w, hy + 6); ctx.lineTo(x - w * 0.6, hy - h * 0.5); ctx.lineTo(x + w * 0.6, hy - h * 0.5); ctx.lineTo(x + w, hy + 6); }
+        else { ctx.moveTo(x - w / 2, hy + 6); ctx.lineTo(x - w * 0.35 + s.lean * h, hy - h); ctx.lineTo(x + w * 0.3 + s.lean * h, hy - h * 0.92); ctx.lineTo(x + w / 2, hy + 6); }
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,200,150,0.25)'; ctx.fillRect(x - w / 2, hy + 5, w, 1.5);
+        ctx.fillStyle = T.rim; ctx.fillRect(x - w / 2, hy + 5, w, 1.5);
     }
 }
-function drawCloud(x, y, s, p) {
-    ctx.fillStyle = `rgba(255,${180 + p * 120 | 0},${170 + p * 80 | 0},${0.35 + p})`;
+function drawCloud(x, y, s, p, white) {
+    ctx.fillStyle = white ? `rgba(255,255,255,${0.5 + p})` : `rgba(255,${180 + p * 120 | 0},${170 + p * 80 | 0},${0.35 + p})`;
     ctx.beginPath();
     ctx.ellipse(x, y, 60 * s, 18 * s, 0, 0, TAU);
     ctx.ellipse(x - 25 * s, y - 10 * s, 30 * s, 20 * s, 0, 0, TAU);
@@ -2904,6 +3544,20 @@ function drawCloud(x, y, s, p) {
 // ============================================================
 function waveY(x, k) { return waterY + Math.sin(x * 0.018 + time * 1.4 + k) * 4 + Math.sin(x * 0.047 - time * 2.1 + k * 2) * 2; }
 function drawWater(front) {
+    if (LV.space) {   // the bottomless void
+        if (!front) return;
+        const x0 = cam.x - 20, x1 = cam.x + viewW() + 30;
+        const g = ctx.createLinearGradient(0, waterY - 40, 0, waterY + 220);
+        g.addColorStop(0, 'rgba(120,40,200,0)'); g.addColorStop(0.18, 'rgba(110,40,190,0.45)'); g.addColorStop(0.5, 'rgba(30,8,60,0.92)'); g.addColorStop(1, 'rgba(6,2,16,1)');
+        ctx.fillStyle = g; ctx.fillRect(x0, waterY - 40, x1 - x0, H + 900 - waterY);
+        ctx.strokeStyle = `rgba(220,140,255,${0.55 + 0.25 * Math.sin(time * 3)})`; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = Math.floor(x0 / 10) * 10; x <= x1; x += 10) { const y = waterY + Math.sin(x * 0.02 + time * 1.2) * 3; if (x <= x0 + 10) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(230,200,255,0.8)';
+        for (let x = Math.floor(x0 / 53) * 53; x < x1; x += 53) { const s = Math.sin(x * 0.7 + time * 2); if (s > 0.5) ctx.fillRect(x, waterY + 12 + (x * 13 % 70), 1.6, 1.6); }
+        return;
+    }
     const x0 = Math.floor(cam.x / 10) * 10 - 20, x1 = cam.x + viewW() + 30;
     const k = front ? 0 : 1.7;
     ctx.beginPath(); ctx.moveTo(x0, H + 800);
@@ -2926,6 +3580,7 @@ function drawWater(front) {
     }
 }
 function drawBirds() {
+    if (LV.space) return;
     ctx.strokeStyle = 'rgba(40,20,50,0.85)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
     for (const b of birds) {
         const f = Math.sin(b.flap) * 5;
@@ -3194,7 +3849,7 @@ function drawAimUI(h) {
         ctx.globalAlpha = 1;
         return;
     }
-    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'mine' || weapon === 'apple') return;
+    if (targeting || w.target || weapon === 'jetpack' || weapon === 'skip' || weapon === 'dynamite' || weapon === 'apple') return;
     const v = aimVec(h, h.aim);
     const cx = h.x + v.x * 70, cy = h.y + v.y * 70;
     const col = teams[h.team].color;
@@ -3246,7 +3901,8 @@ function drawAimPreview(h, v, col) {
     const team = teams[h.team], wid = weapon, w = WEAP[wid];
     const pw = charging ? Math.max(0.08, power) : ((team.lastPw && team.lastPw[wid]) || 0.6);
     const m = muzzle(h, h.aim), sp = w.speed * pw;
-    const p = makeProj(wid, m.x, m.y, v.x * sp, v.y * sp, h, wid === 'rocket' ? {} : { r: 4, e: 0.45, fr: 0.82, fuse: 99 });
+    const p = wid === 'mine' ? makeProj('grenade', m.x, m.y, v.x * sp, v.y * sp, h, { r: 5, e: 0.2, fr: 0.6, fuse: 99 })
+        : makeProj(wid, m.x, m.y, v.x * sp, v.y * sp, h, wid === 'rocket' ? {} : { r: 4, e: 0.45, fr: 0.82, fuse: 99 });
     ctx.save();
     let hit = null;
     const steps = Math.round(PREVIEW_T / DT);
@@ -3595,9 +4251,9 @@ function drawHUD() {
     // wind
     {
         const narrow = cssW < 640;
-        const w = Math.min(130, cssW * 0.25), x = narrow ? cssW - w - 10 : cssW - w - 104, y = narrow ? 58 : 18;
+        const w = Math.min(130, cssW * 0.25), x = narrow ? cssW - w - 10 : cssW - w - 150, y = narrow ? 58 : 18;
         ctx.fillStyle = 'rgba(20,10,6,0.6)'; roundRect(x - 6, y - 6, w + 12, 30, 6); ctx.fill();
-        outlinedText('WIND', x + w / 2, y + 5, '#ffe2b0', 10);
+        outlinedText(LV.space ? 'SOLAR WIND' : 'WIND', x + w / 2, y + 5, '#ffe2b0', 10);
         ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x, y + 10, w, 8);
         const len = (w / 2) * wind;
         ctx.fillStyle = wind >= 0 ? '#6fd0ff' : '#ff9a6a';
@@ -3622,7 +4278,8 @@ function drawHUD() {
     if (weapon === 'shotgun' && shotsFired === 1) lines.push('ONE MORE SHOT!');
     if (practice && practice.drill === 'cover') { icon = '🛡️'; lines = ['TAKE COVER!', isTouch ? 'WALK ◀ ▶  ·  JUMP / FLIP' : '←→ WALK  ·  ENTER JUMP  ·  BKSP FLIP']; }
     const mmW = isTouch ? 150 : MM_W;
-    let pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250; const ph = 26 + lines.length * 17;
+    const bars = !(practice && practice.drill === 'cover');   // MOVE + POWER meters for the turn
+    let pw = isTouch ? Math.min(220, cssW - mmW - 34) : 250; const ph = 26 + lines.length * 17 + (bars ? 34 : 0);
     let px = 10, py = isTouch ? (practice ? Math.max(104, pbarBottom + 8) : 104) : cssH - ph - 10;
     if (practice && isTouch && cssH < 500) {   // landscape phone: the practice bar fills the top-left, so sit bottom-centre between the thumb buttons
         const l = document.getElementById('tb-up').getBoundingClientRect().right || 220;
@@ -3635,10 +4292,31 @@ function drawHUD() {
     ctx.strokeStyle = team.color; ctx.lineWidth = 2; roundRect(px, py, pw, ph, 8); ctx.stroke();
     ctx.font = '22px serif'; ctx.textAlign = 'left'; ctx.fillText(icon, px + 8, py + 28);
     lines.forEach((l, i) => outlinedText(l, px + 42, py + 20 + i * 17, i === 0 ? '#fff' : '#ffe2b0', i === 0 ? 14 : 12, 'left'));
+    if (bars) {
+        const bx = px + 62, bw = pw - 62 - 46, by0 = py + 22 + lines.length * 17;
+        const bar = (y, label, frac, fill, txt, marker) => {
+            outlinedText(label, px + 10, y + 8, '#ffe2b0', 10, 'left');
+            ctx.fillStyle = 'rgba(255,255,255,0.14)'; roundRect(bx, y, bw, 9, 4); ctx.fill();
+            if (frac > 0) { ctx.fillStyle = fill; roundRect(bx, y, Math.max(4, bw * clamp(frac, 0, 1)), 9, 4); ctx.fill(); }
+            if (marker != null) { ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * clamp(marker, 0, 1) - 1, y - 2, 2, 13); }
+            outlinedText(txt, px + pw - 8, y + 8, '#fff', 10, 'right');
+        };
+        // MOVE (or jetpack FUEL while flying)
+        if (jet) bar(by0, 'FUEL', jet.fuel / 4.5, '#6fd0ff', jet.fuel.toFixed(1) + 's');
+        else if (practice || fired) bar(by0, 'MOVE', 1, fired && !practice ? 'rgba(125,255,138,0.45)' : '#7dff8a', fired && !practice ? 'RUN!' : '∞');
+        else {
+            const f = moveLeft / MOVE_MAX;
+            bar(by0, 'MOVE', f, f > 0.5 ? '#7dff8a' : f > 0.2 ? '#ffd84a' : '#ff6a4a', f <= 0 ? 'TIRED' : Math.round(f * 100) + '%');
+        }
+        // POWER: live while charging, with a tick at the power you used last time
+        const lp = team.lastPw && team.lastPw[weapon];
+        if (w.charge) bar(by0 + 15, 'POWER', charging ? power : 0, `hsl(${60 - power * 60},100%,55%)`, charging ? Math.round(power * 100) + '%' : (lp ? 'last ' + Math.round(lp * 100) : 'HOLD'), lp || null);
+        else bar(by0 + 15, 'POWER', 0, '#fff', '—');
+    }
     // hint
     if (!isTouch && humanTurn && phase === 'play' && !fired && cssW > 760 && !(practice && practice.drill === 'cover')) {
         ctx.globalAlpha = 0.85;
-        outlinedText('←→ WALK   ↑↓ AIM   SPACE FIRE   ENTER JUMP   BKSP FLIP   TAB WEAPONS', cssW / 2, cssH - 14, '#ffe9c4', 12);
+        outlinedText('←→ WALK   ↑↓ AIM   SPACE FIRE   ENTER JUMP   BKSP FLIP   TAB WEAPONS   H ALL CONTROLS', cssW / 2, cssH - 14, '#ffe9c4', 12);
         ctx.globalAlpha = 1;
     }
     // minimap
@@ -3682,13 +4360,19 @@ function render() {
     const sx = Math.max(0, Math.floor(cam.x)), sy = Math.max(0, Math.floor(cam.y));
     const sw = Math.min(W - sx, Math.ceil(viewW()) + 2), sh = Math.min(H - sy, Math.ceil(viewH()) + 2);
     if (sw > 0 && sh > 0) ctx.drawImage(terrain, sx, sy, sw, sh, sx, sy, sw, sh);
-    drawLighthouseBeam();
-    drawFlag();
+    LV.extras();
     for (const o of objects) drawObject(o);
     if (targets.length) drawTargets();
     if (practice) drawTrails(); else drawLastShot();
     for (const h of hedgehogs) if (h.alive && h !== active) drawHedgehog(h);
-    if (active && active.alive) { drawHedgehog(active); drawAimUI(active); }
+    if (active && active.alive) {
+        drawHedgehog(active); drawAimUI(active);
+        if (jumpCh) {   // jump wind-up meter beside the hedgehog
+            const k = clamp(jumpCh.t / JUMP_HOLD, 0, 1), x = active.x - active.face * 17, y = active.y + 9;
+            ctx.fillStyle = 'rgba(20,10,6,0.7)'; ctx.fillRect(x - 3, y - 27, 6, 28);
+            ctx.fillStyle = `hsl(${120 - k * 80},90%,55%)`; ctx.fillRect(x - 2, y - 26 * k, 4, 26 * k);
+        }
+    }
     for (const p of projectiles) drawProjectile(p);
     drawParticles();
     drawWater(true);
@@ -3730,7 +4414,13 @@ function humanCanAct() { return matchOn && !paused && phase === 'play' && !ai &&
 document.addEventListener('keydown', (e) => {
     sfx.ensure();
     const k = e.key;
+    if (controlsEl.classList.contains('open')) {
+        if (k === 'Escape' || k === 'h' || k === 'H' || k === 'Enter' || k === ' ' || k === '?') { e.preventDefault(); closeControls(); }
+        return;
+    }
     if (k === 'Escape') { e.preventDefault(); handleEscape(); return; }
+    if ((k === 'h' || k === 'H' || k === '?') && !weaponsEl.classList.contains('open')) { e.preventDefault(); openControls(); return; }
+    if ((k === 'p' || k === 'P') && matchOn) { setPaused(!paused); return; }
     if (document.getElementById('weapons').classList.contains('open')) {
         e.preventDefault();
         if (k === 'Tab' || k === 'q' || k === 'Q') closeWeapons();
@@ -3752,8 +4442,8 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'ArrowUp' || k === 'w' || k === 'W') { input.up = true; e.preventDefault(); }
     else if (k === 'ArrowDown' || k === 's' || k === 'S') { input.down = true; e.preventDefault(); }
     else if (k === ' ') { e.preventDefault(); if (!e.repeat) { input.fire = true; fireDown(); } }
-    else if (k === 'Enter') { e.preventDefault(); if (humanCanAct()) { if (jet) jet = null; else jump(false); } }
-    else if (k === 'Backspace') { e.preventDefault(); if (humanCanAct()) jump(true); }
+    else if (k === 'Enter') { e.preventDefault(); if (!e.repeat && humanCanAct()) { if (jet) jet = null; else startJump(false); } }
+    else if (k === 'Backspace') { e.preventDefault(); if (!e.repeat && humanCanAct()) startJump(true); }
     else if (k === 'Tab' || k === 'q' || k === 'Q') { e.preventDefault(); openWeapons(); }
     else if (k === 'f' || k === 'F') { if (humanCanAct() || (phase === 'intro' && !ai)) cycleFuse(); }
     else if (k === 'j' || k === 'J') selectWeapon('jetpack');
@@ -3768,6 +4458,7 @@ document.addEventListener('keyup', (e) => {
     else if (k === 'ArrowUp' || k === 'w' || k === 'W') input.up = false;
     else if (k === 'ArrowDown' || k === 's' || k === 'S') input.down = false;
     else if (k === ' ') { input.fire = false; if (humanCanAct()) releaseFire(); }
+    else if (k === 'Enter' || k === 'Backspace') releaseJump();
 });
 window.addEventListener('blur', () => { input.left = input.right = input.up = input.down = input.fire = false; if (humanCanAct() && charging) releaseFire(); });
 
@@ -3874,8 +4565,8 @@ bindHold('tb-right', () => input.right = true, () => input.right = false);
 bindHold('tb-up', () => input.up = true, () => input.up = false);
 bindHold('tb-down', () => input.down = true, () => input.down = false);
 bindHold('tb-fire', () => { input.fire = true; fireDown(); }, () => { input.fire = false; if (humanCanAct()) releaseFire(); });
-bindHold('tb-jump', () => { if (humanCanAct()) { if (jet) jet = null; else jump(false); } });
-bindHold('tb-flip', () => { if (humanCanAct()) jump(true); });
+bindHold('tb-jump', () => { if (humanCanAct()) { if (jet) jet = null; else startJump(false); } }, () => releaseJump());
+bindHold('tb-flip', () => { if (humanCanAct()) startJump(true); }, () => releaseJump());
 bindHold('tb-weapon', () => openWeapons());
 bindHold('tb-fuse', () => cycleFuse());
 function updateTouchVisibility() {
@@ -3914,6 +4605,7 @@ document.querySelectorAll('#setup .row[data-opt]').forEach(row => {
         settings[row.dataset.opt] = b.dataset.v;
         localStorage.setItem('hh_settings', JSON.stringify(settings));
         syncSetup();
+        if (row.dataset.opt === 'level') previewLevel();
     });
 });
 document.getElementById('start').addEventListener('click', () => {
@@ -3921,6 +4613,18 @@ document.getElementById('start').addEventListener('click', () => {
     setupEl.classList.remove('open');
     startMatch();
 });
+function updateLevelText() {
+    const rnd = settings.level === 'random';
+    document.getElementById('setup-sub').textContent = rnd ? 'Pick a battlefield!' : `The Battle for ${LV.battle || LV.name}`;
+    document.getElementById('lvdesc').textContent = rnd ? 'A different battlefield every match.' : LV.desc;
+}
+function previewLevel() {
+    setLevel(settings.level === 'random' ? 'cove' : chosenLevel());
+    updateLevelText();
+    if (!levelReady) return;
+    buildLevelShape(); buildTerrainCanvas(); waterY = waterTarget = WATER_START; minimapDirty = true;
+}
+function showMatchBtns(v) { document.getElementById('pausebtn').style.display = v; document.getElementById('helpbtn').style.display = v; }
 function openSetup() {
     practice = null; targets = [];
     drillsEl.classList.remove('open'); ddEl.classList.remove('open');
@@ -3928,10 +4632,10 @@ function openSetup() {
     hedgehogs = []; objects = []; projectiles = []; pend = [];
     pauseEl.classList.remove('open'); overEl.classList.remove('open'); weaponsEl.classList.remove('open');
     setupEl.classList.add('open');
-    document.getElementById('pausebtn').style.display = 'none';
+    showMatchBtns('none');
     updateTouchVisibility();
-    // put the island back the way it was for the title flyover
-    buildLevelShape(); buildTerrainCanvas(); waterY = waterTarget = WATER_START; minimapDirty = true;
+    // rebuild the chosen battlefield for the title flyover
+    previewLevel();
 }
 
 function openWeapons() {
@@ -3993,7 +4697,25 @@ document.getElementById('dd-again').addEventListener('click', () => { sfx.click(
 document.getElementById('dd-other').addEventListener('click', () => { sfx.click(); startPractice(practice && practice.drill === 'cover' ? 'targets' : 'cover'); });
 document.getElementById('dd-menu').addEventListener('click', () => openSetup());
 
+const controlsEl = document.getElementById('controls');
+if (isTouch) controlsEl.querySelector('.ctl-cols').style.flexDirection = 'column-reverse';   // touch controls first on phones
+let ctlResume = false;
+function openControls() {
+    if (controlsEl.classList.contains('open')) return;
+    ctlResume = matchOn && !paused;
+    if (ctlResume) setPaused(true);
+    input.left = input.right = input.up = input.down = input.fire = false;
+    controlsEl.classList.add('open');
+}
+function closeControls() {
+    controlsEl.classList.remove('open');
+    if (ctlResume) { ctlResume = false; setPaused(false); }
+}
+['controls-btn', 'pause-controls', 'helpbtn'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { e.currentTarget.blur(); sfx.ensure(); sfx.click(); openControls(); }));
+document.getElementById('controls-close').addEventListener('click', () => { sfx.click(); closeControls(); });
+controlsEl.addEventListener('pointerdown', (e) => { if (e.target === controlsEl) closeControls(); });
 function handleEscape() {
+    if (controlsEl.classList.contains('open')) { closeControls(); return; }
     if (weaponsEl.classList.contains('open')) { closeWeapons(); return; }
     if (targeting) { targeting = false; return; }
     if (drillsEl.classList.contains('open')) { drillsEl.classList.remove('open'); setupEl.classList.add('open'); return; }
@@ -4008,12 +4730,12 @@ function showGameOver() {
     const el = document.getElementById('winner-text');
     el.textContent = wt ? `${wt.name} WIN!` : 'NOBODY WINS!';
     el.style.color = wt ? wt.color : '#fff';
-    document.getElementById('winner-sub').textContent = wt ? 'Skull Rock Cove belongs to them!' : 'The sea claims everyone.';
+    document.getElementById('winner-sub').textContent = wt ? LV.win : LV.allLost;
     const rows = teams.map(t => `<tr><td style="color:${t.color}">${t.name}</td><td>${t.members.filter(h => h.alive).length} left</td><td>${t.dmg} dmg</td><td>${t.splashes} splash${t.splashes === 1 ? '' : 'es'}</td></tr>`).join('');
     document.getElementById('stats').innerHTML = rows;
     overEl.classList.add('open');
     bannerEl.classList.remove('show'); bannerTimer = 0;
-    document.getElementById('pausebtn').style.display = 'none';
+    showMatchBtns('none');
 }
 
 function toggleMute() {
@@ -4028,6 +4750,8 @@ document.getElementById('mute').innerHTML = sfx.muted ? '&#128263;' : '&#128266;
 // ============================================================
 syncSetup();
 buildBackground();
+setLevel(settings.level === 'random' ? 'cove' : chosenLevel());
+updateLevelText();
 requestAnimationFrame(frame);
 setTimeout(() => {
     buildLevelShape();
@@ -4046,8 +4770,8 @@ window.__hh = {
         hedgehogs: hedgehogs.map(h => ({ name: h.name, team: h.team, hp: h.hp, alive: h.alive, x: Math.round(h.x), y: Math.round(h.y), grounded: h.grounded, curled: h.curled, rolling: !!h.rolling })),
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
-    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get teams() { return teams; },
-    surfaceYAt, solid, w2s, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
+    get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get jet() { return jet; }, get objs() { return objects; }, get moveLeft() { return moveLeft; }, get fired() { return fired; }, get teams() { return teams; },
+    surfaceYAt, solid, w2s, setLevel, get level() { return LV.name; }, get G() { return G; }, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
     testFire(wid, face, aim, pw, target) { if (!active) return false; active.face = face; active.aim = aim; weapon = wid; return doFire(wid, aim, pw, target); },
     get targets() { return targets; },
     get practice() { return practice && { drill: practice.drill, score: practice.score, hits: practice.hits, shots: practice.shots, bulls: practice.bulls,

@@ -24,6 +24,13 @@ _None._
 
 ## Fixed
 
+### BUG-005: Hedgehog Havoc jetpack gets stuck on after landing on a ledge
+- **Found:** 2026-12-15
+- **What happens:** landing the jetpack on the ship deck, a ledge or a slope with fuel left keeps the hedgehog "flying" forever: you can't walk, jump or fire for the rest of the turn.
+- **Expected:** the jetpack switches off when you touch down so you can fire.
+- **Notes:** the normal landing check skips the hedgehog that's on the jetpack, so it only turned off on flat ground or when the fuel ran out.
+- **Fixed:** 2026-12-15. The jetpack now turns off when you settle on any surface, or after you stop thrusting and come to rest, and pressing JUMP switches it off by hand. Firing works right after.
+
 ### BUG-004: Asteroids Maze shield pickups can spawn inside obstacles
 - **Found:** 2026-12-12
 - **What happens:** a shield ◇ sometimes spawns inside or touching a block, space obstacle or tunnel ring, where it can't be reached (19 of 520 spawns across levels 3–7 in a test run).
