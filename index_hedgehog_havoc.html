@@ -1505,35 +1505,42 @@ const TIDE_ROUND = 10;
 const ROLL_SPEED = 270, ROLL_TIME = 2.2, ROLL_DMG = 18;
 
 // ---- Practice range ----
-const RANGE_SPOT = { x: 612, y: 500 };   // on the cliff slope, just outside the lighthouse cave
-const RANGE_TARGETS = [
-    { x: 840, kind: 'stand' },                 // valley floor, below you
-    { x: 1012, kind: 'stand' },                // valley floor by Skull Rock
-    { x: 440, y: 470, kind: 'stand' },         // inside the cave, behind you
-    { x: 900, y: 420, kind: 'stand' },         // first stepping stone
-    { x: 1122, y: 340, kind: 'stand' },        // second stepping stone
-    { x: 1300, y: 500, kind: 'stand' },        // top of Skull Rock
-    { x: 1400, y: 240, kind: 'stand' },        // crystal island, way up
-    { x: 380, y: 260, kind: 'stand' },         // cliff top behind you, by the lighthouse
-    { x: 760, y: 330, kind: 'balloon' },       // floating over the valley
-    { x: 2440, y: 980, kind: 'stand' },        // down on the beach, far away
-];
+// Each level has its own range: where you stand, the targets, and the take-cover waves
+// (start spot, the captain's default perch, and tips that point at real cover on that level).
+const PRACTICE_LEVELS = {
+    cove: {
+        spot: { x: 612, y: 500 },   // on the cliff slope, just outside the lighthouse cave
+        targets: [
+            { x: 840, kind: 'stand' },                 // valley floor, below you
+            { x: 1012, kind: 'stand' },                // valley floor by Skull Rock
+            { x: 440, y: 470, kind: 'stand' },         // inside the cave, behind you
+            { x: 900, y: 420, kind: 'stand' },         // first stepping stone
+            { x: 1122, y: 340, kind: 'stand' },        // second stepping stone
+            { x: 1300, y: 500, kind: 'stand' },        // top of Skull Rock
+            { x: 1400, y: 240, kind: 'stand' },        // crystal island, way up
+            { x: 380, y: 260, kind: 'stand' },         // cliff top behind you, by the lighthouse
+            { x: 760, y: 330, kind: 'balloon' },       // floating over the valley
+            { x: 2440, y: 980, kind: 'stand' },        // down on the beach, far away
+        ],
+        captain: { x: 1380, y: 230 }, where: 'on the crystal island',   // waves can override with captain/where
+        waves: [
+            { wid: 'rocket', label: 'ROCKET', start: { x: 870, y: 820 }, time: 10,
+              tip: "Rockets fly fast and hit hard. Get solid rock between you and the captain: the tunnel through Skull Rock's teeth is close.",
+              miss: 'Out in the open, a rocket will find you. Next time, duck into the tunnel.' },
+            { wid: 'grenade', label: 'GRENADE', start: { x: 1740, y: 820 }, time: 10, captain: { x: 2680, y: 615 }, where: 'up in the crow\'s nest of the wreck',
+              tip: "Grenades bounce and roll into openings. The captain is up the wreck's mast, so run through the tunnel to the FAR end, away from his side.",
+              miss: 'Grenades roll! Hiding just inside an opening is not enough. Go all the way through.' },
+            { wid: 'airstrike', label: 'AIR STRIKE', start: { x: 640, y: 520 }, time: 8,
+              tip: 'Air strikes rain straight down. Only a thick roof saves you: climb into the cave in the cliff and keep going.',
+              miss: 'Nothing stops an air strike but a roof. The cliff cave is just up the slope.' },
+        ],
+    },
+};
+const PR = () => PRACTICE_LEVELS[practice && practice.level] || PRACTICE_LEVELS.cove;   // this practice session's level data
 const TARGET_R = 13, STAND_H = 24, RING_PTS = [50, 40, 30, 20, 10];
 const WIND_MODES = [
     { label: 'CALM', v: 0 }, { label: 'LIGHT →', v: 0.35 }, { label: 'LIGHT ←', v: -0.35 },
     { label: 'STRONG →', v: 0.85 }, { label: 'STRONG ←', v: -0.85 }, { label: 'RANDOM', v: null },
-];
-const CAPTAIN_SPOT = { x: 1380, y: 230 };   // on top of the crystal island (waves can override with captain/where)
-const COVER_WAVES = [
-    { wid: 'rocket', label: 'ROCKET', start: { x: 870, y: 820 }, time: 10,
-      tip: "Rockets fly fast and hit hard. Get solid rock between you and the captain: the tunnel through Skull Rock's teeth is close.",
-      miss: 'Out in the open, a rocket will find you. Next time, duck into the tunnel.' },
-    { wid: 'grenade', label: 'GRENADE', start: { x: 1740, y: 820 }, time: 10, captain: { x: 2680, y: 615 }, where: 'up in the crow\'s nest of the wreck',
-      tip: "Grenades bounce and roll into openings. The captain is up the wreck's mast, so run through the tunnel to the FAR end, away from his side.",
-      miss: 'Grenades roll! Hiding just inside an opening is not enough. Go all the way through.' },
-    { wid: 'airstrike', label: 'AIR STRIKE', start: { x: 640, y: 520 }, time: 8,
-      tip: 'Air strikes rain straight down. Only a thick roof saves you: climb into the cave in the cliff and keep going.',
-      miss: 'Nothing stops an air strike but a roof. The cliff cave is just up the slope.' },
 ];
 
 let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove' };
@@ -2865,7 +2872,7 @@ function groundBelow(x, y0) {
     return H;
 }
 function resetWorld() {
-    setLevel('cove');   // the practice range lives on Skull Rock Cove
+    setLevel(practice ? practice.level : 'cove');   // the range is on the level picked on the setup screen
     buildLevelShape(); buildTerrainCanvas();
     waterY = waterTarget = WATER_START; minimapDirty = true;
     hedgehogs = []; objects = []; projectiles = []; particles = []; floaters = []; ghosts = []; rings = [];
@@ -2878,8 +2885,11 @@ function startPractice(drill) {
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket', cpu: i === 1,
         ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, Infinity])),
     }));
+    // switching drills keeps the same level; a fresh visit from the menu uses the setup screen's pick (RANDOM picks once)
+    let level = practice ? practice.level : chosenLevel();
+    if (!PRACTICE_LEVELS[level]) level = 'cove';   // levels without range data yet use Skull Rock Cove
     practice = {
-        drill, windMode: practice ? practice.windMode : 0, name: practice ? practice.name : choice(NAMES),
+        drill, level, windMode: practice ? practice.windMode : 0, name: practice ? practice.name : choice(NAMES),
         me: null, spot: null, captain: null, total: 0, score: 0, hits: 0, shots: 0, bulls: 0, trails: [], last: '',
         wave: 0, stage: 'idle', t: 0, gen: null, plan: null, taken: 0, results: [],
     };
@@ -2942,8 +2952,8 @@ function practiceResolve() {
 // ---- targets ----
 function startRange() {
     resetWorld();
-    practiceHog(RANGE_SPOT);
-    for (const d of RANGE_TARGETS) {
+    practiceHog(PR().spot);
+    for (const d of PR().targets) {
         const t = { kind: d.kind, x: d.x, r: TARGET_R, hit: false, lost: false, seed: rand(0, TAU), vy: 0 };
         if (d.kind === 'balloon') { t.by = d.y; t.y = d.y; }
         else { t.base = groundBelow(d.x, d.y || 0); t.y = t.base - STAND_H; }
@@ -3021,11 +3031,11 @@ function drawTrails() {
 
 // ---- take cover ----
 function startWave(i) {
-    const wv = COVER_WAVES[i];
+    const wv = PR().waves[i];
     resetWorld();
     practice.wave = i; practice.taken = 0; practice.plan = null; practice.gen = null;
     const me = practiceHog(wv.start);
-    const cs = wv.captain || CAPTAIN_SPOT;
+    const cs = wv.captain || PR().captain;
     const c = makeHedgehog(1, 'Capt. Thorne', cs.x, cs.y);
     c.dummy = true; c.hat = true; c.fur = QUILLS[1]; c.face = me.x < c.x ? -1 : 1; c.aim = 0.3;
     placeOnGround(c, 400); c.grounded = supportBelow(c.x, c.y, c.r);
@@ -3037,7 +3047,7 @@ function startWave(i) {
     turnTimer = wv.time; retreatT = 0; lastTick = 0;
     practice.stage = 'intro';
     phase = 'intro'; introT = 2.4;
-    banner(`WAVE ${i + 1}: ${wv.label}<small>Captain Thorne is ${wv.where || 'on the crystal island'}.<br>He fires in ${wv.time} seconds. Take cover!</small>`, '#ff8a6a', 2.4);
+    banner(`WAVE ${i + 1}: ${wv.label}<small>Captain Thorne is ${wv.where || PR().where}.<br>He fires in ${wv.time} seconds. Take cover!</small>`, '#ff8a6a', 2.4);
     sfx.turn();
     camFree = 0;
     updateTouchVisibility();
@@ -3045,7 +3055,7 @@ function startWave(i) {
 function coverTimeUp() {
     if (phase !== 'play') return;
     loseControl();
-    const wv = COVER_WAVES[practice.wave], c = practice.captain, me = practice.me;
+    const wv = PR().waves[practice.wave], c = practice.captain, me = practice.me;
     practice.stage = 'aim'; practice.t = wv.wid === 'airstrike' ? 1.3 : 0.6;
     banner('BRACE!', '#ffd84a', 1);
     c.face = me.x >= c.x ? 1 : -1;
@@ -3081,7 +3091,7 @@ function* coverSearch(c, wid) {
     return best.score > -1e6 ? best : { face: c.face, a: 0.8, pw: 0.6, score: -1e6 };
 }
 function captainFire() {
-    const P = practice, c = P.captain, wid = COVER_WAVES[P.wave].wid;
+    const P = practice, c = P.captain, wid = PR().waves[P.wave].wid;
     if (wid === 'airstrike') { airstrike(c, P.plan.target); return; }
     const pl = P.plan;
     c.face = pl.face; c.aim = pl.a;
@@ -3090,7 +3100,7 @@ function captainFire() {
     if (wid === 'rocket') sfx.launch(); else sfx.throw();
 }
 function judgeWave() {
-    const P = practice, wv = COVER_WAVES[P.wave], me = P.me;
+    const P = practice, wv = PR().waves[P.wave], me = P.me;
     const splashed = !me.alive;
     const safe = !splashed && P.taken === 0;
     P.results.push({ label: wv.label, safe, taken: P.taken, splashed });
@@ -3121,7 +3131,7 @@ function updateCover(dt) {
     } else if (P.stage === 'flying') {
         if ((settleT > 0.8 && worldSettled() && !planes.length) || settleT > 14) judgeWave();
     } else if (P.stage === 'result') {
-        if (P.t <= 0) { if (P.wave + 1 < COVER_WAVES.length) startWave(P.wave + 1); else showDrillDone(); }
+        if (P.t <= 0) { if (P.wave + 1 < PR().waves.length) startWave(P.wave + 1); else showDrillDone(); }
     }
 }
 
@@ -3175,8 +3185,8 @@ function updatePracticeUI() {
         html = `TARGETS ${practice.total - left}/${practice.total} · SCORE ${practice.score} · SHOTS ${practice.shots}`;
         if (practice.last) html += `<br>LAST: ${practice.last}`;
     } else {
-        const wv = COVER_WAVES[practice.wave];
-        html = `WAVE ${practice.wave + 1}/${COVER_WAVES.length} · ${wv.label}`;
+        const wv = PR().waves[practice.wave];
+        html = `WAVE ${practice.wave + 1}/${PR().waves.length} · ${wv.label}`;
         if (phase === 'play') html += ` · <span class="hot">INCOMING IN ${Math.max(0, Math.ceil(turnTimer))}</span>`;
         else if (practice.stage === 'aim' || practice.stage === 'flying') html += ' · <span class="hot">HERE IT COMES!</span>';
         html += `<div class="tip">${wv.tip}</div>`;
@@ -3778,7 +3788,7 @@ function drawHedgehog(h) {
     ctx.restore();
     if (isActive && phase === 'play' && !fired && !jet && h.grounded !== undefined && !(practice && practice.drill === 'cover')) drawHeld(h);
     if (h.swingT > 0) drawHeld(h, 'hammer');
-    if (h.dummy && practice && practice.stage !== 'flying' && practice.stage !== 'result') drawHeld(h, COVER_WAVES[practice.wave].wid);
+    if (h.dummy && practice && practice.stage !== 'flying' && practice.stage !== 'result') drawHeld(h, PR().waves[practice.wave].wid);
 }
 function drawPirateHat() {
     ctx.fillStyle = '#1e1a22';
@@ -4231,7 +4241,7 @@ function drawHUD() {
     });
     // practice: take-cover countdown (narrow screens show it in the practice bar instead)
     if (practice && practice.drill === 'cover' && matchOn && (phase === 'play' || phase === 'intro') && cssW >= 640) {
-        const cx = cssW / 2, cy = 36, val = phase === 'intro' ? COVER_WAVES[practice.wave].time : Math.max(0, Math.ceil(turnTimer));
+        const cx = cssW / 2, cy = 36, val = phase === 'intro' ? PR().waves[practice.wave].time : Math.max(0, Math.ceil(turnTimer));
         ctx.fillStyle = 'rgba(20,10,6,0.75)'; circ(cx, cy, 25);
         ctx.strokeStyle = '#ff7a5a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 25, 0, TAU); ctx.stroke();
         outlinedText(String(val), cx, cy + 9, val <= 3 && phase === 'play' ? (Math.sin(time * 12) > 0 ? '#ff5a4a' : '#fff') : '#fff', 24);
@@ -4771,7 +4781,7 @@ window.__hh = {
         projectiles: projectiles.length, objects: objects.length, winnerTeam }; },
     settings, startMatch, cam, setZoom: (z) => { zoomMul = z; },
     get hogs() { return hedgehogs; }, get activeHog() { return active; }, get projs() { return projectiles; }, get camZ() { return camZ; }, get jet() { return jet; }, get objs() { return objects; }, get moveLeft() { return moveLeft; }, get fired() { return fired; }, get teams() { return teams; },
-    surfaceYAt, solid, w2s, setLevel, get level() { return LV.name; }, get G() { return G; }, startPractice, coverWave: (i) => startWave(i), COVER_WAVES,
+    surfaceYAt, solid, w2s, setLevel, get level() { return LV.name; }, get G() { return G; }, startPractice, coverWave: (i) => startWave(i), get COVER_WAVES() { return PR().waves; },
     testFire(wid, face, aim, pw, target) { if (!active) return false; active.face = face; active.aim = aim; weapon = wid; return doFire(wid, aim, pw, target); },
     get targets() { return targets; },
     get practice() { return practice && { drill: practice.drill, score: practice.score, hits: practice.hits, shots: practice.shots, bulls: practice.bulls,
