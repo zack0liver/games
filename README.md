@@ -287,16 +287,21 @@ guide has the free, no-credit-card steps.
    pinch to zoom. A **Controls** screen lists every key and touch button
    (CONTROLS on the setup screen or pause menu, the ? button, or H).  
    **Practice Range** (button on the setup screen) has two drills with
-   unlimited ammo. *Target Practice*: ten classic red-and-white bullseye
-   targets placed above and below you (in the cave behind you, down in the
-   valley, on the stepping stones, way up on the crystal island, on a
-   floating balloon, and far off on the beach). Rings score 10-50, your last
+   unlimited ammo, on whichever level is picked on the setup screen.
+   *Target Practice*: ten classic red-and-white bullseye targets placed
+   above and below you (on Skull Rock Cove: in the cave behind you, down in
+   the valley, on the stepping stones, way up on the crystal island, on a
+   floating balloon, and far off on the beach; Prairie Burrows and Lunar
+   Outpost have their own sets, from the hay loft and a burrow tunnel to the
+   shuttle's cargo bay and the launch pad). Rings score 10-50, your last
    shot leaves a dotted trail labelled with its angle and power, and you can
    switch the wind between calm, light, strong and random to learn how it
    bends rockets. *Take Cover*: pirate Captain Thorne fires at you after a
-   10-second countdown (a rocket from the crystal island, grenades from the
-   shipwreck's crow's nest, then an air strike), and you have to find a
-   hiding spot each time. He aims with the real game physics, so standing
+   countdown (a rocket, then a grenade, then an air strike; on the Cove he
+   fires from the crystal island and the shipwreck's crow's nest), and you
+   have to find a hiding spot each time. Each level's tips point at its own
+   cover: the Skull Rock tunnel and cliff cave, the prairie-dog burrows, or
+   the shuttle's cargo bay and the moon's lava tube. He aims with the real game physics, so standing
    in the open always gets you hit.
 
 ## Planned Enhancements
@@ -320,8 +325,9 @@ guide has the free, no-credit-card steps.
 - **More levels**: Skull Rock Cove, Prairie Burrows and Lunar Outpost are
   done. Ideas for the next ones: a candy kitchen counter, a snowy mountain
   observatory, and a junkyard of giant toys, each with its own hazards.
-- **Practice Range on every level**: the drills only use Skull Rock Cove so
-  far.
+- ✅ **Practice Range on every level** (done): both drills now run on Skull
+  Rock Cove, Prairie Burrows and Lunar Outpost, each with its own targets
+  and take-cover spots.
 - **Grappling hook** and placeable planks for movement puzzles.
 - **More than two teams** (3-4 crews) and custom team/hedgehog names.
 - **More animal crews** to pick from, each with its own signature move:
@@ -329,8 +335,8 @@ guide has the free, no-credit-card steps.
   float).
 - **More practice drills**: a movement course (jumps, backflips, Spike Roll
   and jetpack through rings against the clock), a Take Cover wave that
-  teaches digging your own foxhole with dynamite, and practice targets on
-  the other levels once they exist.
+  teaches digging your own foxhole with dynamite, and range data for each
+  new level as it is added.
 - **Instant replay** of big hits and multi-kills (slow-motion, from the
   shooter's view), with a skip button.
 - **Match options on the setup screen**: per-weapon ammo (e.g. teleports,

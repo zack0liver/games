@@ -1535,6 +1535,60 @@ const PRACTICE_LEVELS = {
               miss: 'Nothing stops an air strike but a roof. The cliff cave is just up the slope.' },
         ],
     },
+    prairie: {
+        spot: { x: 1010, y: 700 },  // west field, between the windmill and the lone tree
+        targets: [
+            { x: 760, kind: 'stand' },                 // field below the windmill
+            { x: 900, kind: 'stand' },                 // on the windmill platform
+            { x: 1330, y: 700, kind: 'stand' },        // past the lone tree
+            { x: 480, kind: 'stand' },                 // top of the red mesa, behind you
+            { x: 800, y: 960, kind: 'stand' },         // down in the burrow tunnel, far below
+            { x: 1600, y: 560, kind: 'balloon' },      // floating over the creek
+            { x: 1200, y: 500, kind: 'balloon' },      // floating high over the field
+            { x: 2236, y: 615, kind: 'stand' },        // in the barn's hay loft
+            { x: 2800, kind: 'stand' },                // top of the east butte, far away
+            { x: 2560, kind: 'stand' },                // east field, far away
+        ],
+        captain: { x: 2920, y: 500 }, where: 'on top of the east butte',
+        waves: [
+            { wid: 'rocket', label: 'ROCKET', start: { x: 2380, y: 680 }, time: 10,
+              tip: 'Rockets fly fast and hit hard. Dive down the prairie-dog hole right next to you and get into the tunnel.',
+              miss: 'Out in the open, a rocket will find you. Next time, dive down the burrow.' },
+            { wid: 'grenade', label: 'GRENADE', start: { x: 1100, y: 700 }, time: 12, captain: { x: 470, y: 440 }, where: 'on top of the red mesa',
+              tip: 'Grenades bounce and roll down holes. Take the burrow past the tree and keep going: get all the way down to the deep tunnel.',
+              miss: 'Grenades roll down holes! Stopping at the top of a burrow is not enough. Go deep.' },
+            { wid: 'airstrike', label: 'AIR STRIKE', start: { x: 1810, y: 760 }, time: 8,
+              tip: 'Air strikes rain straight down. Only a thick roof saves you: dive down the burrow beside you and get deep underground.',
+              miss: 'Nothing stops an air strike but a roof. The burrow was right there.' },
+        ],
+    },
+    moon: {
+        spot: { x: 620, y: 720 },   // on the big moon, just west of the outpost dome
+        targets: [
+            { x: 1000, kind: 'stand' },                // in the crater at the moon's edge, below you
+            { x: 780, kind: 'stand' },                 // on the dome roof
+            { x: 800, y: 725, kind: 'stand' },         // inside the dome
+            { x: 720, y: 920, kind: 'stand' },         // in the lava tube cave, far below
+            { x: 820, kind: 'stand' },                 // on the high asteroid
+            { x: 1130, kind: 'stand' },                // on the asteroid over the gap
+            { x: 1580, kind: 'stand' },                // top of the little moon, by the flag
+            { x: 1560, y: 600, kind: 'stand' },        // in the shuttle's cargo bay
+            { x: 1250, y: 720, kind: 'balloon' },      // floating in space
+            { x: 2480, kind: 'stand' },                // on the launch pad, far away
+        ],
+        captain: { x: 1580, y: 150 }, where: 'on the little moon',
+        waves: [
+            { wid: 'rocket', label: 'ROCKET', start: { x: 1700, y: 590 }, time: 10,
+              tip: 'Rockets fly fast and hit hard. Drop through the open cargo bay doors behind you and hide inside the shuttle.',
+              miss: 'Out in the open, a rocket will find you. Next time, get inside the cargo bay.' },
+            { wid: 'grenade', label: 'GRENADE', start: { x: 440, y: 720 }, time: 13, captain: { x: 1130, y: 440 }, where: 'on an asteroid',
+              tip: 'Grenades bounce and roll into openings. Drop down the shaft in the crater behind you and follow the lava tube all the way to the cave.',
+              miss: 'Grenades roll! Hiding just inside an opening is not enough. Go all the way along the lava tube.' },
+            { wid: 'airstrike', label: 'AIR STRIKE', start: { x: 440, y: 720 }, time: 8,
+              tip: 'Air strikes rain straight down. Only a thick roof saves you: get under the moon\'s surface, down in the lava tube.',
+              miss: 'Nothing stops an air strike but a roof. The crater shaft leads underground.' },
+        ],
+    },
 };
 const PR = () => PRACTICE_LEVELS[practice && practice.level] || PRACTICE_LEVELS.cove;   // this practice session's level data
 const TARGET_R = 13, STAND_H = 24, RING_PTS = [50, 40, 30, 20, 10];
