@@ -147,6 +147,19 @@
     details summary { font-family: var(--hud-font); font-size: 1rem; letter-spacing: 1px; color: var(--gold); cursor: pointer; text-align: center; list-style: none; }
     details summary::-webkit-details-marker { display: none; }
     details ul { padding-left: 18px; margin: 8px 0; }
+    /* match options fold-out */
+    #matchopts { text-align: center; font-family: var(--hud-font); }
+    #matchopts .row { margin: 4px 0 2px; }
+    #matchopts .opt { padding: 6px 11px 4px; font-size: 0.9rem; }
+    .arow { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0; }
+    .arow .an { width: 9.6em; padding-right: 2px; text-align: right; font-size: 0.85rem; letter-spacing: 1px; color: var(--cream); white-space: nowrap; }
+    .arow .row { margin: 0; gap: 5px; flex-wrap: nowrap; }
+    .arow .opt { min-width: 2.3em; padding: 5px 6px 3px; }
+    #opts-reset { margin-top: 10px; }
+    @media (max-width: 520px) {   /* narrow phones: weapon name above its buttons */
+        .arow { flex-direction: column; gap: 2px; margin: 6px 0; }
+        .arow .an { width: auto; text-align: center; padding-right: 0; }
+    }
     kbd { background: #2a170b; border: 1px solid #a0763f; border-radius: 4px; padding: 0 5px; font-size: 0.85em; color: #ffe7b0; }
 
     #wgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -187,6 +200,9 @@
         text-align: center;
     }
     #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    /* instant replay */
+    #replay-skip { position: fixed; left: 50%; bottom: calc(10% + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 61; display: none; margin: 0; }
+    #replay-skip.show { display: block; }
     #banner small { display: block; font-size: 0.45em; letter-spacing: 1px; color: #fff3d6; -webkit-text-stroke: 0; }
 
     #touch { position: fixed; inset: 0; pointer-events: none; z-index: 40; display: none; }
@@ -214,6 +230,9 @@
 
     .stats { font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 0.95rem; margin: 10px auto 0; border-collapse: collapse; }
     .stats td { padding: 3px 10px; }
+    .stats.awards { margin-top: 12px; }
+    .stats.awards th { font-family: var(--hud-font); font-weight: normal; letter-spacing: 2px; color: var(--gold); padding-bottom: 4px; }
+    .stats.awards td:nth-child(2) { font-weight: bold; }
     .stats td:first-child { text-align: left; }
     .winner { font-size: clamp(1.8rem, 7vw, 3rem); letter-spacing: 2px; text-shadow: 0 4px 0 rgba(0,0,0,0.4); }
 
@@ -303,6 +322,7 @@
 <button id="mute" aria-label="Mute">&#128266;</button>
 <button id="helpbtn" aria-label="Controls">?</button>
 <div id="banner"></div>
+<button id="replay-skip" class="big alt">SKIP REPLAY &#9193;</button>
 <div id="pbar">
     <div class="pbtns">
         <button data-drill="targets">&#127919; TARGETS</button>
@@ -350,6 +370,26 @@
             <button class="opt" data-v="45">45s</button>
             <button class="opt" data-v="60">60s</button>
         </div>
+        <details id="matchopts">
+            <summary id="opts-sum">&#9881;&#65039; MATCH OPTIONS &#9662;</summary>
+            <div class="lbl">SUPPLY CRATES</div>
+            <div class="row" data-opt="crates">
+                <button class="opt" data-v="off">OFF</button>
+                <button class="opt" data-v="few">FEW</button>
+                <button class="opt" data-v="normal">NORMAL</button>
+                <button class="opt" data-v="lots">LOTS</button>
+            </div>
+            <div class="lbl">THE TIDE STARTS RISING</div>
+            <div class="row" data-opt="tide">
+                <button class="opt" data-v="5">ROUND 5</button>
+                <button class="opt" data-v="10">ROUND 10</button>
+                <button class="opt" data-v="15">ROUND 15</button>
+                <button class="opt" data-v="never">NEVER</button>
+            </div>
+            <div class="lbl">STARTING AMMO (EACH CREW)</div>
+            <div id="ammo-opts"></div>
+            <button class="big plain" id="opts-reset">RESET OPTIONS</button>
+        </details>
         <button id="start" class="big" disabled>SET SAIL!</button>
         <div class="rowbtns"><button id="practice-btn" class="big alt" disabled>&#127919; PRACTICE RANGE</button><button id="controls-btn" class="big alt">&#127918; CONTROLS</button></div>
         <div id="loading">Building Skull Rock Cove&hellip;</div>
@@ -370,7 +410,7 @@
                 <li>Wind pushes rockets and air strikes. Grenades ignore it.</li>
                 <li>After you fire you get a few seconds to run for cover. Get hurt on your own turn and the turn ends.</li>
                 <li>Parachute crates drop in with health and weapons. Two treasure chests are hidden somewhere in the cove&hellip;</li>
-                <li>From round 10 the tide starts rising!</li>
+                <li id="tide-tip">From round 10 the tide starts rising!</li>
             </ul>
         </details>
     </div>
@@ -401,6 +441,7 @@
         <div class="winner" id="winner-text">WINNER</div>
         <div class="sub" id="winner-sub"></div>
         <table class="stats" id="stats"></table>
+        <table class="stats awards" id="awards"></table>
         <div class="row">
             <button class="big" id="again">REMATCH</button>
             <button class="big plain" id="tomenu">MENU</button>
@@ -1387,6 +1428,12 @@ function carve(cx, cy, R) {
             if (mat[i]) { if ((x + y) % 23 === 0) hits.push(mat[i]); mat[i] = 0; back[i] = 0; }
         }
     }
+    carveArt(tctx, cx, cy, R);
+    minimapDirty = true;
+    return hits;
+}
+// The crater as drawn on a terrain canvas (also used by the instant replay on its own copy).
+function carveArt(tctx, cx, cy, R) {
     tctx.save();
     tctx.globalCompositeOperation = 'destination-out';
     tctx.beginPath(); tctx.arc(cx, cy, R, 0, TAU); tctx.fill();
@@ -1395,8 +1442,6 @@ function carve(cx, cy, R) {
     g.addColorStop(0, 'rgba(35,18,8,0.85)'); g.addColorStop(1, 'rgba(35,18,8,0)');
     tctx.fillStyle = g; tctx.beginPath(); tctx.arc(cx, cy, R + 8, 0, TAU); tctx.fill();
     tctx.restore();
-    minimapDirty = true;
-    return hits;
 }
 
 // ============================================================
@@ -1481,7 +1526,7 @@ const WEAP_LIST = [
     { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, charge: true, speed: 520, retreat: 4, desc: 'Hold to throw it like a grenade. It arms after 2.5 s, then anyone who comes close sets it off. Lob it next to an enemy, or guard a doorway.' },
     { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
-    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. One per match, so save it!' },
+    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. Usually one per match, so save it!' },
     { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! Hold SPACE or ↑ (FIRE on phones) to thrust, ←→ to steer. Lands itself when you touch down, or press JUMP to switch it off. You can still fire after.' },
     { id: 'skip', name: 'Skip Turn', icon: '💤', key: '', ammo: Infinity, desc: 'Pass the turn.' },
 ];
@@ -1597,8 +1642,14 @@ const WIND_MODES = [
     { label: 'STRONG →', v: 0.85 }, { label: 'STRONG ←', v: -0.85 }, { label: 'RANDOM', v: null },
 ];
 
-let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove' };
+// Match options: crate rate, when the tide rises, and starting ammo for every limited weapon (ammo_<id>: '0'-'3' or 'inf').
+const LIMITED_WEAPONS = WEAP_LIST.filter(w => w.ammo !== Infinity);
+const CRATE_RATE = { off: 0, few: 0.2, normal: 0.4, lots: 0.7 };   // chance of a supply drop each turn
+const OPTION_DEFAULTS = { crates: 'normal', tide: String(TIDE_ROUND), ...Object.fromEntries(LIMITED_WEAPONS.map(w => ['ammo_' + w.id, String(w.ammo)])) };
+let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove', ...OPTION_DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hh_settings') || '{}')); } catch (e) {}
+const startAmmo = (w) => { const v = settings['ammo_' + w.id]; return v === undefined ? w.ammo : v === 'inf' ? Infinity : (parseInt(v, 10) || 0); };
+const tideRound = () => settings.tide === 'never' ? Infinity : (parseInt(settings.tide, 10) || TIDE_ROUND);
 
 // world state
 let hedgehogs = [], objects = [], projectiles = [], particles = [], floaters = [], ghosts = [], rings = [],
@@ -1608,6 +1659,7 @@ let phase = 'title';          // title | intro | play | settle | deaths | over
 let matchOn = false, paused = false;
 let turnTeam = 0, active = null, round = 1, turnsTaken = 0;
 let turnTimer = 45, retreatT = 0, fired = false, firedWeapon = null, shotsFired = 0;
+let shotFrom = null;   // where this turn's hedgehog stood when it fired (for the longest-shot award)
 let introT = 0, settleT = 0, deathT = 0, overT = 0;
 let wind = 0, weapon = 'rocket', power = 0, charging = false, targeting = false;
 let practice = null, targets = [];   // practice range state (null during a real match)
@@ -1648,6 +1700,7 @@ function fireball(x, y, R) {
     lights.push({ x, y, r: R * 3, life: 0.22, maxLife: 0.22 });
 }
 function splash(x, y, big) {
+    recEvent({ type: 'splash', x, y, big });
     if (LV.space) {   // sucked into the void: a puff of purple sparks
         for (let i = 0; i < (big ? 24 : 10); i++) addParticle({ type: 'spark', x: x + rand(-8, 8), y, vx: rand(-80, 80), vy: rand(-160, -40), life: rand(0.5, 1), max: 1, size: rand(1.5, 3), color: choice(['#e0a0ff', '#a060ff', '#ffffff']) });
         rings.push({ x, y, r: 4, max: big ? 40 : 22, life: 0.5, maxLife: 0.5, flat: true });
@@ -1690,6 +1743,7 @@ function makeHedgehog(team, name, x, y) {
         face: x < W / 2 ? 1 : -1, aim: 0.4, fur: choice(QUILLS), seed: Math.random() * 10,
         blink: 0, blinkT: rand(1, 4), walking: false, walkT: 0, walkAcc: 0, hurtT: 0, spin: 0, swingT: 0, stillT: 0,
         curled: false, curlHold: 0, rolling: null,
+        st: { dmg: 0, kills: 0, drowned: 0, longest: 0 },   // end-of-match awards
     };
 }
 function makeProj(kind, x, y, vx, vy, owner, extra) {
@@ -1777,17 +1831,26 @@ function curl(h) { h.curled = true; h.curlHold = 0.4; }
 function damageHedgehog(h, amt, byTeam) {
     if (!h.alive || amt <= 0 || h.dummy) return;
     if (practice && h === practice.me && byTeam === 1) practice.taken += amt;
+    if (rec && h.team !== rec.team) rec.dmg += amt;
+    recEvent({ type: 'hurt', x: h.x, y: h.y - 26, amt });
     h.hp -= amt;
     h.hurtT = 0.6;
     floater(h.x, h.y - 26, '-' + amt, '#ff5a4a');
     sfx.huff();
-    if (byTeam !== undefined && byTeam >= 0 && byTeam !== h.team && teams[byTeam]) teams[byTeam].dmg += amt;
+    if (byTeam !== undefined && byTeam >= 0 && byTeam !== h.team && teams[byTeam]) {
+        teams[byTeam].dmg += amt;
+        if (!practice && active && active.team === byTeam) {   // credit this turn's hedgehog, like the team total
+            active.st.dmg += amt;
+            if (shotFrom) active.st.longest = Math.max(active.st.longest, Math.hypot(h.x - shotFrom.x, h.y - shotFrom.y));
+        }
+    }
     if (amt >= 40 || h.hp <= 0) slowmo(0.45);
     if (h === active && phase === 'play' && !(practice && practice.drill === 'cover')) loseControl();
 }
 
 function explode(x, y, R, dmg, opts = {}) {
     const mats = carve(x, y, R);
+    recEvent({ type: 'boom', x, y, R, mats, quiet: !!opts.quiet });
     if (!opts.quiet) {
         debris(x, y, mats, R);
         fireball(x, y, R);
@@ -1956,6 +2019,7 @@ function ammoOf(team, wid) { return teams[team].ammo[wid]; }
 function doFire(wid, aim, pw, target) {
     const h = active, team = teams[h.team], w = WEAP[wid];
     if (!(team.ammo[wid] > 0)) { sfx.deny(); return false; }
+    if (!w.utility && wid !== 'skip') { recStart(h); if (!shotFrom) shotFrom = { x: h.x, y: h.y }; }
     switch (wid) {
         case 'rocket': {
             const m = muzzle(h, aim), v = aimVec(h, aim), s = w.speed * pw;
@@ -2138,12 +2202,13 @@ function airstrike(h, T) {
 //  Turn flow
 // ============================================================
 function startMatch() {
+    cancelReplay();
     practice = null; targets = [];
     updatePracticeUI();
     teams = TEAM_DEFS.map((d, i) => ({
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket',
         cpu: settings.mode === 'demo' || (settings.mode === 'cpu' && i === 1),
-        ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, w.ammo])),
+        ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, startAmmo(w)])),
     }));
     setLevel(chosenLevel());
     updateLevelText();
@@ -2176,11 +2241,12 @@ function beginTurn() {
     turnsTaken++;
     wind = clamp((Math.random() * 2 - 1) * (0.25 + 0.75 * Math.random()), -1, 1) * LV.wind;
     fired = false; firedWeapon = null; shotsFired = 0; charging = false; power = 0; targeting = false; jet = null; moved = false; moveLeft = MOVE_MAX; jumpCh = null;
+    shotFrom = null;
     weapon = team.ammo[team.weapon] > 0 ? team.weapon : 'rocket';
     turnTimer = parseInt(settings.time, 10); retreatT = 0; lastTick = 0;
     let sub = '';
-    if (turnsTaken > 2 && Math.random() < 0.4) { dropCrate(); sub = 'SUPPLY DROP INCOMING!'; }
-    if (round >= TIDE_ROUND) { waterTarget = Math.max(560, waterY - 22); sub = LV.tide; }
+    if (turnsTaken > 2 && Math.random() < (CRATE_RATE[settings.crates] ?? CRATE_RATE.normal)) { dropCrate(); sub = 'SUPPLY DROP INCOMING!'; }
+    if (round >= tideRound()) { waterTarget = Math.max(560, waterY - 22); sub = LV.tide; }
     phase = 'intro'; introT = 1.3;
     banner(`${active.name.toUpperCase()}'S TURN${sub ? `<small>${sub}</small>` : ''}`, team.color, 1.6);
     sfx.turn();
@@ -2210,10 +2276,12 @@ function worldSettled() {
 
 function resolveTurn() {
     if (practice) { practiceResolve(); return; }
+    if (rec) { const r = rec; rec = null; if (replayWorthy(r)) { startReplay(r); return; } }
     const dying = hedgehogs.filter(h => h.alive && h.hp <= 0);
     if (dying.length) {
         dying.forEach(h => {
             h.alive = false;
+            if (active && active.team !== h.team) active.st.kills++;
             ghosts.push({ x: h.x, y: h.y, t: 0, team: h.team, name: h.name, fur: h.fur });
             puff(h.x, h.y);
             floater(h.x, h.y - 30, `${h.name.toUpperCase()} IS OUT!`, '#ffffff', true);
@@ -2350,6 +2418,7 @@ function update(dt) {
         if (pend[i].t <= 0) { const e = pend[i]; pend.splice(i, 1); explode(e.x, e.y, e.R, e.dmg, { by: e.by }); }
     }
     if (targets.length) updateTargets(dt);
+    if (rec && (++recTick & 1) === 0) recFrame();   // instant replay film, 60 frames a second
     // jetpack
     if (jet && active) updateJet(active, dt);
     updateEffects(dt);
@@ -2399,7 +2468,7 @@ function updateHedgehog(h, dt) {
         floater(h.x, waterY - 30, `${h.name.toUpperCase()} ${LV.lost}`, '#bff3ff', true);
         ghosts.push({ x: h.x, y: waterY, t: 0, team: h.team, name: h.name, fur: h.fur });
         const killer = active && active.team !== h.team ? active.team : -1;
-        if (killer >= 0) teams[killer].splashes++;
+        if (killer >= 0) { teams[killer].splashes++; if (!practice) { active.st.drowned++; active.st.kills++; } }
         if (h === active && phase === 'play') loseControl();
     }
     // crates
@@ -2935,6 +3004,7 @@ function resetWorld() {
 }
 
 function startPractice(drill) {
+    cancelReplay();
     teams = TEAM_DEFS.map((d, i) => ({
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket', cpu: i === 1,
         ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, Infinity])),
@@ -3259,6 +3329,7 @@ function updatePracticeUI() {
 const cam = { x: 0, y: 400, tx: 0, ty: 400 };
 let camFree = 0;
 function camTarget() {
+    if (replay) return replayCamTarget();
     if (phase === 'title') return { x: W / 2 + Math.sin(time * 0.06) * W * 0.36, y: 760 + Math.sin(time * 0.11) * 120 };
     const live = projectiles.filter(p => p.delay <= 0);
     if (live.length) return live[live.length - 1];
@@ -4413,6 +4484,12 @@ function drawHUD() {
 //  Render
 // ============================================================
 function render() {
+    if (replay && !replay.drawing) {   // draw the recorded frame through the normal renderer
+        replay.drawing = true;
+        try { withReplay(render); } finally { replay.drawing = false; }
+        drawReplayOverlay();
+        return;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBackground();
     if (!levelReady) return;
@@ -4443,12 +4520,139 @@ function render() {
     drawGhosts();
     drawReticle();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (matchOn || phase === 'over') { drawLabels(); drawHUD(); }
+    if ((matchOn || phase === 'over') && !replay) { drawLabels(); drawHUD(); }
     updatePracticeUI();
     if (slowT > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.08, slowT * 0.15)})`; ctx.fillRect(0, 0, cssW, cssH);
     }
 }
+
+// ============================================================
+//  Instant replay: multi-kills and big hits in slow motion, following the shot
+// ============================================================
+// From the moment a hedgehog fires, every other physics step saves a light copy of what the renderer
+// draws (hedgehogs, projectiles, objects, planes), plus explosion, splash and damage events, and the
+// terrain is copied once. If the turn ends with 2+ enemies knocked out or 60+ damage to enemies, the
+// film plays back through the normal renderer with those copies swapped in. Skip: button, SPACE, ENTER, ESC.
+const REPLAY_FPS = 60, REPLAY_MAX = 8 * REPLAY_FPS, REPLAY_DMG = 60, REPLAY_KILLS = 2;
+let rec = null, recTick = 0, replay = null, replayTerrain = null, rtctx = null;
+const replaySkipEl = document.getElementById('replay-skip');
+
+function recStart(h) {
+    if (practice || (rec && rec.turn === turnsTaken)) return;   // one film per turn (the shotgun fires twice)
+    if (!replayTerrain) {
+        replayTerrain = document.createElement('canvas'); replayTerrain.width = W; replayTerrain.height = H;
+        rtctx = replayTerrain.getContext('2d');
+    }
+    rtctx.clearRect(0, 0, W, H); rtctx.drawImage(terrain, 0, 0);
+    rec = { turn: turnsTaken, shooter: h, si: hedgehogs.indexOf(h), team: h.team, wind, frames: [], events: [], dmg: 0,
+        foes: hedgehogs.filter(o => o.alive && o.team !== h.team) };
+    recTick = 0;
+    recFrame();
+}
+function recFrame() {
+    if (rec.frames.length >= REPLAY_MAX) return;
+    rec.frames.push({ hogs: hedgehogs.map(h => ({ ...h })), projs: projectiles.map(p => ({ ...p })),
+        objs: objects.map(o => ({ ...o })), planes: planes.map(p => ({ ...p })), waterY });
+}
+function recEvent(e) {
+    if (!rec || rec.frames.length >= REPLAY_MAX) return;
+    e.f = rec.frames.length; rec.events.push(e);
+}
+function replayWorthy(r) {
+    r.kills = r.foes.filter(h => !h.alive || h.hp <= 0).length;
+    return r.frames.length > 10 && r.si >= 0 && (r.kills >= REPLAY_KILLS || r.dmg >= REPLAY_DMG);
+}
+
+function startReplay(r) {
+    let last = 0;
+    for (const e of r.events) if (e.type !== 'hurt') last = Math.max(last, e.f);
+    const end = Math.min(r.frames.length - 1, last + Math.round(REPLAY_FPS * 1.4));
+    // the shooter's projectiles point at the live hedgehog: point them at the film's copy (camera zoom uses it)
+    for (const F of r.frames) for (const p of F.projs) if (p.owner === r.shooter) p.owner = F.hogs[r.si];
+    const caption = r.kills >= 4 ? 'QUAD KILL!' : r.kills === 3 ? 'TRIPLE KILL!' : r.kills === 2 ? 'DOUBLE KILL!' : `BIG HIT! ${r.dmg} DAMAGE`;
+    replay = {
+        r, t: 0, fi: 0, ev: 0, end, speed: Math.max(0.4, end / REPLAY_FPS / 9),   // slow motion, at most ~9 s long
+        parts: [], rings: [], lights: [], floaters: [], ghosts: [], tracers: [], lastBoom: null, drawing: false,
+        caption, who: r.shooter.name.toUpperCase(), color: teams[r.team].color,
+        saved: { x: cam.x, y: cam.y, tx: cam.tx, ty: cam.ty, z: camZ, overview, camFree },
+    };
+    phase = 'replay'; slowT = 0; overview = false; camFree = 0;
+    charging = false; targeting = false; jet = null; jumpCh = null;
+    bannerEl.classList.remove('show'); bannerTimer = 0;
+    const s = r.frames[0].hogs[r.si];   // start from the shooter's side
+    camZ = 1; cam.x = cam.tx = s.x - viewW() / 2; cam.y = cam.ty = s.y - viewH() * 0.55; clampCam();
+    replaySkipEl.classList.add('show');
+    updateTouchVisibility();
+    sfx.whoosh();
+}
+// Run fn with the film's current frame in place of the live world.
+function withReplay(fn) {
+    const R = replay, F = R.r.frames[R.fi];
+    const keep = { hedgehogs, projectiles, objects, planes, particles, rings, lights, floaters, ghosts, tracers, terrain, waterY, active, wind };
+    hedgehogs = F.hogs; projectiles = F.projs; objects = F.objs; planes = F.planes;
+    particles = R.parts; rings = R.rings; lights = R.lights; floaters = R.floaters; ghosts = R.ghosts; tracers = R.tracers;
+    terrain = replayTerrain; waterY = F.waterY; active = F.hogs[R.r.si]; wind = R.r.wind;
+    try { fn(); }
+    finally { ({ hedgehogs, projectiles, objects, planes, particles, rings, lights, floaters, ghosts, tracers, terrain, waterY, active, wind } = keep); }
+}
+function replayEvent(e) {
+    if (e.type === 'boom') {
+        carveArt(rtctx, e.x, e.y, e.R);
+        if (e.quiet) debris(e.x, e.y, e.mats, e.R * 0.6);
+        else { debris(e.x, e.y, e.mats, e.R); fireball(e.x, e.y, e.R); shake = Math.max(shake, e.R * 0.22); sfx.boom(e.R); }
+        replay.lastBoom = { x: e.x, y: e.y };
+    } else if (e.type === 'splash') splash(e.x, e.y, e.big);
+    else if (e.type === 'hurt') floater(e.x, e.y, '-' + e.amt, '#ff5a4a');
+}
+function updateReplay(dtReal) {
+    const R = replay, dt = dtReal * R.speed;
+    R.t += dt; time += dt;
+    R.fi = Math.min(R.end, Math.floor(R.t * REPLAY_FPS));
+    withReplay(() => {
+        while (R.ev < R.r.events.length && R.r.events[R.ev].f <= R.fi) replayEvent(R.r.events[R.ev++]);
+        for (const p of projectiles) if (p.delay <= 0) projTrail(p, dt);
+        updateEffects(dt);
+        if (shake > 0) shake = Math.max(0, shake - dt * 30);
+        updateCamera(dtReal);
+    });
+    if (R.fi >= R.end) endReplay();
+}
+function replayCamTarget() {   // follow the shot, then whoever is flying, then the last blast
+    const live = projectiles.filter(p => p.delay <= 0);
+    if (live.length) return live[live.length - 1];
+    let best = null, bs = 60;
+    for (const h of hedgehogs) { if (!h.alive) continue; const v = Math.hypot(h.vx, h.vy); if (v > bs) { bs = v; best = h; } }
+    return best || replay.lastBoom || active;
+}
+function drawReplayOverlay() {
+    const R = replay, bar = Math.round(Math.min(cssH * 0.09, 64));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(0, 0, cssW, cssH);   // slow-motion wash
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cssW, bar); ctx.fillRect(0, cssH - bar, cssW, bar);
+    // centred in the top bar, clear of the corner buttons
+    if ((time * 2.5 | 0) % 2 === 0) { ctx.fillStyle = '#ff3b30'; circ(cssW / 2 - 50, bar / 2, 6); }
+    outlinedText('REPLAY', cssW / 2 + 8, bar / 2 + 7, '#ffffff', 20);
+    outlinedText(R.caption, cssW / 2, bar + 40, R.color, Math.min(40, cssW / 14));
+    outlinedText(R.who, cssW / 2, bar + 66, '#fff3d6', 16);
+}
+function endReplay() {
+    const R = replay;
+    if (!R) return;
+    replay = null;
+    cam.x = R.saved.x; cam.y = R.saved.y; cam.tx = R.saved.tx; cam.ty = R.saved.ty; camZ = R.saved.z;
+    overview = R.saved.overview; camFree = R.saved.camFree;
+    replaySkipEl.classList.remove('show');
+    phase = 'settle';
+    resolveTurn();
+}
+function cancelReplay() {   // leaving the match mid-replay: drop it without resolving the turn
+    rec = null;
+    if (!replay) return;
+    replay = null;
+    replaySkipEl.classList.remove('show');
+}
+replaySkipEl.addEventListener('click', () => { replaySkipEl.blur(); sfx.click(); endReplay(); });
 
 // ============================================================
 //  Main loop
@@ -4459,7 +4663,8 @@ function frame(now) {
     lastFrame = now;
     if (slowT > 0) slowT -= dtReal;
     const ts = slowT > 0 ? 0.35 : 1;
-    if (!paused) {
+    if (replay) { if (!paused) updateReplay(dtReal); }
+    else if (!paused) {
         acc += dtReal * ts;
         let steps = 0;
         while (acc >= DT && steps < 12) { update(DT); acc -= DT; steps++; }
@@ -4480,6 +4685,10 @@ document.addEventListener('keydown', (e) => {
     const k = e.key;
     if (controlsEl.classList.contains('open')) {
         if (k === 'Escape' || k === 'h' || k === 'H' || k === 'Enter' || k === ' ' || k === '?') { e.preventDefault(); closeControls(); }
+        return;
+    }
+    if (replay && !paused) {   // SPACE, ENTER or ESC skips the replay
+        if (k === ' ' || k === 'Enter' || k === 'Escape') { e.preventDefault(); if (!e.repeat) endReplay(); }
         return;
     }
     if (k === 'Escape') { e.preventDefault(); handleEscape(); return; }
@@ -4653,7 +4862,22 @@ const setupEl = document.getElementById('setup'), weaponsEl = document.getElemen
     pauseEl = document.getElementById('pause'), overEl = document.getElementById('gameover'),
     drillsEl = document.getElementById('drills'), ddEl = document.getElementById('drilldone');
 
+// one compact row per limited weapon: 0 / 1 / 2 / 3 / unlimited
+document.getElementById('ammo-opts').innerHTML = LIMITED_WEAPONS.map(w =>
+    `<div class="arow"><span class="an">${w.icon} ${w.name.toUpperCase()}</span><div class="row" data-opt="ammo_${w.id}">` +
+    ['0', '1', '2', '3', 'inf'].map(v => `<button class="opt" data-v="${v}">${v === 'inf' ? '&infin;' : v}</button>`).join('') +
+    `</div></div>`).join('');
+document.getElementById('opts-reset').addEventListener('click', () => {
+    sfx.ensure(); sfx.click();
+    Object.assign(settings, OPTION_DEFAULTS);
+    localStorage.setItem('hh_settings', JSON.stringify(settings));
+    syncSetup();
+});
 function syncSetup() {
+    const custom = Object.keys(OPTION_DEFAULTS).some(k => settings[k] !== OPTION_DEFAULTS[k]);
+    document.getElementById('opts-sum').innerHTML = `&#9881;&#65039; MATCH OPTIONS${custom ? ' (CUSTOM)' : ''} &#9662;`;
+    const tr = tideRound();
+    document.getElementById('tide-tip').textContent = tr === Infinity ? 'The tide never rises in this match.' : `From round ${tr} the tide starts rising!`;
     document.querySelectorAll('#setup .row[data-opt]').forEach(row => {
         const key = row.dataset.opt;
         row.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', b.dataset.v === settings[key]));
@@ -4690,6 +4914,7 @@ function previewLevel() {
 }
 function showMatchBtns(v) { document.getElementById('pausebtn').style.display = v; document.getElementById('helpbtn').style.display = v; }
 function openSetup() {
+    cancelReplay();
     practice = null; targets = [];
     drillsEl.classList.remove('open'); ddEl.classList.remove('open');
     matchOn = false; phase = 'title'; paused = false; active = null; ai = null;
@@ -4797,9 +5022,27 @@ function showGameOver() {
     document.getElementById('winner-sub').textContent = wt ? LV.win : LV.allLost;
     const rows = teams.map(t => `<tr><td style="color:${t.color}">${t.name}</td><td>${t.members.filter(h => h.alive).length} left</td><td>${t.dmg} dmg</td><td>${t.splashes} splash${t.splashes === 1 ? '' : 'es'}</td></tr>`).join('');
     document.getElementById('stats').innerHTML = rows;
+    document.getElementById('awards').innerHTML = matchAwards();
     overEl.classList.add('open');
     bannerEl.classList.remove('show'); bannerTimer = 0;
     showMatchBtns('none');
+}
+
+// End-of-match awards: MVP (damage + 50 per KO), most damage, longest shot, most drowned.
+const mvpScore = (h) => h.st.dmg + 50 * h.st.kills;
+function matchAwards() {
+    const hogs = teams.flatMap(t => t.members);
+    const best = (f) => hogs.reduce((b, h) => (f(h) > (b ? f(b) : 0) ? h : b), null);   // null if nobody scored
+    const who = (h) => h ? `<span style="color:${teams[h.team].color}">${h.name}</span>` : '&mdash;';
+    const mvp = best(mvpScore), dmg = best(h => h.st.dmg), far = best(h => h.st.longest), wet = best(h => h.st.drowned);
+    const kos = (n) => `${n} KO${n === 1 ? '' : 's'}`;
+    const rows = [
+        ['&#127942; MVP', who(mvp), mvp ? `${mvp.st.dmg} dmg &middot; ${kos(mvp.st.kills)}` : ''],
+        ['&#128165; Most damage', who(dmg), dmg ? `${dmg.st.dmg}` : ''],
+        ['&#127919; Longest shot', who(far), far ? `${Math.round(far.st.longest / 10)} m` : ''],
+        [LV.space ? '&#127756; Most sent into the void' : '&#127754; Most drowned', who(wet), wet ? `${wet.st.drowned}` : ''],
+    ];
+    return '<tr><th colspan="3">MATCH AWARDS</th></tr>' + rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('');
 }
 
 function toggleMute() {
