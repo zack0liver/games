@@ -282,7 +282,10 @@ guide has the free, no-credit-card steps.
    visits): supply crates off/few/normal/lots, the tide starting at round
    5, 10 or 15 or never, and each crew's starting ammo (0-3 or unlimited)
    for every limited weapon: cluster bombs, dynamite, mines, apples, air
-   strikes, teleports and jetpacks. PC: arrows to walk/aim, SPACE fire, ENTER jump,
+   strikes, teleports and jetpacks. The victory screen shows each crew's
+   totals plus **match awards**: MVP (damage plus 50 per knockout), most
+   damage, longest shot (in metres, from where the shooter stood to the
+   hedgehog hit) and most drowned. PC: arrows to walk/aim, SPACE fire, ENTER jump,
    BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
    around, wheel to zoom, Z for the whole-island view, click the minimap to
    look there. The camera pulls back on its own for long shots and air
@@ -355,8 +358,8 @@ guide has the free, no-credit-card steps.
   high-score board, so range scores can be compared between players.
 - **Hats and team flags**: pick a hat per hedgehog (pirate, crown, chef,
   viking) and a flag for the crew, shown on the minimap.
-- **End-of-match stats**: most damage, longest shot, most drowned, and an
-  MVP hedgehog.
+- ✅ **End-of-match stats** (done): most damage, longest shot, most
+  drowned, and an MVP hedgehog, as MATCH AWARDS on the victory screen.
 - **Online or async play** through the arcade sign-in: take your turn,
   then your friend gets notified to take theirs.
 
