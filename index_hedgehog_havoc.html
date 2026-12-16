@@ -187,6 +187,9 @@
         text-align: center;
     }
     #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    /* instant replay */
+    #replay-skip { position: fixed; left: 50%; bottom: calc(10% + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 61; display: none; margin: 0; }
+    #replay-skip.show { display: block; }
     #banner small { display: block; font-size: 0.45em; letter-spacing: 1px; color: #fff3d6; -webkit-text-stroke: 0; }
 
     #touch { position: fixed; inset: 0; pointer-events: none; z-index: 40; display: none; }
@@ -303,6 +306,7 @@
 <button id="mute" aria-label="Mute">&#128266;</button>
 <button id="helpbtn" aria-label="Controls">?</button>
 <div id="banner"></div>
+<button id="replay-skip" class="big alt">SKIP REPLAY &#9193;</button>
 <div id="pbar">
     <div class="pbtns">
         <button data-drill="targets">&#127919; TARGETS</button>
@@ -1387,6 +1391,12 @@ function carve(cx, cy, R) {
             if (mat[i]) { if ((x + y) % 23 === 0) hits.push(mat[i]); mat[i] = 0; back[i] = 0; }
         }
     }
+    carveArt(tctx, cx, cy, R);
+    minimapDirty = true;
+    return hits;
+}
+// The crater as drawn on a terrain canvas (also used by the instant replay on its own copy).
+function carveArt(tctx, cx, cy, R) {
     tctx.save();
     tctx.globalCompositeOperation = 'destination-out';
     tctx.beginPath(); tctx.arc(cx, cy, R, 0, TAU); tctx.fill();
@@ -1395,8 +1405,6 @@ function carve(cx, cy, R) {
     g.addColorStop(0, 'rgba(35,18,8,0.85)'); g.addColorStop(1, 'rgba(35,18,8,0)');
     tctx.fillStyle = g; tctx.beginPath(); tctx.arc(cx, cy, R + 8, 0, TAU); tctx.fill();
     tctx.restore();
-    minimapDirty = true;
-    return hits;
 }
 
 // ============================================================
@@ -1648,6 +1656,7 @@ function fireball(x, y, R) {
     lights.push({ x, y, r: R * 3, life: 0.22, maxLife: 0.22 });
 }
 function splash(x, y, big) {
+    recEvent({ type: 'splash', x, y, big });
     if (LV.space) {   // sucked into the void: a puff of purple sparks
         for (let i = 0; i < (big ? 24 : 10); i++) addParticle({ type: 'spark', x: x + rand(-8, 8), y, vx: rand(-80, 80), vy: rand(-160, -40), life: rand(0.5, 1), max: 1, size: rand(1.5, 3), color: choice(['#e0a0ff', '#a060ff', '#ffffff']) });
         rings.push({ x, y, r: 4, max: big ? 40 : 22, life: 0.5, maxLife: 0.5, flat: true });
@@ -1777,6 +1786,8 @@ function curl(h) { h.curled = true; h.curlHold = 0.4; }
 function damageHedgehog(h, amt, byTeam) {
     if (!h.alive || amt <= 0 || h.dummy) return;
     if (practice && h === practice.me && byTeam === 1) practice.taken += amt;
+    if (rec && h.team !== rec.team) rec.dmg += amt;
+    recEvent({ type: 'hurt', x: h.x, y: h.y - 26, amt });
     h.hp -= amt;
     h.hurtT = 0.6;
     floater(h.x, h.y - 26, '-' + amt, '#ff5a4a');
@@ -1788,6 +1799,7 @@ function damageHedgehog(h, amt, byTeam) {
 
 function explode(x, y, R, dmg, opts = {}) {
     const mats = carve(x, y, R);
+    recEvent({ type: 'boom', x, y, R, mats, quiet: !!opts.quiet });
     if (!opts.quiet) {
         debris(x, y, mats, R);
         fireball(x, y, R);
@@ -1956,6 +1968,7 @@ function ammoOf(team, wid) { return teams[team].ammo[wid]; }
 function doFire(wid, aim, pw, target) {
     const h = active, team = teams[h.team], w = WEAP[wid];
     if (!(team.ammo[wid] > 0)) { sfx.deny(); return false; }
+    if (!w.utility && wid !== 'skip') recStart(h);
     switch (wid) {
         case 'rocket': {
             const m = muzzle(h, aim), v = aimVec(h, aim), s = w.speed * pw;
@@ -2138,6 +2151,7 @@ function airstrike(h, T) {
 //  Turn flow
 // ============================================================
 function startMatch() {
+    cancelReplay();
     practice = null; targets = [];
     updatePracticeUI();
     teams = TEAM_DEFS.map((d, i) => ({
@@ -2210,6 +2224,7 @@ function worldSettled() {
 
 function resolveTurn() {
     if (practice) { practiceResolve(); return; }
+    if (rec) { const r = rec; rec = null; if (replayWorthy(r)) { startReplay(r); return; } }
     const dying = hedgehogs.filter(h => h.alive && h.hp <= 0);
     if (dying.length) {
         dying.forEach(h => {
@@ -2350,6 +2365,7 @@ function update(dt) {
         if (pend[i].t <= 0) { const e = pend[i]; pend.splice(i, 1); explode(e.x, e.y, e.R, e.dmg, { by: e.by }); }
     }
     if (targets.length) updateTargets(dt);
+    if (rec && (++recTick & 1) === 0) recFrame();   // instant replay film, 60 frames a second
     // jetpack
     if (jet && active) updateJet(active, dt);
     updateEffects(dt);
@@ -2935,6 +2951,7 @@ function resetWorld() {
 }
 
 function startPractice(drill) {
+    cancelReplay();
     teams = TEAM_DEFS.map((d, i) => ({
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket', cpu: i === 1,
         ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, Infinity])),
@@ -3259,6 +3276,7 @@ function updatePracticeUI() {
 const cam = { x: 0, y: 400, tx: 0, ty: 400 };
 let camFree = 0;
 function camTarget() {
+    if (replay) return replayCamTarget();
     if (phase === 'title') return { x: W / 2 + Math.sin(time * 0.06) * W * 0.36, y: 760 + Math.sin(time * 0.11) * 120 };
     const live = projectiles.filter(p => p.delay <= 0);
     if (live.length) return live[live.length - 1];
@@ -4413,6 +4431,12 @@ function drawHUD() {
 //  Render
 // ============================================================
 function render() {
+    if (replay && !replay.drawing) {   // draw the recorded frame through the normal renderer
+        replay.drawing = true;
+        try { withReplay(render); } finally { replay.drawing = false; }
+        drawReplayOverlay();
+        return;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBackground();
     if (!levelReady) return;
@@ -4443,12 +4467,139 @@ function render() {
     drawGhosts();
     drawReticle();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (matchOn || phase === 'over') { drawLabels(); drawHUD(); }
+    if ((matchOn || phase === 'over') && !replay) { drawLabels(); drawHUD(); }
     updatePracticeUI();
     if (slowT > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.08, slowT * 0.15)})`; ctx.fillRect(0, 0, cssW, cssH);
     }
 }
+
+// ============================================================
+//  Instant replay: multi-kills and big hits in slow motion, following the shot
+// ============================================================
+// From the moment a hedgehog fires, every other physics step saves a light copy of what the renderer
+// draws (hedgehogs, projectiles, objects, planes), plus explosion, splash and damage events, and the
+// terrain is copied once. If the turn ends with 2+ enemies knocked out or 60+ damage to enemies, the
+// film plays back through the normal renderer with those copies swapped in. Skip: button, SPACE, ENTER, ESC.
+const REPLAY_FPS = 60, REPLAY_MAX = 8 * REPLAY_FPS, REPLAY_DMG = 60, REPLAY_KILLS = 2;
+let rec = null, recTick = 0, replay = null, replayTerrain = null, rtctx = null;
+const replaySkipEl = document.getElementById('replay-skip');
+
+function recStart(h) {
+    if (practice || (rec && rec.turn === turnsTaken)) return;   // one film per turn (the shotgun fires twice)
+    if (!replayTerrain) {
+        replayTerrain = document.createElement('canvas'); replayTerrain.width = W; replayTerrain.height = H;
+        rtctx = replayTerrain.getContext('2d');
+    }
+    rtctx.clearRect(0, 0, W, H); rtctx.drawImage(terrain, 0, 0);
+    rec = { turn: turnsTaken, shooter: h, si: hedgehogs.indexOf(h), team: h.team, wind, frames: [], events: [], dmg: 0,
+        foes: hedgehogs.filter(o => o.alive && o.team !== h.team) };
+    recTick = 0;
+    recFrame();
+}
+function recFrame() {
+    if (rec.frames.length >= REPLAY_MAX) return;
+    rec.frames.push({ hogs: hedgehogs.map(h => ({ ...h })), projs: projectiles.map(p => ({ ...p })),
+        objs: objects.map(o => ({ ...o })), planes: planes.map(p => ({ ...p })), waterY });
+}
+function recEvent(e) {
+    if (!rec || rec.frames.length >= REPLAY_MAX) return;
+    e.f = rec.frames.length; rec.events.push(e);
+}
+function replayWorthy(r) {
+    r.kills = r.foes.filter(h => !h.alive || h.hp <= 0).length;
+    return r.frames.length > 10 && r.si >= 0 && (r.kills >= REPLAY_KILLS || r.dmg >= REPLAY_DMG);
+}
+
+function startReplay(r) {
+    let last = 0;
+    for (const e of r.events) if (e.type !== 'hurt') last = Math.max(last, e.f);
+    const end = Math.min(r.frames.length - 1, last + Math.round(REPLAY_FPS * 1.4));
+    // the shooter's projectiles point at the live hedgehog: point them at the film's copy (camera zoom uses it)
+    for (const F of r.frames) for (const p of F.projs) if (p.owner === r.shooter) p.owner = F.hogs[r.si];
+    const caption = r.kills >= 4 ? 'QUAD KILL!' : r.kills === 3 ? 'TRIPLE KILL!' : r.kills === 2 ? 'DOUBLE KILL!' : `BIG HIT! ${r.dmg} DAMAGE`;
+    replay = {
+        r, t: 0, fi: 0, ev: 0, end, speed: Math.max(0.4, end / REPLAY_FPS / 9),   // slow motion, at most ~9 s long
+        parts: [], rings: [], lights: [], floaters: [], ghosts: [], tracers: [], lastBoom: null, drawing: false,
+        caption, who: r.shooter.name.toUpperCase(), color: teams[r.team].color,
+        saved: { x: cam.x, y: cam.y, tx: cam.tx, ty: cam.ty, z: camZ, overview, camFree },
+    };
+    phase = 'replay'; slowT = 0; overview = false; camFree = 0;
+    charging = false; targeting = false; jet = null; jumpCh = null;
+    bannerEl.classList.remove('show'); bannerTimer = 0;
+    const s = r.frames[0].hogs[r.si];   // start from the shooter's side
+    camZ = 1; cam.x = cam.tx = s.x - viewW() / 2; cam.y = cam.ty = s.y - viewH() * 0.55; clampCam();
+    replaySkipEl.classList.add('show');
+    updateTouchVisibility();
+    sfx.whoosh();
+}
+// Run fn with the film's current frame in place of the live world.
+function withReplay(fn) {
+    const R = replay, F = R.r.frames[R.fi];
+    const keep = { hedgehogs, projectiles, objects, planes, particles, rings, lights, floaters, ghosts, tracers, terrain, waterY, active, wind };
+    hedgehogs = F.hogs; projectiles = F.projs; objects = F.objs; planes = F.planes;
+    particles = R.parts; rings = R.rings; lights = R.lights; floaters = R.floaters; ghosts = R.ghosts; tracers = R.tracers;
+    terrain = replayTerrain; waterY = F.waterY; active = F.hogs[R.r.si]; wind = R.r.wind;
+    try { fn(); }
+    finally { ({ hedgehogs, projectiles, objects, planes, particles, rings, lights, floaters, ghosts, tracers, terrain, waterY, active, wind } = keep); }
+}
+function replayEvent(e) {
+    if (e.type === 'boom') {
+        carveArt(rtctx, e.x, e.y, e.R);
+        if (e.quiet) debris(e.x, e.y, e.mats, e.R * 0.6);
+        else { debris(e.x, e.y, e.mats, e.R); fireball(e.x, e.y, e.R); shake = Math.max(shake, e.R * 0.22); sfx.boom(e.R); }
+        replay.lastBoom = { x: e.x, y: e.y };
+    } else if (e.type === 'splash') splash(e.x, e.y, e.big);
+    else if (e.type === 'hurt') floater(e.x, e.y, '-' + e.amt, '#ff5a4a');
+}
+function updateReplay(dtReal) {
+    const R = replay, dt = dtReal * R.speed;
+    R.t += dt; time += dt;
+    R.fi = Math.min(R.end, Math.floor(R.t * REPLAY_FPS));
+    withReplay(() => {
+        while (R.ev < R.r.events.length && R.r.events[R.ev].f <= R.fi) replayEvent(R.r.events[R.ev++]);
+        for (const p of projectiles) if (p.delay <= 0) projTrail(p, dt);
+        updateEffects(dt);
+        if (shake > 0) shake = Math.max(0, shake - dt * 30);
+        updateCamera(dtReal);
+    });
+    if (R.fi >= R.end) endReplay();
+}
+function replayCamTarget() {   // follow the shot, then whoever is flying, then the last blast
+    const live = projectiles.filter(p => p.delay <= 0);
+    if (live.length) return live[live.length - 1];
+    let best = null, bs = 60;
+    for (const h of hedgehogs) { if (!h.alive) continue; const v = Math.hypot(h.vx, h.vy); if (v > bs) { bs = v; best = h; } }
+    return best || replay.lastBoom || active;
+}
+function drawReplayOverlay() {
+    const R = replay, bar = Math.round(Math.min(cssH * 0.09, 64));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(0, 0, cssW, cssH);   // slow-motion wash
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cssW, bar); ctx.fillRect(0, cssH - bar, cssW, bar);
+    // centred in the top bar, clear of the corner buttons
+    if ((time * 2.5 | 0) % 2 === 0) { ctx.fillStyle = '#ff3b30'; circ(cssW / 2 - 50, bar / 2, 6); }
+    outlinedText('REPLAY', cssW / 2 + 8, bar / 2 + 7, '#ffffff', 20);
+    outlinedText(R.caption, cssW / 2, bar + 40, R.color, Math.min(40, cssW / 14));
+    outlinedText(R.who, cssW / 2, bar + 66, '#fff3d6', 16);
+}
+function endReplay() {
+    const R = replay;
+    if (!R) return;
+    replay = null;
+    cam.x = R.saved.x; cam.y = R.saved.y; cam.tx = R.saved.tx; cam.ty = R.saved.ty; camZ = R.saved.z;
+    overview = R.saved.overview; camFree = R.saved.camFree;
+    replaySkipEl.classList.remove('show');
+    phase = 'settle';
+    resolveTurn();
+}
+function cancelReplay() {   // leaving the match mid-replay: drop it without resolving the turn
+    rec = null;
+    if (!replay) return;
+    replay = null;
+    replaySkipEl.classList.remove('show');
+}
+replaySkipEl.addEventListener('click', () => { replaySkipEl.blur(); sfx.click(); endReplay(); });
 
 // ============================================================
 //  Main loop
@@ -4459,7 +4610,8 @@ function frame(now) {
     lastFrame = now;
     if (slowT > 0) slowT -= dtReal;
     const ts = slowT > 0 ? 0.35 : 1;
-    if (!paused) {
+    if (replay) { if (!paused) updateReplay(dtReal); }
+    else if (!paused) {
         acc += dtReal * ts;
         let steps = 0;
         while (acc >= DT && steps < 12) { update(DT); acc -= DT; steps++; }
@@ -4480,6 +4632,10 @@ document.addEventListener('keydown', (e) => {
     const k = e.key;
     if (controlsEl.classList.contains('open')) {
         if (k === 'Escape' || k === 'h' || k === 'H' || k === 'Enter' || k === ' ' || k === '?') { e.preventDefault(); closeControls(); }
+        return;
+    }
+    if (replay && !paused) {   // SPACE, ENTER or ESC skips the replay
+        if (k === ' ' || k === 'Enter' || k === 'Escape') { e.preventDefault(); if (!e.repeat) endReplay(); }
         return;
     }
     if (k === 'Escape') { e.preventDefault(); handleEscape(); return; }
@@ -4690,6 +4846,7 @@ function previewLevel() {
 }
 function showMatchBtns(v) { document.getElementById('pausebtn').style.display = v; document.getElementById('helpbtn').style.display = v; }
 function openSetup() {
+    cancelReplay();
     practice = null; targets = [];
     drillsEl.classList.remove('open'); ddEl.classList.remove('open');
     matchOn = false; phase = 'title'; paused = false; active = null; ai = null;

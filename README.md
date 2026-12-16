@@ -273,7 +273,10 @@ guide has the free, no-credit-card steps.
    After firing you get a few seconds to run. Powder kegs chain
    explosions, parachute crates bring health and weapons, two treasure
    chests are hidden in the level, and from round 10 the tide rises until
-   someone wins. Play 1P vs a CPU (easy/normal/hard), 2P pass-and-play, or
+   someone wins. **Instant replay**: a shot that knocks out two or more
+   enemies, or does 60+ damage, plays again in slow motion, starting from
+   the shooter's side and following the shot, with a DOUBLE/TRIPLE/QUAD KILL
+   or BIG HIT caption (SKIP REPLAY button, or SPACE / ENTER / ESC). Play 1P vs a CPU (easy/normal/hard), 2P pass-and-play, or
    watch CPU vs CPU. PC: arrows to walk/aim, SPACE fire, ENTER jump,
    BACKSPACE backflip, TAB weapons, R Spike Roll, F fuse; drag to look
    around, wheel to zoom, Z for the whole-island view, click the minimap to
@@ -337,8 +340,9 @@ guide has the free, no-credit-card steps.
   and jetpack through rings against the clock), a Take Cover wave that
   teaches digging your own foxhole with dynamite, and range data for each
   new level as it is added.
-- **Instant replay** of big hits and multi-kills (slow-motion, from the
-  shooter's view), with a skip button.
+- ✅ **Instant replay** of big hits and multi-kills (done): 2+ enemies
+  knocked out or 60+ damage in one turn replays in slow motion from the
+  shooter's side, with a skip button.
 - **Match options on the setup screen**: per-weapon ammo (e.g. teleports,
   air strikes), turn time, crate rate, and when the tide starts rising.
 - **Arcade leaderboard for Target Practice** using the arcade's shared
