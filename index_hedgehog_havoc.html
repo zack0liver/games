@@ -147,6 +147,19 @@
     details summary { font-family: var(--hud-font); font-size: 1rem; letter-spacing: 1px; color: var(--gold); cursor: pointer; text-align: center; list-style: none; }
     details summary::-webkit-details-marker { display: none; }
     details ul { padding-left: 18px; margin: 8px 0; }
+    /* match options fold-out */
+    #matchopts { text-align: center; font-family: var(--hud-font); }
+    #matchopts .row { margin: 4px 0 2px; }
+    #matchopts .opt { padding: 6px 11px 4px; font-size: 0.9rem; }
+    .arow { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0; }
+    .arow .an { width: 9.6em; padding-right: 2px; text-align: right; font-size: 0.85rem; letter-spacing: 1px; color: var(--cream); white-space: nowrap; }
+    .arow .row { margin: 0; gap: 5px; flex-wrap: nowrap; }
+    .arow .opt { min-width: 2.3em; padding: 5px 6px 3px; }
+    #opts-reset { margin-top: 10px; }
+    @media (max-width: 520px) {   /* narrow phones: weapon name above its buttons */
+        .arow { flex-direction: column; gap: 2px; margin: 6px 0; }
+        .arow .an { width: auto; text-align: center; padding-right: 0; }
+    }
     kbd { background: #2a170b; border: 1px solid #a0763f; border-radius: 4px; padding: 0 5px; font-size: 0.85em; color: #ffe7b0; }
 
     #wgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -354,6 +367,26 @@
             <button class="opt" data-v="45">45s</button>
             <button class="opt" data-v="60">60s</button>
         </div>
+        <details id="matchopts">
+            <summary id="opts-sum">&#9881;&#65039; MATCH OPTIONS &#9662;</summary>
+            <div class="lbl">SUPPLY CRATES</div>
+            <div class="row" data-opt="crates">
+                <button class="opt" data-v="off">OFF</button>
+                <button class="opt" data-v="few">FEW</button>
+                <button class="opt" data-v="normal">NORMAL</button>
+                <button class="opt" data-v="lots">LOTS</button>
+            </div>
+            <div class="lbl">THE TIDE STARTS RISING</div>
+            <div class="row" data-opt="tide">
+                <button class="opt" data-v="5">ROUND 5</button>
+                <button class="opt" data-v="10">ROUND 10</button>
+                <button class="opt" data-v="15">ROUND 15</button>
+                <button class="opt" data-v="never">NEVER</button>
+            </div>
+            <div class="lbl">STARTING AMMO (EACH CREW)</div>
+            <div id="ammo-opts"></div>
+            <button class="big plain" id="opts-reset">RESET OPTIONS</button>
+        </details>
         <button id="start" class="big" disabled>SET SAIL!</button>
         <div class="rowbtns"><button id="practice-btn" class="big alt" disabled>&#127919; PRACTICE RANGE</button><button id="controls-btn" class="big alt">&#127918; CONTROLS</button></div>
         <div id="loading">Building Skull Rock Cove&hellip;</div>
@@ -374,7 +407,7 @@
                 <li>Wind pushes rockets and air strikes. Grenades ignore it.</li>
                 <li>After you fire you get a few seconds to run for cover. Get hurt on your own turn and the turn ends.</li>
                 <li>Parachute crates drop in with health and weapons. Two treasure chests are hidden somewhere in the cove&hellip;</li>
-                <li>From round 10 the tide starts rising!</li>
+                <li id="tide-tip">From round 10 the tide starts rising!</li>
             </ul>
         </details>
     </div>
@@ -1489,7 +1522,7 @@ const WEAP_LIST = [
     { id: 'mine', name: 'Mine', icon: '💢', key: '7', ammo: 2, drop: true, charge: true, speed: 520, retreat: 4, desc: 'Hold to throw it like a grenade. It arms after 2.5 s, then anyone who comes close sets it off. Lob it next to an enemy, or guard a doorway.' },
     { id: 'apple', name: 'Rolling Apple', icon: '🍎', key: '8', ammo: 2, drop: true, retreat: 5, desc: 'A big red apple that rolls ahead and hops over walls. SPACE again to detonate.' },
     { id: 'airstrike', name: 'Air Strike', icon: '✈️', key: '9', ammo: 1, target: true, retreat: 3, desc: 'Click a target. Five missiles rain down (they drift in the wind).' },
-    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. One per match, so save it!' },
+    { id: 'teleport', name: 'Teleport', icon: '✨', key: '0', ammo: 1, target: true, retreat: 0, desc: 'Click any open spot to blink there. Ends your turn. Usually one per match, so save it!' },
     { id: 'jetpack', name: 'Jetpack', icon: '🎒', key: 'J', ammo: 2, utility: true, desc: 'Fly! Hold SPACE or ↑ (FIRE on phones) to thrust, ←→ to steer. Lands itself when you touch down, or press JUMP to switch it off. You can still fire after.' },
     { id: 'skip', name: 'Skip Turn', icon: '💤', key: '', ammo: Infinity, desc: 'Pass the turn.' },
 ];
@@ -1605,8 +1638,14 @@ const WIND_MODES = [
     { label: 'STRONG →', v: 0.85 }, { label: 'STRONG ←', v: -0.85 }, { label: 'RANDOM', v: null },
 ];
 
-let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove' };
+// Match options: crate rate, when the tide rises, and starting ammo for every limited weapon (ammo_<id>: '0'-'3' or 'inf').
+const LIMITED_WEAPONS = WEAP_LIST.filter(w => w.ammo !== Infinity);
+const CRATE_RATE = { off: 0, few: 0.2, normal: 0.4, lots: 0.7 };   // chance of a supply drop each turn
+const OPTION_DEFAULTS = { crates: 'normal', tide: String(TIDE_ROUND), ...Object.fromEntries(LIMITED_WEAPONS.map(w => ['ammo_' + w.id, String(w.ammo)])) };
+let settings = { mode: 'cpu', diff: 'normal', size: '4', time: '45', level: 'cove', ...OPTION_DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hh_settings') || '{}')); } catch (e) {}
+const startAmmo = (w) => { const v = settings['ammo_' + w.id]; return v === undefined ? w.ammo : v === 'inf' ? Infinity : (parseInt(v, 10) || 0); };
+const tideRound = () => settings.tide === 'never' ? Infinity : (parseInt(settings.tide, 10) || TIDE_ROUND);
 
 // world state
 let hedgehogs = [], objects = [], projectiles = [], particles = [], floaters = [], ghosts = [], rings = [],
@@ -2157,7 +2196,7 @@ function startMatch() {
     teams = TEAM_DEFS.map((d, i) => ({
         ...d, idx: i, members: [], next: 0, dmg: 0, splashes: 0, fuse: 3, weapon: 'rocket',
         cpu: settings.mode === 'demo' || (settings.mode === 'cpu' && i === 1),
-        ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, w.ammo])),
+        ammo: Object.fromEntries(WEAP_LIST.map(w => [w.id, startAmmo(w)])),
     }));
     setLevel(chosenLevel());
     updateLevelText();
@@ -2193,8 +2232,8 @@ function beginTurn() {
     weapon = team.ammo[team.weapon] > 0 ? team.weapon : 'rocket';
     turnTimer = parseInt(settings.time, 10); retreatT = 0; lastTick = 0;
     let sub = '';
-    if (turnsTaken > 2 && Math.random() < 0.4) { dropCrate(); sub = 'SUPPLY DROP INCOMING!'; }
-    if (round >= TIDE_ROUND) { waterTarget = Math.max(560, waterY - 22); sub = LV.tide; }
+    if (turnsTaken > 2 && Math.random() < (CRATE_RATE[settings.crates] ?? CRATE_RATE.normal)) { dropCrate(); sub = 'SUPPLY DROP INCOMING!'; }
+    if (round >= tideRound()) { waterTarget = Math.max(560, waterY - 22); sub = LV.tide; }
     phase = 'intro'; introT = 1.3;
     banner(`${active.name.toUpperCase()}'S TURN${sub ? `<small>${sub}</small>` : ''}`, team.color, 1.6);
     sfx.turn();
@@ -4809,7 +4848,22 @@ const setupEl = document.getElementById('setup'), weaponsEl = document.getElemen
     pauseEl = document.getElementById('pause'), overEl = document.getElementById('gameover'),
     drillsEl = document.getElementById('drills'), ddEl = document.getElementById('drilldone');
 
+// one compact row per limited weapon: 0 / 1 / 2 / 3 / unlimited
+document.getElementById('ammo-opts').innerHTML = LIMITED_WEAPONS.map(w =>
+    `<div class="arow"><span class="an">${w.icon} ${w.name.toUpperCase()}</span><div class="row" data-opt="ammo_${w.id}">` +
+    ['0', '1', '2', '3', 'inf'].map(v => `<button class="opt" data-v="${v}">${v === 'inf' ? '&infin;' : v}</button>`).join('') +
+    `</div></div>`).join('');
+document.getElementById('opts-reset').addEventListener('click', () => {
+    sfx.ensure(); sfx.click();
+    Object.assign(settings, OPTION_DEFAULTS);
+    localStorage.setItem('hh_settings', JSON.stringify(settings));
+    syncSetup();
+});
 function syncSetup() {
+    const custom = Object.keys(OPTION_DEFAULTS).some(k => settings[k] !== OPTION_DEFAULTS[k]);
+    document.getElementById('opts-sum').innerHTML = `&#9881;&#65039; MATCH OPTIONS${custom ? ' (CUSTOM)' : ''} &#9662;`;
+    const tr = tideRound();
+    document.getElementById('tide-tip').textContent = tr === Infinity ? 'The tide never rises in this match.' : `From round ${tr} the tide starts rising!`;
     document.querySelectorAll('#setup .row[data-opt]').forEach(row => {
         const key = row.dataset.opt;
         row.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', b.dataset.v === settings[key]));
