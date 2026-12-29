@@ -561,17 +561,18 @@
     <script src="arcade-auth.js"></script>
     <script src="highscores.js"></script>
     <script>
-        // plays: where the game works well — 'both', 'computer' (needs a keyboard) or
+        // plays: where the game works well — 'both', 'computer' or
         // 'phone' (touch only). Anything that doesn't fit the visitor's device is greyed out.
+        // offTag: why it's grey, when 'BEST ON COMPUTER' or 'PHONE ONLY' isn't the right reason.
         // phoneTip: replaces the tag on a phone held upright.
         const GAMES = [
             { name: 'ASTEROIDS: JUNGLE ACES', tag: 'SPACE SHOOTER', file: 'index_asteroids_monkeys.html', slug: 'asteroids-monkeys', plays: 'both' },
             { name: 'ASTEROIDS: MAZE EDITION', tag: 'MAZE RUNNER', file: 'index_asteroids_maze.html', slug: 'asteroids-maze', plays: 'both' },
-            { name: 'ASTEROIDS: DUEL', tag: '2P ARENA DOGFIGHT', file: 'index_asteroids_duel.html', plays: 'computer' },
+            { name: 'ASTEROIDS: DUEL', tag: '2P ARENA DOGFIGHT', file: 'index_asteroids_duel.html', plays: 'computer', offTag: 'NEEDS KEYBOARD' },
             { name: 'ASTEROIDS: GAUNTLET', tag: '20-LEVEL TIME ATTACK', file: 'index_asteroids_gauntlet.html', slug: 'asteroids-gauntlet', plays: 'both', phoneTip: 'TURN SIDEWAYS' },
             { name: 'GALAGA VECTOR', tag: 'ARCADE SHOOTER', file: 'index_galaga_v1.html', slug: 'galaga', plays: 'both' },
             { name: 'CANDY CHECKERS', tag: '2P SUGAR STRATEGY', file: 'index_candy_checkers.html', plays: 'both' },
-            { name: 'TANK WARS', tag: 'ARTILLERY DUEL 2-4P', file: 'index_tank_wars.html', plays: 'both' },
+            { name: 'TANK WARS', tag: 'ARTILLERY DUEL 2-4P', file: 'index_tank_wars.html', plays: 'computer' },
             { name: 'SNAKE DUEL', tag: '2P GROW & TRAP', file: 'index_snake_duel.html', slug: 'snake-duel', plays: 'both' },
             { name: 'NEON BREAKOUT', tag: 'BRICK BREAKER', file: 'index_neon_breakout.html', slug: 'neon-breakout', plays: 'both' },
             { name: 'GRANDPAPPY IS UNHAPPY', tag: 'FROGGER-STYLE HOPPER', file: 'index_grandpappy_unhappy.html', slug: 'grandpappy', plays: 'both' },
@@ -643,7 +644,10 @@
                 const fits = fitsDevice(game);
                 const tip = fits && game.phoneTip && uprightPhoneQuery.matches;
                 let tag = tip ? game.phoneTip : game.tag;
-                if (!fits) tag = confirming === i ? 'OPEN ANYWAY?' : game.plays === 'computer' ? 'NEEDS KEYBOARD' : 'PHONE ONLY';
+                if (!fits) {
+                    const why = game.offTag || (game.plays === 'computer' ? 'BEST ON COMPUTER' : 'PHONE ONLY');
+                    tag = confirming === i ? 'OPEN ANYWAY?' : why;
+                }
                 const on = PLAYS_ON[game.plays] || PLAYS_ON.both;
                 const row = document.createElement('div');
                 row.className = 'game-row' + (active ? ' selected' : '') + (fits ? '' : ' off');

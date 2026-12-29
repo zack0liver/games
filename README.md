@@ -17,8 +17,9 @@ guide has the free, no-credit-card steps.
 The arcade menu shows a phone icon, a computer icon or both next to each game.
 On a device a game isn't set up for, its row is greyed out and says why, and it
 takes a second press to open. When you add a game to `GAMES` in `index.html`,
-set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game plays on
-both except **Asteroids: Duel**, which needs a keyboard.
+set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
+`'both'` except **Tank Wars**, which is built for a computer, and
+**Asteroids: Duel**, which needs a keyboard.
 
 ## Available Games
 
