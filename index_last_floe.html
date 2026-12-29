@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Last floe standing</title>
-<meta name="description" content="A penguin survival arcade game for phones with levels. Drag to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Sleds send the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
+<meta name="description" content="A penguin survival arcade game for phones with levels. Drag, or tip the phone, to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Sleds send the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#f5f1e7">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Grenze+Gotisch:wght@800&family=Rubik:wght@400;500;600&family=Sniglet:wght@800&display=swap" rel="stylesheet">
@@ -97,6 +97,7 @@ a.alt{display:grid;place-items:center;color:inherit}
 .arts [aria-checked=true]{font-weight:600}.arts [aria-checked=true] canvas{box-shadow:0 0 0 4px var(--red)}
 .arts button{position:relative}.arts [aria-checked=true]::after{content:"✓";position:absolute;right:-7px;top:-9px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:600 16px/26px Rubik,sans-serif}
 .tog{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:360px;height:52px;margin:4px auto 12px;font-size:17px!important;font-weight:500!important}
+.arts+.tog{margin-bottom:0}#tipnote{max-width:360px;min-height:42px;margin:0 auto;font-size:14px;line-height:1.45;text-align:left}
 .tog i{position:relative;width:52px;height:28px;border-radius:14px;background:var(--tube);box-shadow:0 0 0 2px var(--ink)}
 .tog i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
 .tog[aria-checked=true] i{background:var(--red)}.tog[aria-checked=true] i::after{transform:translateX(24px);background:#fff}
@@ -106,7 +107,8 @@ a.alt{display:grid;place-items:center;color:inherit}
   <div class="top"><h1>Last floe standing</h1></div>
   <section class="sheet" id="begin" aria-label="Start">
     <ul class="how">
-      <li><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="28" r="11" stroke="var(--line)"/><path d="M16 28 38 12M38 12h-9M38 12v9"/><circle cx="16" cy="28" r="4" fill="#d93322" stroke="none"/></svg>Drag to<br>waddle</li>
+      <li id="howtip" hidden><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13q-5 9 0 18M46 13q5 9 0 18" stroke="var(--line)"/><rect x="18" y="6" width="18" height="32" rx="3.500" transform="rotate(16 27 22)"/><circle cx="29" cy="19" r="3.500" fill="#d93322" stroke="none"/></svg>Tip to<br>waddle</li>
+      <li id="howdrag"><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="28" r="11" stroke="var(--line)"/><path d="M16 28 38 12M38 12h-9M38 12v9"/><circle cx="16" cy="28" r="4" fill="#d93322" stroke="none"/></svg>Drag to<br>waddle</li>
       <li><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 36h13M37 36h13" stroke="var(--line)" stroke-width="7"/><path d="M11 28C16 4 38 4 43 27M43 27l-7-5M43 27l5-7"/></svg>Tap to hop<br>a gap</li>
       <li><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12 27 4l19 8v18l-19 9L8 30z" stroke="#d93322" fill="#ffc9bf"/><path d="M27 6l-4 11 7 6-5 14M23 17l-11 3M30 23l13 3"/></svg>Red ice is<br>about to break</li>
     </ul>
@@ -123,6 +125,8 @@ a.alt{display:grid;place-items:center;color:inherit}
 <section class="sheet" id="prefs" hidden aria-labelledby="prefsh">
   <h2 id="prefsh">Settings</h2>
   <div class="arts" role="radiogroup" aria-label="Art style"></div>
+  <button class="tog" id="tipset" role="switch" aria-checked="false" aria-describedby="tipnote"><span>Tip to steer</span><i></i></button>
+  <p id="tipnote" aria-live="polite"></p>
   <button class="tog" id="sndset" role="switch" aria-checked="true"><span>Sound</span><i></i></button>
   <button class="go" id="done">Done</button>
 </section>
@@ -730,16 +734,49 @@ function draw(now,dt){
   for(const p of g.pops){c.globalAlpha=Math.min(1,(1.2-p.a)*3);label(clamp(X(p.x),74,vw-74),Math.max((home?hy:topH)+24,Y(p.y)-p.a*34),p.t,p.big?18:17,p.big?A.red:A.ink)}c.globalAlpha=1;
   if(mode==='play'&&!g.win&&g.intro<=0){[...g.strays].sort((a,b)=>dist(a,L)-dist(b,L)).slice(0,ready()?0:2).forEach(o=>pointer(o.x,o.y));if(ready())pointer(0,1,1)}
   if(!calm.matches){c.fillStyle=A.snow;c.globalAlpha=.85*(1-Math.min(1,h)*.75);for(const s of SNOW){const y=(s.y+now*.001*s.v)%1*vh,x=(s.x*vw+Math.sin(now*.0007+s.x*20)*22+vw)%vw;ell(x,y,s.r,s.r)}c.globalAlpha=1}
+  if(mode==='play'&&!stick&&tipping()&&G.intro<=0&&!G.win){ // a little spirit level, so you can see what the phone is reading
+    const x=vw/2,y=vh-52;c.strokeStyle='rgba(12,42,51,.35)';c.lineWidth=6;c.beginPath();c.arc(x,y,29,0,TAU);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fillStyle='rgba(12,42,51,.4)';ell(x+inp.x*19,y+inp.y*19,12.5,12.5);c.fillStyle='#fff';ell(x+inp.x*19,y+inp.y*19,10,10)}
   if(stick&&mode==='play'){c.strokeStyle='rgba(12,42,51,.35)';c.lineWidth=6;c.beginPath();c.arc(stick.ox,stick.oy,46,0,TAU);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fillStyle='rgba(12,42,51,.35)';ell(stick.ox+inp.x*46,stick.oy+inp.y*46,21,21);c.fillStyle='#fff';ell(stick.ox+inp.x*46,stick.oy+inp.y*46,18,18)}
 }
 function label(x,y,t,px,col=A.ink){c.textAlign='center';c.lineJoin='round';c.font=A.font.replace('1em',px*A.fs+'px');c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)}
 
-/* ---------- controls: drag anywhere to steer, tap (or a second finger) to hop ---------- */
+/* ---------- controls: drag anywhere or tip the phone to steer, tap (or a second finger) to hop ---------- */
 let stick=null;const inp={x:0,y:0,hop:false},keys=new Set();
 function aim(e){let dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,m=Math.hypot(dx,dy);stick.m=Math.max(stick.m,m);
   if(m>64){stick.ox+=dx*(1-64/m);stick.oy+=dy*(1-64/m);dx=e.clientX-stick.ox;dy=e.clientY-stick.oy;m=64}
   if(m<9){inp.x=inp.y=0}else{const k=Math.min(1,m/40)/m;inp.x=dx*k;inp.y=dy*k}}
+/* tip to steer (off until it is switched on in Settings): the phone works like a tray, and the penguins head for the low side */
+const TIP_DEAD=3,TIP_FULL=10; // degrees ignored, then degrees more for full speed
+const tip={on:store.get('floe-tip')==='1',ears:false,raw:null,base:null,hold:0};
+const tipping=()=>tip.on&&!!tip.raw;
+function onTip(e){if(e.beta===null||e.gamma===null)return;
+  // which way is up, measured in the phone's own axes: unlike the raw angles, this stays steady when the phone is held upright
+  const k=Math.PI/180,b=e.beta*k,g=e.gamma*k,ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b),uz=Math.cos(b)*Math.cos(g),a=((screen.orientation?.angle??window.orientation??0)+360)%360;
+  const[rt,up]=a===90?[-uy,ux]:a===270?[uy,-ux]:a===180?[-ux,-uy]:[ux,uy];
+  tip.raw={x:Math.asin(clamp(-rt,-1,1))/k,y:Math.atan2(up,uz)/k}}
+function tipSteer(dt,now){if(!tipping()||keys.size||stick)return;
+  if(G.intro>0){tip.base=null;inp.x=inp.y=0;return}
+  tip.base||={...tip.raw}; // level is however the phone is being held when play starts
+  if(now<tip.hold)return;
+  const x=tip.raw.x-tip.base.x,y=((tip.raw.y-tip.base.y+540)%360)-180,m=Math.hypot(x,y),f=m>TIP_DEAD?Math.min(1,(m-TIP_DEAD)/TIP_FULL)/m:0,k=1-Math.exp(-dt/.05);
+  inp.x=lerp(inp.x,x*f,k);inp.y=lerp(inp.y,y*f,k)}
+/* iPhones only share motion after a tap and a yes, once per visit. Resolves true when tipping works. */
+async function tipStart(){
+  if(tip.raw)return true;
+  let why='This device can’t sense tipping, so dragging still steers.';
+  try{const D=window.DeviceOrientationEvent;if(D){
+    const ok=typeof D.requestPermission!=='function'||await D.requestPermission()==='granted';
+    if(!ok)why='Motion access is off, so dragging still steers. Reload the page, switch this on again and tap Allow.';
+    else{if(!tip.ears){tip.ears=true;addEventListener('deviceorientation',onTip)}
+      for(let i=0;i<12&&!tip.raw;i++)await new Promise(f=>setTimeout(f,100));if(tip.raw)return true}}}
+  catch{why='Motion access is off, so dragging still steers. Reload the page, switch this on again and tap Allow.'}
+  tip.on=false;store.set('floe-tip','0');tipUI(why);return false}
+function tipUI(note){$('tipset').setAttribute('aria-checked',String(tip.on));$('howtip').hidden=!tip.on;$('howdrag').hidden=tip.on;
+  $('tipnote').textContent=note||(tip.on?'Tip your phone to waddle, tap to hop. It levels to how you’re holding it whenever you start or unpause.':'Steer by tipping your phone instead of dragging. Tap anywhere to hop.')}
+let awake=null; // with no thumb on the glass, a phone may dim mid-game
+async function keepAwake(on){try{if(on&&!awake)awake=await navigator.wakeLock?.request('screen');else if(!on&&awake){const w=awake;awake=null;await w.release()}}catch{awake=null}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(mode!=='play')return;
+  if(tipping()){inp.hop=true;tip.hold=performance.now()+140;return} // a tap jolts the phone, so hold the heading for a moment
   if(stick&&stick.id!==e.pointerId){inp.hop=true;return}
   try{cv.setPointerCapture(e.pointerId)}catch{}stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,t:performance.now(),m:0}});
 cv.addEventListener('pointermove',e=>{if(stick&&stick.id===e.pointerId)aim(e)});
@@ -763,12 +800,13 @@ const fmt=n=>Math.floor(n).toLocaleString('en-US'),say=(i,t)=>{const e=$(i);if(e
 function hud(){say('score',fmt(G.sc));say('crew',G.F.length+'/'+G.need);$('chip').classList.toggle('go2',ready()||!!G.win);say('lv','Floe '+G.lv);
   const d=Math.round(G.T);say('deg',(d<0?'−':d>0?'+':'')+Math.abs(d)+'°');$('merc').style.width=pct(G.T)+'%';marks.forEach(m=>m.classList.toggle('on',G.T>=+m.dataset.t))}
 function show(m){mode=m;open=false;$('prefs').hidden=true;$('begin').hidden=false;$('home').hidden=m!=='home';$('hud').hidden=m==='home';$('pause').hidden=m!=='pause';$('end').hidden=m!=='end';
-  $('pbtn').style.visibility=m==='play'?'':'hidden';if(m!=='home')topH=$('hud').offsetHeight-6;stick=null;keys.clear();inp.x=inp.y=0;inp.hop=false;document.activeElement?.blur?.()}
+  $('pbtn').style.visibility=m==='play'?'':'hidden';if(m!=='home')topH=$('hud').offsetHeight-6;stick=null;keys.clear();inp.x=inp.y=0;inp.hop=false;keepAwake(m==='play'&&tip.on);document.activeElement?.blur?.()}
 const MAIN={home:'play',pause:'resume',end:'again'};
 function enter(lv,keep){G=fresh(lv,false,keep);if(lv>far){far=lv;store.set('floe-far',far)}show('play');size();hud();toast(`Floe ${lv}: ${FL.n}`,`Lead ${G.need} chicks to the igloo`,3400)}
-function start(lv){audio();enter(lv)}
+function start(lv){audio();if(!tip.on||tip.raw)return enter(lv);
+  tipStart().then(ok=>{enter(lv);if(!ok)setTimeout(()=>toast('Drag to steer','Tipping isn’t available right now'),3600)})}
 function hold(){if(mode==='play')show('pause')}
-function resume(){audio();last=0;show('play')}
+function resume(){audio();last=0;tip.base=null;show('play')}
 function finish(){sfx.over();buzz([60,40,90]);const s=Math.floor(G.sc),rec=s>best;if(rec)best=s;
   $('final').textContent=fmt(s);$('nb').hidden=!rec;$('slv').textContent=G.lv;$('sline').textContent=G.line;$('sbest').textContent=fmt(best);
   $('retry').hidden=G.lv<2;$('retry').textContent='Retry floe '+G.lv;
@@ -789,6 +827,7 @@ function prefs(on){open=on;$('prefs').hidden=!on;$('begin').hidden=on;$('pause')
 document.querySelectorAll('[data-prefs]').forEach(b=>b.onclick=()=>prefs(true));$('done').onclick=()=>prefs(false);
 document.querySelectorAll('.arts button').forEach((b,i)=>b.onclick=()=>setArt(i));
 $('resume').onclick=resume;$('pbtn').onclick=hold;
+$('tipset').onclick=async e=>{const b=e.currentTarget;b.blur();tip.on=!tip.on;tip.base=null;store.set('floe-tip',tip.on?'1':'0');tipUI();if(tip.on)await tipStart()};
 $('mute').onclick=$('sndset').onclick=e=>{muted=!muted;store.set('floe-mute',muted?'1':'0');audio();snd();e.currentTarget.blur()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hold();ac?.suspend?.().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
 addEventListener('blur',()=>{keys.clear();inp.x=inp.y=0});
@@ -801,11 +840,11 @@ function frame(now){
   // if a phone can't keep up with a detailed style, draw a little less sharply instead of slowing down
   wait||=now+2500;avg=lerp(avg,dt,.04);if(avg>.0235&&now>wait&&sharp>.55){sharp*=.84;size();avg=.016;wait=now+1500}
   if(mode==='home'){step(dt,bot());if(G.over||(G.t>50&&G.F.length<3))fresh(1,true)}
-  else if(mode==='play'){step(dt*(G.slow>0?.45:1),inp);inp.hop=false;hud();if(G.over)finish();else if(G.done>.9)enter(G.lv+1,{sc:G.sc,line:G.line,tt:G.tt})}
+  else if(mode==='play'){tipSteer(dt,now);step(dt*(G.slow>0?.45:1),inp);inp.hop=false;hud();if(G.over)finish();else if(G.done>.9)enter(G.lv+1,{sc:G.sc,line:G.line,tt:G.tt})}
   else if(mode==='sink'||mode==='end'){drift(dt);prowl(dt,false);if(mode==='sink'&&now>endAt)wrapUp()}
   draw(now,dt);requestAnimationFrame(frame)}
 function boot(){
-  setArt(artI,false);size();snd();fresh(1,true);
+  setArt(artI,false);size();snd();tipUI();if(tip.on&&typeof window.DeviceOrientationEvent?.requestPermission!=='function')tipStart();fresh(1,true);
   if(best)$('homefine').textContent='Best score '+fmt(best)+'. Every chick is a spare life.';
   if(far>1){$('jump').hidden=false;$('jump').textContent='Start at floe '+far}
   show('home');
