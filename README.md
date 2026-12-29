@@ -344,7 +344,9 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    refreezes and stays rock solid for eight seconds (it flickers for the last two).
    Nothing in there can crack, seals bump their heads, orcas can't strike and
    nobody falls in; it also buys 4°. Floe 1 is a gentle start: it warms slower,
-   its ice is tougher and attacks are later and rarer. Five big
+   its ice is tougher and attacks are later and rarer. Each floe after it is a
+   small step harder, set per layout in `EASE` because some layouts are harder
+   than others. Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
