@@ -320,12 +320,13 @@ guide has the free, no-credit-card steps.
    A one-thumb penguin survival game on breaking ice, drawn like a block
    print. Drag anywhere to waddle and tap to hop a gap (a second finger hops
    mid-drag). Find stray chicks, who follow in a line, and lead enough of them
-   to the **igloo** to reach the next floe. Every chick is a **spare life**: if
+   to the **igloo** to open its door and reach the next floe (lights over the
+   igloo show how many it still wants). Every chick is a **spare life**: if
    the leader goes in, the next one takes over, but a longer line wears the ice
    faster. The ice shows its state: thin cracks are wear, orange is weak, and
    **glowing red is about to break**. Each floe starts at a stroll and builds to
    a run while the thermometer climbs: at -16° leopard seals burst up through
-   the ice, at -11° fault lines split the floe, and above zero nothing
+   the ice, at -11° **big cracks** can run right across the floe, and above zero nothing
    refreezes. **Orcas** patrol the water on both sides (one each, in pairs from
    floe 4), shadow you along the edge and throw themselves onto the ice, after
    a red warning, if you linger there; the middle of the floe is safe. Grab a
