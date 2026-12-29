@@ -24,6 +24,7 @@ const GAMES = {
     'neon-breakout': { max: 10_000_000 },
     'grandpappy': { max: 10_000_000 },
     'shape-lock': { max: 10_000_000 },
+    'last-floe': { max: 10_000_000 },
     // Time trial, stored in tenths of a second; lower is better.
     'shred-zeppelin': { lowerIsBetter: true, min: 100, max: 36_000 },
 };

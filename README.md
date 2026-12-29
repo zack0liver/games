@@ -315,6 +315,25 @@ guide has the free, no-credit-card steps.
    the shuttle's cargo bay and the moon's lava tube. He aims with the real game physics, so standing
    in the open always gets you hit.
 
+13. **Last Floe Standing**  
+   Direct link: [https://zack0liver.github.io/games/index_last_floe.html](https://zack0liver.github.io/games/index_last_floe.html)  
+   A one-thumb penguin survival game on breaking ice, drawn like a block
+   print. Drag anywhere to waddle and tap to hop a gap (a second finger hops
+   mid-drag). Find stray chicks, who follow in a line, and lead enough of them
+   to the **igloo** to reach the next floe. Every chick is a **spare life**: if
+   the leader goes in, the next one takes over, but a longer line wears the ice
+   faster. The ice shows its state: thin cracks are wear, orange is weak, and
+   **glowing red is about to break**. Each floe starts at a stroll and builds to
+   a run while the thermometer climbs: at -16° leopard seals burst up through
+   the ice, at -11° fault lines split the floe, and above zero nothing
+   refreezes. Snowflakes refreeze the ice around you and buy 4°. Five big
+   scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
+   The long way round), then they return mirrored, longer and harder. Fish pay
+   10 points times your line, and you can restart from the furthest floe you've
+   reached. **Settings** has two more art styles, **Felt and yarn** and
+   **Stained glass**, plus sound. PC: arrows or WASD to move, SPACE to hop, P or
+   ESC to pause. Scores go on the shared arcade leaderboard.
+
 ## Planned Enhancements
 
 ### Arcade-wide
