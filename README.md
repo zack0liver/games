@@ -326,7 +326,12 @@ guide has the free, no-credit-card steps.
    **glowing red is about to break**. Each floe starts at a stroll and builds to
    a run while the thermometer climbs: at -16° leopard seals burst up through
    the ice, at -11° fault lines split the floe, and above zero nothing
-   refreezes. Snowflakes refreeze the ice around you and buy 4°. Five big
+   refreezes. **Orcas** patrol the water on both sides (one each, in pairs from
+   floe 4), shadow you along the edge and throw themselves onto the ice, after
+   a red warning, if you linger there; the middle of the floe is safe. Grab a
+   **sled** and the whole line belly-slides at **double speed** for five
+   seconds, with longer hops and half the wear on the ice. Snowflakes
+   refreeze the ice around you and buy 4°. Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
