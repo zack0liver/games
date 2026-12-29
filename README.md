@@ -339,8 +339,12 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    floe 4), shadow you along the edge and throw themselves onto the ice, after
    a red warning, if you linger there; the middle of the floe is safe. Step on
    **slick ice** (glassy blue plates) and the whole line belly-slides at **double speed** for five
-   seconds, with longer hops and half the wear on the ice. Snowflakes
-   refreeze the ice around you and buy 4°. Five big
+   seconds, with longer hops and half the wear on the ice. A
+   **snowflake** is a hard freeze: the ice for about a screen's width around you
+   refreezes and stays rock solid for eight seconds (it flickers for the last two).
+   Nothing in there can crack, seals bump their heads, orcas can't strike and
+   nobody falls in; it also buys 4°. Floe 1 is a gentle start: it warms slower,
+   its ice is tougher and attacks are later and rarer. Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
