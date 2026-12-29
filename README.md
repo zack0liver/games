@@ -345,10 +345,12 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
    reached. **Settings** has two more art styles, **Felt and yarn** and
-   **Stained glass**, plus sound and **Tip to steer**: tilt the phone to waddle
-   and tap anywhere to hop. It levels to however you're holding the phone each
-   time you start or unpause, and falls back to dragging if the phone has no
-   sensor or motion access is refused. PC: arrows or WASD to move, SPACE to hop, P or
+   **Stained glass**, plus sound and three ways to steer. **Drag** (the default):
+   drag anywhere, tap to hop. **Joystick**: a fixed stick at the bottom of the
+   screen (bottom left when the phone is sideways), tap anywhere else to hop.
+   **Tip**: tilt the phone, tap anywhere to hop; it levels to however you're
+   holding the phone each time you start or unpause, and falls back to dragging
+   if the phone has no sensor or motion access is refused. PC: arrows or WASD to move, SPACE to hop, P or
    ESC to pause. Scores go on the shared arcade leaderboard.
 
 ## Planned Enhancements
