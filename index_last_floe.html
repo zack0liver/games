@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Last floe standing</title>
-<meta name="description" content="A penguin survival arcade game for phones with levels. Drag, or tip the phone, to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Slick ice sends the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
+<meta name="description" content="A penguin survival arcade game for phones with levels. Drag, use a joystick or tip the phone to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Slick ice sends the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#f5f1e7">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Grenze+Gotisch:wght@800&family=Rubik:wght@400;500;600&family=Sniglet:wght@800&display=swap" rel="stylesheet">
@@ -52,7 +52,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .marks span.on{color:var(--hot);font-weight:600}
 #toast{position:absolute;left:50%;top:122px;width:max-content;max-width:calc(100% - 32px);padding:10px 18px 11px;border-radius:var(--rad);background:var(--chip);color:var(--chipt);text-align:center;opacity:0;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#toast.low{top:auto;bottom:22px}
+#toast.low{top:auto;bottom:22px}@media (orientation:portrait){[data-steer=stick] #toast.low{bottom:158px}}[data-steer=tip] #toast.low{bottom:96px}
 #tt{display:block;font:var(--dw) calc(20px*var(--fs))/1.15 var(--disp)}
 #ts{display:block;font-size:16px;margin-top:3px}#ts:empty{display:none}
 </style>
@@ -97,7 +97,10 @@ a.alt{display:grid;place-items:center;color:inherit}
 .arts [aria-checked=true]{font-weight:600}.arts [aria-checked=true] canvas{box-shadow:0 0 0 4px var(--red)}
 .arts button{position:relative}.arts [aria-checked=true]::after{content:"✓";position:absolute;right:-7px;top:-9px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:600 16px/26px Rubik,sans-serif}
 .tog{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:360px;height:52px;margin:4px auto 12px;font-size:17px!important;font-weight:500!important}
-.arts+.tog{margin-bottom:0}#tipnote{max-width:360px;min-height:42px;margin:0 auto;font-size:14px;line-height:1.45;text-align:left}
+#steerh{max-width:360px;margin:4px auto 7px;font-size:17px;font-weight:500;text-align:left}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:360px;margin:2px auto 9px;border-radius:var(--rad);overflow:hidden;background:var(--tube);box-shadow:0 0 0 2px var(--ink)}
+.seg button{height:44px;font-size:16px;font-weight:500}.seg button+button{border-left:2px solid var(--ink)}.seg [aria-checked=true]{background:var(--red);color:#fff;font-weight:600}
+#tipnote{max-width:360px;min-height:42px;margin:0 auto;font-size:14px;line-height:1.45;text-align:left}
 .tog i{position:relative;width:52px;height:28px;border-radius:14px;background:var(--tube);box-shadow:0 0 0 2px var(--ink)}
 .tog i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
 .tog[aria-checked=true] i{background:var(--red)}.tog[aria-checked=true] i::after{transform:translateX(24px);background:#fff}
@@ -108,6 +111,7 @@ a.alt{display:grid;place-items:center;color:inherit}
   <section class="sheet" id="begin" aria-label="Start">
     <ul class="how">
       <li id="howtip" hidden><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13q-5 9 0 18M46 13q5 9 0 18" stroke="var(--line)"/><rect x="18" y="6" width="18" height="32" rx="3.500" transform="rotate(16 27 22)"/><circle cx="29" cy="19" r="3.500" fill="#d93322" stroke="none"/></svg>Tip to<br>waddle</li>
+      <li id="howstick" hidden><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" aria-hidden="true"><circle cx="27" cy="22" r="18" stroke="var(--line)"/><circle cx="33" cy="16" r="7" fill="#d93322" stroke="none"/></svg>Joystick<br>to waddle</li>
       <li id="howdrag"><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="28" r="11" stroke="var(--line)"/><path d="M16 28 38 12M38 12h-9M38 12v9"/><circle cx="16" cy="28" r="4" fill="#d93322" stroke="none"/></svg>Drag to<br>waddle</li>
       <li><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 36h13M37 36h13" stroke="var(--line)" stroke-width="7"/><path d="M11 28C16 4 38 4 43 27M43 27l-7-5M43 27l5-7"/></svg>Tap to hop<br>a gap</li>
       <li><svg viewBox="0 0 54 44" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12 27 4l19 8v18l-19 9L8 30z" stroke="#d93322" fill="#ffc9bf"/><path d="M27 6l-4 11 7 6-5 14M23 17l-11 3M30 23l13 3"/></svg>Red ice is<br>about to break</li>
@@ -125,7 +129,8 @@ a.alt{display:grid;place-items:center;color:inherit}
 <section class="sheet" id="prefs" hidden aria-labelledby="prefsh">
   <h2 id="prefsh">Settings</h2>
   <div class="arts" role="radiogroup" aria-label="Art style"></div>
-  <button class="tog" id="tipset" role="switch" aria-checked="false" aria-describedby="tipnote"><span>Tip to steer</span><i></i></button>
+  <div id="steerh">Steering</div>
+  <div class="seg" role="radiogroup" aria-labelledby="steerh" aria-describedby="tipnote"><button role="radio" data-by="drag">Drag</button><button role="radio" data-by="stick">Joystick</button><button role="radio" data-by="tip">Tip</button></div>
   <p id="tipnote" aria-live="polite"></p>
   <button class="tog" id="sndset" role="switch" aria-checked="true"><span>Sound</span><i></i></button>
   <button class="go" id="done">Done</button>
@@ -474,9 +479,9 @@ function look(dt){
   if(mode==='home'){s=clamp(vw/8.2,40,66);const lim=Math.max(0,COLS*W/2-vw/2/s);x=clamp(L.x,-lim,lim);y=0;cy=hy+16+s*K}
   else{
     cam.w=lerp(cam.w,g.slide?1:0,1-Math.exp(-3*dt));s=S*lerp(1,.9,pace())*(1-.1*cam.w);cy=topH+(vh-topH)*.56;const u=s*K,f=ease(clamp(g.intro/1.3,0,1));
-    const lim=Math.max(0,COLS*W/2+5.6-vw/2/s),lo=HZ+(cy-topH-66)/u,hi=BOT+6-(vh-cy)/u;
+    const lim=Math.max(0,COLS*W/2+5.6-vw/2/s),lo=HZ+(cy-topH-66)/u,hi=BOT+(low()?Math.max(6,190/u):6)-(vh-cy)/u;
     x=clamp(L.x+L.vx*.35,-lim,lim);y=lo<hi?clamp(L.y+L.vy*.5,lo,hi):(lo+hi)/2;
-    if(f>0){const sf=Math.min((vw-14)/(COLS*W+7),(vh-topH-116)/((BOT+7)*K));s=lerp(s,sf,f);x=lerp(x,0,f);y=lerp(y,(BOT-3)/2,f);cy=lerp(cy,(topH+vh-96)/2,f)}
+    if(f>0){const sf=Math.min((vw-14)/(COLS*W+7),(vh-topH-(low()?252:116))/((BOT+7)*K));s=lerp(s,sf,f);x=lerp(x,0,f);y=lerp(y,(BOT-3)/2,f);cy=lerp(cy,(topH+vh-(low()?232:96))/2,f)}
   }
   const k=g.intro>0||g.cut||calm.matches?1:1-Math.exp(-(mode==='home'?2.5:g.hand>0?2.6:g.slide?7:5)*dt);g.cut=0;
   cam.x=lerp(cam.x,x,k);cam.y=lerp(cam.y,y,k);view.s=s;
@@ -639,7 +644,7 @@ function doorway(on,now){const k=A.c;if(on){A.part(HOLE,k.lamp,.03);c.fillStyle=
   c.strokeStyle=k.ink;c.lineWidth=.07;c.beginPath();c.arc(0,-.12,.12,Math.PI,TAU);c.stroke();A.part(poly([[-.19,-.12],[.19,-.12],[.19,.2],[-.19,.2]]),k.lamp,.02);c.fillStyle=k.ink;ell(0,.02,.05,.06);c.restore()}
 /* over the igloo: one light per chick it wants, lit as they join the line */
 function lights(x,y,u){const n=G.need,w=Math.min(.52,4.4/n)*u,rr=Math.min(w*.36,u*.19);for(let k=0;k<n;k++){const px=x+(k-(n-1)/2)*w,lit=k<G.F.length;c.fillStyle=A.ink;ell(px,y,rr+2,rr+2);c.fillStyle=lit?A.c.lamp:A.c.mask;ell(px,y,rr,rr)}
-  label(x,y-rr-9,ready()?'Come in!':'Needs '+chicks(lack()),15)}
+  if(G.intro<=0)label(x,y-rr-9,ready()?'Come in!':'Needs '+chicks(lack()),15)}
 function hut(px,py,s,on,now){const k=A.c;c.save();c.translate(px,py);c.scale(s,s);A.shade(.1,.06,2);flag(now);A.part(DOME,k.dome,.09);c.save();c.clip(DOME);c.fillStyle=k.dome2;c.fill(DARK);A.bricks();c.restore();A.part(PORCH,k.mask,.07);
   doorway(on,now);c.restore()}
 function swimmy(x,y,u,s){const k=A.c,f=Math.cos(s.d),b=Math.sin(s.a*6)*u*.05;c.strokeStyle=A.wake;c.lineWidth=2;c.beginPath();c.ellipse(x,y+u*.1,u*(.55+.12*Math.sin(s.a*6)),u*.2,0,0,TAU);c.stroke();
@@ -782,7 +787,7 @@ function pointer(wx,wy,home){
 const SNOW=Array.from({length:34},(_,i)=>({x:hash(i,1),y:hash(i,2),v:.03+hash(i,3)*.05,r:1+hash(i,4)*1.8}));
 function draw(now,dt){
   const g=G,h=heat(),L=g.L,home=mode==='home';look(dt);
-  const u=view.s,hor=home?hy:view.ay+HZ*u*K,x0=-view.ax/u-1.4,x1=(vw-view.ax)/u+1.4,y0=-view.ay/(u*K)-1.8,y1=(vh-view.ay)/(u*K)+1.4;
+  const u=view.s,hor=home?hy:Math.min(view.ay+HZ*u*K,g.intro>0?topH-4:1e9),x0=-view.ax/u-1.4,x1=(vw-view.ax)/u+1.4,y0=-view.ay/(u*K)-1.8,y1=(vh-view.ay)/(u*K)+1.4;
   const seen=LAND.filter(i=>{const m=C[i];return m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1}),beat=.5+.5*Math.sin(now*.014);
   E={now,h,t:Math.min(1,h/1.2),u,x0,x1,y0,y1,beat};
   scr();backdrop(h,hor);
@@ -829,21 +834,24 @@ function draw(now,dt){
   for(const p of g.pops){c.globalAlpha=Math.min(1,(1.2-p.a)*3);label(clamp(X(p.x),74,vw-74),Math.max((home?hy:topH)+24,Y(p.y)-p.a*34),p.t,p.big?18:17,p.big?A.red:A.ink)}c.globalAlpha=1;
   if(mode==='play'&&!g.win&&g.intro<=0){[...g.strays].sort((a,b)=>dist(a,L)-dist(b,L)).slice(0,ready()?0:2).forEach(o=>pointer(o.x,o.y));if(ready())pointer(0,1,1)}
   if(!calm.matches){c.fillStyle=A.snow;c.globalAlpha=.85*(1-Math.min(1,h)*.75);c.beginPath();for(const s of SNOW){const y=(s.y+now*.001*s.v)%1*vh,x=(s.x*vw+Math.sin(now*.0007+s.x*20)*22+vw)%vw;c.moveTo(x+s.r,y);c.arc(x,y,s.r,0,TAU)}c.fill();c.globalAlpha=1}
-  if(mode==='play'&&!stick&&tipping()&&G.intro<=0&&!G.win){ // a little spirit level, so you can see what the phone is reading
-    const x=vw/2,y=vh-52;c.strokeStyle='rgba(12,42,51,.35)';c.lineWidth=6;c.beginPath();c.arc(x,y,29,0,TAU);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fillStyle='rgba(12,42,51,.4)';ell(x+inp.x*19,y+inp.y*19,12.5,12.5);c.fillStyle='#fff';ell(x+inp.x*19,y+inp.y*19,10,10)}
-  if(stick&&mode==='play'){c.strokeStyle='rgba(12,42,51,.35)';c.lineWidth=6;c.beginPath();c.arc(stick.ox,stick.oy,46,0,TAU);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fillStyle='rgba(12,42,51,.35)';ell(stick.ox+inp.x*46,stick.oy+inp.y*46,21,21);c.fillStyle='#fff';ell(stick.ox+inp.x*46,stick.oy+inp.y*46,18,18)}
+  if(mode==='play'&&!g.win){ // the same dial shows a tipped phone, the joystick and a drag
+    if(helm==='stick'){const p=pad();dial(p.x,p.y,PAD)}else if(stick)dial(stick.ox,stick.oy,46,46);else if(tipping()&&g.intro<=0)dial(vw/2,vh-52,29)}
 }
+function dial(x,y,R,reach=R*.65){c.fillStyle='rgba(12,42,51,.16)';ell(x,y,R,R);c.strokeStyle='rgba(12,42,51,.6)';c.lineWidth=6.5;c.beginPath();c.arc(x,y,R,0,TAU);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
+  const kx=x+inp.x*reach,ky=y+inp.y*reach;c.fillStyle='rgba(12,42,51,.6)';ell(kx,ky,R*.36+2.5,R*.36+2.5);c.fillStyle='#fff';ell(kx,ky,R*.36,R*.36)}
 function label(x,y,t,px,col=A.ink){const f=A.font.replace('1em',px*A.fs+'px'),p=rack.map.get([A.id,dpr,t,px,col].join())||(()=>{c.font=f;const w=c.measureText(t).width+14,h=px*A.fs*1.7+8;
     return stamp([A.id,dpr,t,px,col].join(),w*dpr,h*dpr,w/2*dpr,h*.72*dpr,()=>{c.scale(dpr,dpr);c.textAlign='center';c.lineJoin='round';c.font=f;c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,0,0);c.fillStyle=col;c.fillText(t,0,0)})})();press(p,x,y,1/dpr)}
 
-/* ---------- controls: drag anywhere or tip the phone to steer, tap (or a second finger) to hop ---------- */
+/* ---------- controls: drag anywhere, use the joystick or tip the phone to steer, tap (or a second finger) to hop ---------- */
+let helm=store.get('floe-steer')||(store.get('floe-tip')==='1'?'tip':'drag'); // 'drag', 'stick' or 'tip'
 let stick=null;const inp={x:0,y:0,hop:false},keys=new Set();
-function aim(e){let dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,m=Math.hypot(dx,dy);stick.m=Math.max(stick.m,m);
-  if(m>64){stick.ox+=dx*(1-64/m);stick.oy+=dy*(1-64/m);dx=e.clientX-stick.ox;dy=e.clientY-stick.oy;m=64}
+const PAD=54,low=()=>helm==='stick'&&vw<=vh,pad=()=>({x:low()?vw/2:PAD+56,y:vh-PAD-26}); // the joystick: bottom centre, or bottom left when the phone is sideways
+function aim(e){let dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,m=Math.hypot(dx,dy);stick.m=Math.max(stick.m,Math.hypot(e.clientX-stick.sx,e.clientY-stick.sy));
+  if(m>64&&!stick.pad){stick.ox+=dx*(1-64/m);stick.oy+=dy*(1-64/m);dx=e.clientX-stick.ox;dy=e.clientY-stick.oy;m=64}
   if(m<9){inp.x=inp.y=0}else{const k=Math.min(1,m/40)/m;inp.x=dx*k;inp.y=dy*k}}
-/* tip to steer (off until it is switched on in Settings): the phone works like a tray, and the penguins head for the low side */
+/* tip to steer (off until it is picked in Settings): the phone works like a tray, and the penguins head for the low side */
 const TIP_DEAD=3,TIP_FULL=10; // degrees ignored, then degrees more for full speed
-const tip={on:store.get('floe-tip')==='1',ears:false,raw:null,base:null,hold:0};
+const tip={get on(){return helm==='tip'},ears:false,raw:null,base:null,hold:0};
 const tipping=()=>tip.on&&!!tip.raw;
 function onTip(e){if(e.beta===null||e.gamma===null)return;
   // which way is up, measured in the phone's own axes: unlike the raw angles, this stays steady when the phone is held upright
@@ -862,19 +870,23 @@ async function tipStart(){
   let why='This device can’t sense tipping, so dragging still steers.';
   try{const D=window.DeviceOrientationEvent;if(D){
     const ok=typeof D.requestPermission!=='function'||await D.requestPermission()==='granted';
-    if(!ok)why='Motion access is off, so dragging still steers. Reload the page, switch this on again and tap Allow.';
+    if(!ok)why='Motion access is off, so dragging still steers. Reload the page, pick Tip again and tap Allow.';
     else{if(!tip.ears){tip.ears=true;addEventListener('deviceorientation',onTip)}
       for(let i=0;i<12&&!tip.raw;i++)await new Promise(f=>setTimeout(f,100));if(tip.raw)return true}}}
-  catch{why='Motion access is off, so dragging still steers. Reload the page, switch this on again and tap Allow.'}
-  tip.on=false;store.set('floe-tip','0');tipUI(why);return false}
-function tipUI(note){$('tipset').setAttribute('aria-checked',String(tip.on));$('howtip').hidden=!tip.on;$('howdrag').hidden=tip.on;
-  $('tipnote').textContent=note||(tip.on?'Tip your phone to waddle, tap to hop. It levels to how you’re holding it whenever you start or unpause.':'Steer by tipping your phone instead of dragging. Tap anywhere to hop.')}
+  catch{why='Motion access is off, so dragging still steers. Reload the page, pick Tip again and tap Allow.'}
+  if(tip.on)steerBy('drag',why);return false}
+const HOW={drag:'Drag anywhere to waddle, tap to hop.',stick:'Use the joystick at the bottom to waddle. Tap anywhere to hop.',
+  tip:'Tip your phone to waddle, tap to hop. It levels to how you’re holding it whenever you start or unpause.'};
+function steerBy(by,note){if(!HOW[by])by='drag';helm=by;store.set('floe-steer',by);tip.base=null;document.documentElement.dataset.steer=by;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.by===by)));for(const k in HOW)$('how'+k).hidden=k!==by;$('tipnote').textContent=note||HOW[by]}
 let awake=null; // with no thumb on the glass, a phone may dim mid-game
 async function keepAwake(on){try{if(on&&!awake)awake=await navigator.wakeLock?.request('screen');else if(!on&&awake){const w=awake;awake=null;await w.release()}}catch{awake=null}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(mode!=='play')return;
   if(tipping()){inp.hop=true;tip.hold=performance.now()+140;return} // a tap jolts the phone, so hold the heading for a moment
   if(stick&&stick.id!==e.pointerId){inp.hop=true;return}
-  try{cv.setPointerCapture(e.pointerId)}catch{}stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,t:performance.now(),m:0}});
+  const sx=e.clientX,sy=e.clientY,p=helm==='stick'?pad():null;
+  if(p&&Math.hypot(sx-p.x,sy-p.y)>PAD+30){inp.hop=true;return} // with the joystick, a touch anywhere else is a hop
+  try{cv.setPointerCapture(e.pointerId)}catch{}stick={id:e.pointerId,ox:p?p.x:sx,oy:p?p.y:sy,sx,sy,t:performance.now(),m:0,pad:!!p};if(p)aim(e)});
 cv.addEventListener('pointermove',e=>{if(stick&&stick.id===e.pointerId)aim(e)});
 const lift=e=>{if(!stick||stick.id!==e.pointerId)return;if(e.type==='pointerup'&&stick.m<14&&performance.now()-stick.t<260)inp.hop=true;stick=null;inp.x=inp.y=0};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
@@ -923,7 +935,7 @@ function prefs(on){open=on;$('prefs').hidden=!on;$('begin').hidden=on;$('pause')
 document.querySelectorAll('[data-prefs]').forEach(b=>b.onclick=()=>prefs(true));$('done').onclick=()=>prefs(false);
 document.querySelectorAll('.arts button').forEach((b,i)=>b.onclick=()=>setArt(i));
 $('resume').onclick=resume;$('pbtn').onclick=hold;
-$('tipset').onclick=async e=>{const b=e.currentTarget;b.blur();tip.on=!tip.on;tip.base=null;store.set('floe-tip',tip.on?'1':'0');tipUI();if(tip.on)await tipStart()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{b.blur();steerBy(b.dataset.by);if(tip.on)tipStart()});
 $('mute').onclick=$('sndset').onclick=e=>{muted=!muted;store.set('floe-mute',muted?'1':'0');audio();snd();e.currentTarget.blur()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hold();ac?.suspend?.().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
 addEventListener('blur',()=>{keys.clear();inp.x=inp.y=0});
@@ -940,7 +952,7 @@ function frame(now){requestAnimationFrame(frame); // booked first, so a slip in 
   else if(mode==='sink'||mode==='end'){drift(dt);prowl(dt,false);if(mode==='sink'&&now>endAt)wrapUp()}
   draw(now,dt)}
 function boot(){
-  setArt(artI,false);size();snd();tipUI();if(tip.on&&typeof window.DeviceOrientationEvent?.requestPermission!=='function')tipStart();fresh(1,true);
+  setArt(artI,false);size();snd();steerBy(helm);if(tip.on&&typeof window.DeviceOrientationEvent?.requestPermission!=='function')tipStart();fresh(1,true);
   if(best)$('homefine').textContent='Best score '+fmt(best)+'. Bring enough chicks to open the igloo.';
   if(far>1){$('jump').hidden=false;$('jump').textContent='Start at floe '+far}
   show('home');

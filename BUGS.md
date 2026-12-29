@@ -24,6 +24,12 @@ _None._
 
 ## Fixed
 
+### BUG-009: Last Floe Standing's floe preview shows a strip of shore under the score bar
+- **Found:** 2026-12-29
+- **What happens:** when a floe starts and the camera is pulled back, a thin strip of the far shore shows under the score bar and cuts through the igloo's "Needs 3 more chicks" label.
+- **Expected:** open sea around the whole floe.
+- **Fixed:** 2026-12-29. The shore stays behind the score bar during the preview, and the label waits until play starts (the banner already says how many chicks are needed).
+
 ### BUG-008: Last Floe Standing lags when a lot is happening
 - **Found:** 2026-12-29
 - **What happens:** the game stutters on a phone when cracks, orcas, slides and a long line of penguins are on screen together.
