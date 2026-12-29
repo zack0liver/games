@@ -256,19 +256,19 @@ const DOOR={x:0,y:2.3},HUT={x:0,y:.5}; // where the line walks in, and the middl
 const lack=()=>Math.max(0,G.need-G.F.length),chicks=n=>n+(n===1?' more chick':' more chicks');
 function fresh(lv,demo,keep){
   build(lv);
-  const s=C[nearLand(0,demo?4.5:BOT-3)],T=demo?-17:Math.min(-15,-20+(lv-1));
+  const E1=demo?0:gentle(lv),s=C[nearLand(0,demo?4.5:BOT-3)],T=demo?-17:Math.min(-15,-20+(lv-1));
   const g={v:2,lv,demo,born:Math.random(),t:0,tt:keep?.tt||0,T,sc:keep?.sc||0,line:keep?.line||3,need:demo?99:FL.need,intro:demo?0:2.4,win:0,done:0,ot:0,
-    tiles:C.map(()=>({s:0,h:1,w:0,k:0,q:0,Q:1})),
+    tiles:C.map(()=>({s:0,h:1,w:0,k:0,q:0,Q:1,f:0})),frz:[],
     L:{x:s.x,y:s.y,vx:0,vy:0,z:0,hop:0,T:.5,run:0,d:Math.PI/2,ph:0,mv:0,off:0,safe:1,k:'big'},F:[],path:[],S:3,
     hand:0,scarf:null,slide:0,slick:null,orcas:[],strays:[],fish:[],flake:null,seals:[],faults:[],shards:[],parts:[],pops:[],swim:[],
-    at:{fish:.4,stray:demo?4:9,flake:21,slick:7,seal:3,fault:5,crack:demo?5:3.5},said:SAYS.filter(a=>T>=a[0]).length,shake:0,slow:0};
+    at:{fish:.4,stray:demo?4:9,flake:lerp(21,8,E1),slick:7,seal:3,fault:5,crack:demo?5:3.5},said:SAYS.filter(a=>T>=a[0]).length,shake:0,slow:0};
   for(let k=0;k<=30;k++){const d=3-k*.1;g.path.push({x:s.x-d*(demo?.9:.55),y:s.y+d*(demo?-.3:.8),z:0,d:k*.1})}
   for(let k=0;k<(demo?4:2);k++)g.F.push(mkF(Math.max(0,g.S-(k+1)*GAP)));
   G=g;for(const f of g.F){const q=sample(f.s);f.x=q.x;f.y=q.y}
   // one orca patrols each side; from floe 4 they hunt in pairs
-  if(!demo)for(const side of[-1,1])for(let n=0;n<(lv>3?2:1);n++){const y=BOT-6-n*7-(side>0?4:0);g.orcas.push({side,n,x:side*(edgeAt(side,y)+2),y,vx:0,vy:0,d:-Math.PI/2,ph:side+n*3,st:'prowl',a:0,eye:0,cd:(lv>1?5:9)+n*4+(side>0?3:0),tx:0,ty:0,w:1})}
-  if(!demo)for(let n=0;n<g.need;n++){ // chicks are strung out along the way to the igloo
-    const y=lerp(BOT-9,7,n/(g.need-1)),fit=i=>C[i].ok&&!C[i].rock&&Math.abs(C[i].y-y)<2.6&&!g.strays.some(q=>dist(q,C[i])<4);
+  if(!demo)for(const side of[-1,1])for(let n=0;n<(lv>3?2:1);n++){const y=BOT-6-n*7-(side>0?4:0);g.orcas.push({side,n,x:side*(edgeAt(side,y)+2),y,vx:0,vy:0,d:-Math.PI/2,ph:side+n*3,st:'prowl',a:0,eye:0,cd:lerp(5,22,E1)+n*4+(side>0?3:0),tx:0,ty:0,w:1})}
+  const out=g.need+Math.max(0,Math.round(2*E1));if(!demo)for(let n=0;n<out;n++){ // chicks are strung out along the way to the igloo
+    const y=lerp(BOT-9,7,n/(out-1)),fit=i=>C[i].ok&&!C[i].rock&&Math.abs(C[i].y-y)<2.6&&!g.strays.some(q=>dist(q,C[i])<4);
     let o=LAND.filter(i=>fit(i)&&C[i].x*(n%2?1:-1)>2.5);if(!o.length)o=LAND.filter(fit); // left, right, left: you have to roam
     if(o.length){const m=C[pick(o)];g.strays.push({i:m.i,x:m.x,y:m.y,fx:m.x,a:1+n*.37})}}
   return g}
@@ -278,6 +278,21 @@ const crew=()=>G.F.length+1,ready=()=>G.F.length>=G.need;
 const solid=i=>i>=0&&G.tiles[i].s===0;
 const SAFE=1.8,SLOW=.9,HAND=1.2; // seconds: new leader protected, slow motion easing out, line regrouping
 const SLIDE=5; // seconds of belly-sliding from a patch of slick ice
+/* hard freeze: a snowflake freezes everything within FREEZE of it, spreading outwards, and for HARD seconds nothing in there can crack, burst or fall in */
+const FREEZE=8,HARD=8,SPREAD=20;
+const iced=i=>i>=0&&G.tiles[i].f>0,cozy=p=>G.frz.some(z=>dist(p,z)<FREEZE),held=p=>cozy(p)||iced(tileAt(p.x,p.y));
+function freeze(o){const g=G,ids=LAND.filter(i=>dist(C[i],o)<FREEZE).sort((a,b)=>dist(C[a],o)-dist(C[b],o));
+  for(const i of ids)Object.assign(g.tiles[i],{f:HARD,q:0});
+  g.frz.push({x:o.x,y:o.y,a:0,n:0,ids});
+  for(const q of g.seals)if(iced(q.i)){if(q.a<1.5)q.ice=1;else q.a=Math.max(q.a,2.3)} // the ones on their way up will hit solid ice
+  for(const q of g.orcas)if(q.st==='aim'&&iced(tileAt(q.tx,q.ty)))Object.assign(q,{st:'prowl',vx:q.side,vy:0,cd:6,eye:0})}
+function thaw(dt){for(const z of G.frz){z.a+=dt;while(z.n<z.ids.length&&dist(C[z.ids[z.n]],z)<z.a*SPREAD+1)Object.assign(G.tiles[z.ids[z.n++]],{s:0,h:1,q:0})}
+  if(G.frz.some(z=>z.a>=HARD)){G.frz=G.frz.filter(z=>z.a<HARD);sfx.creak()}}
+function bonk(x,y){sfx.knock();buzz(20);chips(x,y,8);pop(x,y-.9,'Bonk!')}
+/* how gentle each floe is, from 1 (slow to warm, tough ice, few and slow attacks) down to 0 (full strength). The layouts are not equally
+   hard, so these were set by playing every floe many times: the climb from floe to floe is what should be even, not these numbers.
+   Past floe 10 the layouts come round again, each time a little less gentle */
+const EASE=[1,.64,.86,.8,.93,.48,.82,.74,.82,.5],gentle=lv=>lv<=10?EASE[lv-1]:Math.max(0,EASE[6+(lv-7)%4]-.025*(lv-10)),soft=(full,easy)=>lerp(full,easy,G.demo?0:gentle(G.lv))
 /* each floe starts at a stroll and builds to a run; later floes start and finish faster */
 const ease=p=>p*p*(3-2*p),pace=()=>ease(clamp(G.t/42,0,1));
 const topSpeed=()=>G.demo?4.2:lerp(Math.min(2.9+.35*(G.lv-1),4.5),Math.min(4.9+.2*(G.lv-1),5.9),pace());
@@ -288,12 +303,12 @@ function splash(x,y,n=12){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.6,2.6);
 function chips(x,y,n){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.5,2);G.parts.push({x,y,z:.1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rnd(1.5,4),a:0,l:rnd(.25,.5),r:rnd(.03,.08)})}}
 const close=i=>dist(C[i],G.L)<11;
 /* start a countdown on a tile: it glows red and cracks spread until it goes */
-function warn(i,s){const t=G.tiles[i];if(t.s||C[i].rock||(t.q&&t.q<=s))return;t.q=t.Q=s;if(close(i))sfx.creak()}
-function brk(i){const t=G.tiles[i];if(!t||t.s||C[i].rock)return;t.s=1;t.h=t.q=0;t.w=6+10*heat();
+function warn(i,s){const t=G.tiles[i];if(t.s||t.f>0||C[i].rock||(t.q&&t.q<=s))return;t.q=t.Q=s;if(close(i))sfx.creak()}
+function brk(i){const t=G.tiles[i];if(!t||t.s||t.f>0||C[i].rock)return;t.s=1;t.h=t.q=0;t.w=6+10*heat();
   const m=C[i];for(const ks of [[0,1,2],[2,3,4],[4,5,0]]){const p=[...ks.map(k=>m.v[k]),[m.x,m.y]],gx=p.reduce((s,q)=>s+q[0],0)/4,gy=p.reduce((s,q)=>s+q[1],0)/4;
     G.shards.push({p:p.map(q=>[q[0]-gx,q[1]-gy]),x:gx,y:gy,vx:(gx-m.x)*.5,vy:(gy-m.y)*.5,r:0,vr:rnd(-.6,.6),a:0})}
   splash(m.x,m.y,6);if(close(i)){sfx.brk();buzz(12);G.shake=Math.max(G.shake,.1)}}
-function wear(i,n){const t=G.tiles[i];if(!t||t.s||C[i].rock)return;const b=t.h;t.h-=n;if(t.h<=0)return brk(i);
+function wear(i,n){const t=G.tiles[i];if(!t||t.s||t.f>0||C[i].rock)return;const b=t.h;t.h-=n*soft(1,.6);if(t.h<=0)return brk(i);
   if((b>.66&&t.h<=.66)||(b>.33&&t.h<=.33)){t.k=.18;sfx.tick();chips(C[i].x,C[i].y,3)}}
 function dunk(p,chick){splash(p.x,p.y,16);sfx.plop();buzz(35);const a=Math.atan2(rnd(.1,1),p.x||1);
   G.swim.push({x:p.x,y:p.y,d:a,a:-.45,k:chick?'chick':p.k})}
@@ -333,9 +348,9 @@ function prowl(dt,hunt){const g=G,L=g.L,go=Math.max(3.4,topSpeed()*.95);
       const ty=clamp(L.y+Math.sin(o.ph*.55+o.n*2.2)*(4.5+o.n*2)-o.n*4,2,BOT+1),tx=o.side*(ex+2+Math.sin(o.ph*.8+o.n)*.3+o.n*1.1);
       o.vy=lerp(o.vy,clamp((ty-o.y)*1.1,-go,go),1-Math.exp(-2*dt));o.vx=lerp(o.vx,clamp((tx-o.x)*1.6,-3,3),1-Math.exp(-3*dt));o.x+=o.vx*dt;o.y+=o.vy*dt;
       if(Math.hypot(o.vx,o.vy)>.5)face=Math.atan2(o.vy,o.vx);
-      o.eye=hunt&&o.cd<=0&&o.side*L.x>ex-2.6&&Math.abs(L.y-o.y)<4.5&&L.y>5.5?o.eye+dt:0;
+      o.eye=hunt&&o.cd<=0&&o.side*L.x>ex-2.6&&Math.abs(L.y-o.y)<4.5&&L.y>5.5&&!cozy(L)?o.eye+dt:0;
       if(o.eye>.45&&g.orcas.every(q=>q.st==='prowl')){
-        const wy=L.y+clamp(L.vy*.5,-2,2),t=LAND.filter(i=>solid(i)&&!C[i].rock&&Math.abs(C[i].y-wy)<1.3&&o.side*C[i].x>ex-5).sort((a,b)=>o.side*(C[b].x-C[a].x))[0];
+        const wy=L.y+clamp(L.vy*.5,-2,2),t=LAND.filter(i=>solid(i)&&!iced(i)&&!C[i].rock&&Math.abs(C[i].y-wy)<1.3&&o.side*C[i].x>ex-5).sort((a,b)=>o.side*(C[b].x-C[a].x))[0];
         if(t!==undefined){const w=lerp(1.9,1.35,pace()),m=C[t];Object.assign(o,{st:'aim',a:0,w,tx:m.x,ty:m.y,eye:0});warn(t,w);
           m.nb.filter(solid).sort((a,b)=>dist(C[a],L)-dist(C[b],L)).slice(0,g.lv>2?3:2).forEach(i=>warn(i,w+.05));sfx.orca();
           if(g.lv===1&&!g.seen){g.seen=1;toast('Orcas prowl the edges')}}}
@@ -343,11 +358,12 @@ function prowl(dt,hunt){const g=G,L=g.L,go=Math.max(3.4,topSpeed()*.95);
       if(o.st==='aim'){const k=1-Math.exp(-4*dt),back=o.a>o.w-.55?.6:0;o.x=lerp(o.x,bx+o.side*back,k);o.y=lerp(o.y,o.ty,k);face=o.side>0?Math.PI:0;
         if(o.a>o.w-.24){o.st='lunge';o.a=0;o.bx=o.x}}
       else if(o.st==='lunge'){const u=Math.min(1,o.a/.24);o.x=lerp(o.bx,o.tx+o.side*.3,u*u);o.y=o.ty;face=o.side>0?Math.PI:0;
-        if(u===1){o.st='back';o.a=0;brk(tileAt(o.tx,o.ty));splash(o.tx,o.ty,26);sfx.roar();buzz([20,30,50]);g.shake=.45;
-          if(hunt){const hit=q=>dist(q,{x:o.tx,y:o.ty})<1.65&&q.z<.5; // it takes the leader or one chick, never the whole line
+        if(u===1&&iced(tileAt(o.tx,o.ty))){o.st='back';o.a=0;bonk(o.tx,o.ty)}
+        else if(u===1){o.st='back';o.a=0;brk(tileAt(o.tx,o.ty));splash(o.tx,o.ty,26);sfx.roar();buzz([20,30,50]);g.shake=.45;
+          if(hunt){const hit=q=>dist(q,{x:o.tx,y:o.ty})<1.65&&q.z<.5&&!held(q); // it takes the leader or one chick, never the whole line
             if(hit(L)&&L.safe<=0)o.got=1;else for(let n=g.F.length-1,m=1;n>=0&&m;n--)if(hit(g.F[n])){dunk(g.F[n],1);g.F.splice(n,1);m--}
-            g.strays=g.strays.filter(q=>dist(q,{x:o.tx,y:o.ty})>1.4||(dunk(q,1),false))}}}
-      else{o.x=lerp(o.tx+o.side*.3,bx,ease(Math.min(1,o.a/1.1)));face=o.side>0?Math.PI:0;if(o.a>1.2){o.st='prowl';o.vx=o.side;o.vy=0;o.cd=rnd(11,14)-3*Math.min(1,heat())}}}
+            g.strays=g.strays.filter(q=>dist(q,{x:o.tx,y:o.ty})>1.4||held(q)||(dunk(q,1),false))}}}
+      else{o.x=lerp(o.tx+o.side*.3,bx,ease(Math.min(1,o.a/1.1)));face=o.side>0?Math.PI:0;if(o.a>1.2){o.st='prowl';o.vx=o.side;o.vy=0;o.cd=(rnd(11,14)-3*Math.min(1,heat()))*soft(1,1.7)}}}
     if(face!==undefined){const e=((face-o.d+Math.PI*3)%TAU)-Math.PI;o.d+=e*(1-Math.exp(-(o.st==='prowl'?2.4:7)*dt))}
     o.go=Math.hypot(o.x-x,o.y-y)/dt}}
 /* floe cleared: the line files into the igloo and every chick is banked */
@@ -367,7 +383,7 @@ function step(dt,inp){
   drift(dt);
   if(g.win){goHome(dt);prowl(dt,false);return}
   g.t+=dt;g.tt+=dt;
-  if(!g.demo){g.T=Math.min(5,g.T+dt*(.27+.006*Math.min(g.lv,8)+g.t*.0006));if(g.T>=0)g.ot+=dt}
+  if(!g.demo){g.T=Math.min(5,g.T+dt*(.27+.006*Math.min(g.lv,8)+g.t*.0006)*soft(1,.6));if(g.T>=0)g.ot+=dt}
   g.slide=Math.max(0,g.slide-dt);const h=heat(),base=topSpeed(),V=base*(g.slide?2:1),slow=base/5.3,ax=inp.x,ay=inp.y,am=Math.hypot(ax,ay);
   /* leader: eases off the mark, then gets into its stride */
   L.safe=Math.max(0,L.safe-dt);L.run=clamp(L.run+(am>.05?dt/.9:-dt*3),0,1);
@@ -401,10 +417,10 @@ function step(dt,inp){
     prev=f.s;const p=sample(f.s),m=Math.hypot(p.x-f.x,p.y-f.y)/dt;f.x=p.x;f.y=p.y;f.z=p.z;
     f.mv=lerp(f.mv,clamp(m/4.5,0,1),.2);if(m>.3)f.d=Math.atan2(p.dy,p.dx);f.ph+=dt*(.25+f.mv*1.1);
     if(f.z<.05){const i=tileAt(f.x,f.y);if(solid(i)){f.off=0;wear(i,(.05+.12*h)*slow*dt)}else f.off=g.hand>0?Math.min(.2,f.off+dt):f.off+dt}}); // nobody else goes in while the line regroups
-  for(let n=g.F.length-1;n>=0;n--)if(g.F[n].off>.36){dunk(g.F[n],1);g.F.splice(n,1)}
-  if(L.off>(g.slide?.34:.24)&&L.hop<=0){if(L.safe>0)scramble(L);else{loseLeader();if(g.over)return}}
+  for(let n=g.F.length-1;n>=0;n--)if(g.F[n].off>.36&&!cozy(g.F[n])){dunk(g.F[n],1);g.F.splice(n,1)}
+  if(L.off>(g.slide?.34:.24)&&L.hop<=0){if(L.safe>0||cozy(L))scramble(L);else{loseLeader();if(g.over)return}}
   /* countdowns run out; ice heals slowly in the cold; open water freezes over until it hits zero */
-  for(const i of LAND){const t=g.tiles[i];if(t.k>0)t.k-=dt;
+  thaw(dt);for(const i of LAND){const t=g.tiles[i];if(t.k>0)t.k-=dt;if(t.f>0)t.f-=dt;
     if(t.s){if(h<1)t.w-=dt;if(t.w<=0){t.s=0;t.h=.75-.2*h}}
     else if(t.q>0){t.q-=dt;if(t.q<=0)brk(i)}
     else if(t.h<1)t.h=Math.min(1,t.h+dt*.03*Math.max(0,1-h))}
@@ -412,38 +428,38 @@ function step(dt,inp){
   const A=g.at;for(const k in A)A[k]-=dt;
   if(A.fish<=0){A.fish=g.demo?rnd(1.6,2.6):rnd(.9,1.6);if(g.fish.length<(g.demo?3:7)){const i=freeTile(2,13);if(i>=0)g.fish.push({i,x:C[i].x,y:C[i].y,a:0})}}
   if(A.stray<=0){A.stray=rnd(4,6);if(g.strays.length<2&&(g.demo?crew()<6:g.F.length+g.strays.length<g.need+3)){const i=freeTile(4,15);if(i>=0){const m=C[i];g.strays.push({i,x:m.x,y:m.y,fx:m.x+(m.x<0?-2.4:2.4),a:0});sfx.peep()}}}
-  if(A.flake<=0){A.flake=rnd(14,18);if(!g.flake&&!g.demo){const i=freeTile(4,11);if(i>=0){g.flake={i,x:C[i].x,y:C[i].y,a:0};if(g.lv===1&&!g.told){g.told=1;toast('Snowflakes refreeze the ice')}}}}
+  if(A.flake<=0){A.flake=rnd(14,18);if(!g.flake&&!g.demo){const i=freeTile(4,11);if(i>=0){g.flake={i,x:C[i].x,y:C[i].y,a:0};if(g.lv===1&&!g.told){g.told=1;toast('Snowflakes make the ice safe')}}}}
   if(A.slick<=0){A.slick=rnd(12,16);if(!g.slick&&!g.slide&&!g.demo){ // a streak of three glassy plates in a rough line
     const a=freeTile(3.5,10),ok=i=>solid(i)&&C[i].ok&&!C[i].rock&&!g.tiles[i].q&&g.tiles[i].h>.5;
     if(a>=0){const b=pick(C[a].nb.filter(ok).concat(-1));if(b>=0){const e=C[b].nb.filter(i=>i!==a&&ok(i)).sort((p,q)=>dist(C[q],C[a])-dist(C[p],C[a]))[0],ids=e===undefined?[a,b]:[a,b,e],z=C[ids[ids.length-1]];
       g.slick={ids,a:0,d:Math.atan2(z.y-C[a].y,z.x-C[a].x)};if(g.lv===1&&!g.slickSaid){g.slickSaid=1;toast('Step on slick ice to slide')}}}}}
   if(A.crack<=0&&!g.demo){ // patches of ice give way on their own, always after a red warning
-    A.crack=(g.ot?Math.max(.35,1.1-g.ot*.02):lerp(3.6,1.6,Math.min(h,1)))*rnd(.8,1.2)*(1-.05*Math.min(g.lv-1,6));
+    A.crack=(g.ot?Math.max(.35,1.1-g.ot*.02):lerp(3.6,1.6,Math.min(h,1)))*rnd(.8,1.2)*(1-.05*Math.min(g.lv-1,6))*soft(1,1.6);
     const near=Math.random()<.75,o=LAND.filter(i=>solid(i)&&!C[i].rock&&!g.tiles[i].q&&(!near||dist(C[i],L)<9));
-    if(o.length){let i=pick(o);const n=1+Math.floor(Math.random()*(1.6+h*3.2)),w=lerp(2.6,1.5,Math.min(h,1));for(let k=0;k<n;k++){warn(i,w+k*.24);i=pick(C[i].nb)}
-      if(g.lv===1&&!g.red&&near){g.red=1;toast('Red ice is about to break')}}}
-  if(!g.demo&&g.T>-16&&A.seal<=0){A.seal=rnd(7.5,10)-4*h;const e=g.slide?.4:.8,i=nearLand(L.x+L.vx*e+rnd(-1.7,1.7),L.y+L.vy*e+rnd(-1.7,1.7));if(!C[i].rock){g.seals.push({i,x:C[i].x,y:C[i].y,a:0,r:1/lerp(1.45,1,pace())});sfx.warn()}}
-  if(!g.demo&&g.T>-11&&A.fault<=0){A.fault=rnd(10,13)-5*h;const a=rnd(0,Math.PI),ux=Math.cos(a),uy=Math.sin(a),ox=L.x+rnd(-3,3),oy=L.y+rnd(-4,3);
+    if(o.length){let i=pick(o);const n=1+Math.floor(Math.random()*(soft(1.6,1)+h*soft(3.2,2))),w=lerp(2.6,1.5,Math.min(h,1))+soft(0,.8);for(let k=0;k<n;k++){warn(i,w+k*.24);i=pick(C[i].nb)}
+      if(g.lv===1&&!g.red&&near&&!cozy(L)){g.red=1;toast('Red ice is about to break')}}}
+  if(!g.demo&&g.T>-16&&A.seal<=0){A.seal=(rnd(7.5,10)-4*h)*soft(1,1.7);const e=g.slide?.4:.8,i=nearLand(L.x+L.vx*e+rnd(-1.7,1.7),L.y+L.vy*e+rnd(-1.7,1.7));if(!C[i].rock){g.seals.push({i,x:C[i].x,y:C[i].y,a:0,r:1/(lerp(1.45,1,pace())*soft(1,1.3)),ice:iced(i)?1:0});if(!iced(i))sfx.warn()}}
+  if(!g.demo&&g.T>-11&&A.fault<=0){A.fault=(rnd(10,13)-5*h)*soft(1,1.6);const a=rnd(0,Math.PI),ux=Math.cos(a),uy=Math.sin(a),ox=L.x+rnd(-3,3),oy=L.y+rnd(-4,3);
     const ids=LAND.filter(i=>dist(C[i],L)<12&&!C[i].rock&&Math.abs((C[i].x-ox)*uy-(C[i].y-oy)*ux)<.72).sort((p,q)=>(C[p].x*ux+C[p].y*uy)-(C[q].x*ux+C[q].y*uy));
-    if(ids.length>3){const w=lerp(2.1,1.5,pace());g.faults.push({ids,w,a:0,n:0});ids.forEach((i,k)=>{if(Math.random()<.5+.3*h)warn(i,w+k*.055)});sfx.warn()}}
+    if(ids.length>3&&!cozy(L)){const w=lerp(2.1,1.5,pace());g.faults.push({ids,w,a:0,n:0});ids.forEach((i,k)=>{if(Math.random()<.5+.3*h)warn(i,w+k*.055)});sfx.warn()}}
   /* pickups */
   const near=o=>dist(o,L)<1.08&&L.z<.9;
   g.fish=g.fish.filter(o=>{o.a+=dt;if(near(o)){const n=10*crew();g.sc+=n;pop(o.x,o.y-.8,'+'+n);sfx.fish(crew());return false}
     if(!solid(o.i)||o.a>11){splash(o.x,o.y,5);return false}return true});
   g.strays=g.strays.filter(o=>{o.a+=dt;if(o.a<.8)return true;if(near(o)){const f=mkF(g.F.length?g.F[g.F.length-1].s-.2:g.S-.4);f.x=o.x;f.y=o.y;f.s=Math.max(g.path[0].d,f.s);const was=ready();g.F.push(f);g.line=Math.max(g.line,crew());g.sc+=25;pop(o.x,o.y-1,'+1 chick',1);sfx.peep();buzz(15);if(!was&&ready()){toast('The igloo is open!');sfx.open()};return false}
     if(!solid(o.i)){dunk(o,1);return false}return true});
-  if(g.flake){const o=g.flake;o.a+=dt;if(near(o)){g.flake=null;g.T=Math.max(-20,g.T-4);g.sc+=50;pop(o.x,o.y-1,'Cold snap −4°',1);sfx.cold();g.parts.push({x:o.x,y:o.y,frost:1,a:0,l:.9});
-      for(const i of LAND)if(dist(C[i],o)<4.6)Object.assign(g.tiles[i],{s:0,h:1,q:0})}
+  if(g.flake){const o=g.flake;o.a+=dt;if(near(o)){g.flake=null;g.T=Math.max(-20,g.T-4);g.sc+=50;pop(o.x,o.y-1,'Hard freeze!',1);sfx.cold();buzz(25);g.parts.push({x:o.x,y:o.y,frost:1,a:0,l:FREEZE/SPREAD+.15});freeze(o)}
     else if(!solid(o.i)||o.a>12)g.flake=null}
   if(g.slick){const o=g.slick;o.a+=dt;o.ids=o.ids.filter(solid);const at=L.z<.3?tileAt(L.x,L.y):-1;
     if(o.ids.includes(at)){g.slick=null;g.slide=SLIDE;g.sc+=20;pop(L.x,L.y-1,'Slide! 2x speed',1);sfx.slide();buzz(25);for(const i of o.ids){G.tiles[i].h=1;chips(C[i].x,C[i].y,6)}}
     else if(!o.ids.length||o.a>14)g.slick=null}
   /* leopard seals */
   g.seals=g.seals.filter(o=>{const b=o.a;o.a+=dt*(b<1.5?o.r:1);
+    if(o.ice&&o.a>=1.5){bonk(o.x,o.y);return false}
     if(b<1.5&&o.a>=1.5){if(solid(o.i))brk(o.i);splash(o.x,o.y,22);sfx.roar();buzz([20,30,40]);g.shake=.4;for(const j of C[o.i].nb)wear(j,.28+.28*h);
-      if(dist(L,o)<1.25&&L.z<.5&&L.safe<=0)o.got=1; // it takes the leader, or at most two chicks, never the whole line
-      else for(let n=g.F.length-1,m=2;n>=0&&m;n--)if(dist(g.F[n],o)<1.2&&g.F[n].z<.5){dunk(g.F[n],1);g.F.splice(n,1);m--}
-      g.strays=g.strays.filter(s=>dist(s,o)>1.2||(dunk(s,1),false))}
+      if(dist(L,o)<1.25&&L.z<.5&&L.safe<=0&&!held(L))o.got=1; // it takes the leader, or at most two chicks, never the whole line
+      else for(let n=g.F.length-1,m=2;n>=0&&m;n--)if(dist(g.F[n],o)<1.2&&g.F[n].z<.5&&!held(g.F[n])){dunk(g.F[n],1);g.F.splice(n,1);m--}
+      g.strays=g.strays.filter(s=>dist(s,o)>1.2||held(s)||(dunk(s,1),false))}
     return o.a<2.7});
   if(g.seals.some(o=>o.got)){g.seals.forEach(o=>o.got=0);loseLeader();if(g.over)return}
   prowl(dt,true);
@@ -613,6 +629,18 @@ const HEX=poly([0,1,2,3,4,5].map(k=>[Math.sin(k*TAU/6),-Math.cos(k*TAU/6)]));
 function flaky(px,py,s,a){const q=Math.round(unit()*1.5);A.shade(px,py,s*.34);
   press(stamp([A.id,q,'flake'].join(),q*1.2,q*1.2,q*.6,q*.6,()=>{c.scale(q*.46,q*.46);A.part(A.round?el(0,0,.95,.95):HEX,A.c.flake,.09);c.strokeStyle='#fff';c.lineWidth=.13;c.lineCap='round';c.stroke(ARMS)}),px,py-s*(.55+Math.sin(a*3)*.07),s/q)}
 /* slick ice: polished plates with carved streaks, a chevron each, and a glint that runs along them */
+/* the frozen area: one shape for the sheet, its rim and the frost stars, worked out once per freeze */
+const rime=new WeakMap();
+function frosty(z,now){let p=rime.get(z);
+  if(!p){const has=new Set(z.ids);p={top:new Path2D(),rim:new Path2D(),star:new Path2D()};
+    for(const i of z.ids){const m=C[i],v=m.v;v.forEach((q,k)=>p.top[k?'lineTo':'moveTo'](q[0],q[1]));p.top.closePath();
+      for(let k=0;k<6;k++){const a=v[k],b=v[(k+1)%6],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(!m.nb.some(n=>has.has(n)&&dist(C[n],{x:2*mx-m.x,y:2*my-m.y})<.8)){p.rim.moveTo(...a);p.rim.lineTo(...b)}}
+      if(!m.rock&&hash(i,77)<.34){const x=m.x+(hash(i,78)-.5)*.6,y=m.y+(hash(i,79)-.5)*.6,e=.24+hash(i,80)*.16;for(let k=0;k<3;k++){const a=k*Math.PI/3+hash(i,81);p.star.moveTo(x-Math.cos(a)*e,y-Math.sin(a)*e);p.star.lineTo(x+Math.cos(a)*e,y+Math.sin(a)*e)}}}
+    rime.set(z,p)}
+  const left=HARD-z.a,on=left>2?1:.35+.65*Math.abs(Math.cos(left*Math.PI*1.5));c.save();
+  if(z.a*SPREAD<FREEZE+2){c.beginPath();c.arc(z.x,z.y,z.a*SPREAD+.6,0,TAU);c.clip()}
+  c.globalAlpha=on*A.frz[1];c.fillStyle=A.frz[0];c.fill(p.top);c.lineCap=c.lineJoin='round';
+  c.globalAlpha=on;c.strokeStyle=A.c.flake;c.lineWidth=.34;c.stroke(p.rim);c.strokeStyle='#fff';c.lineWidth=.17;c.stroke(p.rim);c.strokeStyle=A.frz[2];c.lineWidth=.075;c.stroke(p.star);c.restore()}
 function polish(o,now){const vis=o.a>11.5?.45+.55*Math.abs(Math.sin(o.a*6)):Math.min(1,o.a*3),cs=Math.cos(o.d),sn=Math.sin(o.d);c.save();c.globalAlpha=vis;c.lineJoin='round';
   o.ids.forEach((i,n)=>{const m=C[i],p=new Path2D(),g=((now*.0016-n*.28)%1.6+1.6)%1.6;c.fillStyle=A.slick;c.fill(m.top);c.save();c.clip(m.top);
     for(const[e,l]of[[-.62,.5],[-.42,.8],[.44,.75],[.64,.45]])lens(p,m.x-cs*l-sn*e,m.y-sn*l+cs*e,m.x+cs*l-sn*e,m.y+sn*l+cs*e,.05);c.fillStyle='rgba(255,255,255,.75)';c.fill(p);
@@ -664,7 +692,7 @@ const prep=m=>{if(m.pr)return m.pr;const o=m.pr={},v=m.v,ctr=[m.x,m.y],at=(p,k)=
   o.c=[.035,.075].map(w=>m.cp.map(([a,b,e,f])=>{const p=new Path2D();lens(p,a[0],a[1],b[0],b[1],w);lens(p,...lerp2(b,a,.12),e[0],e[1],w*1.25);if(f)lens(p,...b,...f,w*.8);return p}));return o};
 const lerp2=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
 const carve=(L,col)=>{const p=new Path2D();for(const[a,b,x,y,w]of L)lens(p,a,b,x,y,w);c.fillStyle=col;c.fill(p)};
-ART.push({id:'print',name:'Block print',font:'400 1em "Bowlby One",Rubik,sans-serif',fs:.88,red:REDB,ink:INKB,wake:P0,shard:P0,thin:MID,slick:'#3f8fa3',snow:P0,
+ART.push({id:'print',frz:['#5fb9da',.45,INKB],name:'Block print',font:'400 1em "Bowlby One",Rubik,sans-serif',fs:.88,red:REDB,ink:INKB,wake:P0,shard:P0,thin:MID,slick:'#3f8fa3',snow:P0,
   c:{ink:INKB,body:INKB,wing:INKB,belly:P0,cheek:MID,beak:REDB,foot:REDB,scarf:REDB,scarf2:REDB,door:MID,orca:INKB,orcaW:P0,orcaS:MID,mask:P0,eye:INKB,chick:'#dcebea',chick2:'#dcebea',chickB:P0,cap:INKB,fish:MID,fish2:MID,flake:INKB,seal:MID,sealB:P0,sealS:INKB,mouth:REDB,dome:P0,dome2:MID,lamp:'#f4b23e'},
   part(p,f,l=.04){c.lineJoin='round';if(f===INKB){c.strokeStyle=P0;c.lineWidth=.07;c.stroke(p);c.fillStyle=f;c.fill(p)}else{c.fillStyle=f;c.fill(p);c.strokeStyle=INKB;c.lineWidth=l<.03?.024:.05;c.stroke(p)}},eye:eyeDot,
   ripple(up){c.lineJoin='round';for(const[w,k]of up?[[.5,P0]]:[[1.5,MID],[1.12,INKB],[.62,P0]]){c.strokeStyle=k;c.lineWidth=w;c.stroke(WHALE)}},
@@ -698,7 +726,7 @@ const POM=(r,cy,n,seed)=>[0,1,2].map(g=>{const p=new Path2D();for(let k=g;k<n;k+
 const PB=POM(.36,-.34,66,1),PH=POM(.27,-.78,54,5),PT=POM(.52,-1.98,60,9);
 const pom=(P,cs,x,y,r,w)=>{c.fillStyle=cs[1];ell(x,y,r*.9,r*.9);c.lineCap='round';c.lineWidth=w;cs.forEach((k,i)=>{c.strokeStyle=k;c.stroke(P[i])})};
 const knit=(b,x,y,w,h,col,dk)=>{for(const s of[-1,1]){b.save();b.translate(x+w*(.5+s*.25),y+h*.5);b.rotate(s*.45);b.fillStyle=dk;b.beginPath();b.ellipse(0,1,w*.25,h*.68,0,0,TAU);b.fill();b.fillStyle=col;b.beginPath();b.ellipse(-.4,0,w*.19,h*.6,0,0,TAU);b.fill();b.restore()}};
-ART.push({id:'felt',name:'Felt and yarn',font:'800 1em "Sniglet",Rubik,sans-serif',fs:1.05,red:'#e2392c',ink:'#33305a',wake:'rgba(255,255,255,.75)',shard:'#fdf8ec',thin:'#c9c5ea',slick:'#6f9be0',snow:'#fffdf5',round:1,
+ART.push({id:'felt',frz:['#8fc3f5',.5,'#fff'],name:'Felt and yarn',font:'800 1em "Sniglet",Rubik,sans-serif',fs:1.05,red:'#e2392c',ink:'#33305a',wake:'rgba(255,255,255,.75)',shard:'#fdf8ec',thin:'#c9c5ea',slick:'#6f9be0',snow:'#fffdf5',round:1,
   c:{ink:'#33305a',body:'#34345c',wing:'#45457a',belly:'#fdf6e6',cheek:'#f59a8e',beak:'#f2a93b',foot:'#f2a93b',scarf:'#e2392c',scarf2:'#c22c22',door:'#c08a55',orca:'#2b2a4d',orcaW:'#fdf6e6',orcaS:'#9093b4',mask:'#fdf6e6',eye:'#24223f',chick:'#a9abc4',chick2:'#8b8dab',chickB:'#e8e8f2',cap:'#3a3963',fish:'#f2a93b',fish2:'#e27b33',flake:'#3e7cc7',seal:'#7d8794',sealB:'#ece6da',sealS:'#4d5664',mouth:'#b43a4a',dome:'#fdf6e6',dome2:'rgba(80,70,150,.13)',lamp:'#ffc857'},
   part(p,f,l=.04){c.fillStyle='rgba(51,48,90,.22)';c.translate(.015,.03);c.fill(p);c.translate(-.015,-.03);c.fillStyle=f;c.fill(p);if(l>=.03)dash(p,'rgba(255,255,255,.42)',.022,.045,.05)},
   eye(x,y,r,ring){if(ring){c.fillStyle='#fdf6e6';ell(x,y,r*1.5,r*1.5)}c.fillStyle='#24223f';ell(x,y,r*1.1,r*1.1);c.fillStyle='#fff';ell(x+r*.35,y-r*.4,r*.32,r*.32)},
@@ -740,7 +768,7 @@ const panes=(b,w)=>{const z=w/48,R=2.3,f=TAU/48,wave=(x,j)=>j*R+Math.sin(x*f*4+(
       l=k;x=e}}
   for(let i=0;i<620;i++){b.fillStyle=i%3?'rgba(255,255,255,.10)':'rgba(0,10,60,.10)';const x=hash(i,2)*48,y=hash(i,1)*23,l=.6+hash(i,3)*1.8;for(const d of[0,-48])b.beginPath(),b.ellipse(x+d,y,l,.04+hash(i,4)*.1,.12,0,TAU),b.fill()}};
 const glow=(m,a,b)=>{const k=a+b;m.gl||={};if(!m.gl[k]){const g=c.createRadialGradient(m.x-.25,m.y-.3,.05,m.x,m.y,1.15);g.addColorStop(0,a);g.addColorStop(1,b);m.gl[k]=g}return m.gl[k]};
-ART.push({id:'glass',name:'Stained glass',font:'800 1em "Grenze Gotisch",Rubik,serif',fs:1.35,red:'#e0142c',ink:LEAD,wake:'rgba(220,240,255,.8)',shard:'#cfe9f6',thin:'#7fc3dd',slick:'#12a9c4',snow:'#fdf4d2',
+ART.push({id:'glass',frz:['#f4fbff',.62,'#1f63d6'],name:'Stained glass',font:'800 1em "Grenze Gotisch",Rubik,serif',fs:1.35,red:'#e0142c',ink:LEAD,wake:'rgba(220,240,255,.8)',shard:'#cfe9f6',thin:'#7fc3dd',slick:'#12a9c4',snow:'#fdf4d2',
   c:{ink:LEAD,body:'#3450b4',wing:'#6b52c8',belly:'#f7f3ff',cheek:'#ffb52e',beak:'#ff9a1f',foot:'#ff9a1f',scarf:'#e0142c',scarf2:'#a90f35',door:'#a8642c',orca:'#262b63',orcaW:'#fdf8ff',orcaS:'#8fb0e6',mask:'#fdf8ff',eye:LEAD,chick:'#9aa7d6',chick2:'#7482bd',chickB:'#dde3fb',cap:'#3d3f9e',fish:'#ff8a2b',fish2:'#ffc23a',flake:'#1f63d6',seal:'#3f7f86',sealB:'#cfe6d8',sealS:'#1d4f59',mouth:'#b3122c',dome:'#d8eefa',dome2:'#9cc4ea',lamp:'#ffb52e'},
   part(p,f,l=.04){c.fillStyle=f;c.fill(p);c.strokeStyle=LEAD;c.lineJoin='round';c.lineWidth=l<.03?.028:.055;c.stroke(p)},eye:eyeDot,
   ripple(){c.lineJoin='round';c.strokeStyle='rgba(170,215,255,.55)';c.lineWidth=.55;c.stroke(WHALE)},
@@ -805,12 +833,13 @@ function draw(now,dt){
   for(const i of seen){const t=g.tiles[i];if(t.s||(t.q<=0&&t.h>=.3&&t.k<=0))continue;const m=C[i],d=1-t.h,q=t.q>0?1-t.q/t.Q:-1,r=Math.max(q>=0?.4+.6*q:0,t.h<.3?.45+(.3-t.h)*1.8:0),sh=!calm.matches&&(t.k>0||t.h<.18||q>.65);
     if(sh)ice(rnd(-1.2,1.2),rnd(-1.2,1.2));A.tile(m,t,d,q,r,false);if(r)hot.push([m,r]);if(sh)ice()}
   A.hots?.(hot);ice();
+  for(const z of g.frz)frosty(z,now);
   if(g.slick)polish(g.slick,now);
   /* warnings on the ice */
   for(const o of g.faults){const p=clamp(o.a/o.w,0,1),n=Math.max(2,Math.ceil(o.ids.length*Math.min(1,p*1.8)));c.strokeStyle=A.fault||'#7d140a';c.globalAlpha=.55+.45*beat;c.lineWidth=.15;c.lineJoin='miter';c.beginPath();
-    let pen=0;for(let k=o.n;k<n;k++){const m=C[o.ids[k]],q=k%2?.28:-.28;if(!solid(o.ids[k])){pen=0;continue}c[pen?'lineTo':'moveTo'](m.x-q,m.y-q*.6);c.lineTo(m.x+q,m.y+q);pen=1}c.stroke();c.globalAlpha=1}
-  for(const o of g.seals)if(o.a<1.5){const p=o.a/1.5;c.fillStyle=`rgba(8,50,62,${.2+.45*p})`;ell(o.x+Math.sin(o.a*5)*.25*(1-p),o.y,.45+.55*p,.4+.5*p);c.strokeStyle=A.red;c.lineWidth=.13;c.beginPath();c.ellipse(o.x,o.y,1.25+(1-p)*1.1,1.25+(1-p)*1.1,0,0,TAU);c.stroke()}
-  for(const p of g.parts){if(p.ring){c.globalAlpha=(1-p.a/p.l)*.8;c.strokeStyle='#fff';c.lineWidth=.08;c.beginPath();c.arc(p.x,p.y+THICK*.5,.4+p.a*2,0,TAU);c.stroke()}if(p.frost){c.globalAlpha=1-p.a/p.l;c.strokeStyle='#4a94ee';c.lineWidth=.35;c.beginPath();c.arc(p.x,p.y,p.a/p.l*4.8,0,TAU);c.stroke()}}c.globalAlpha=1;
+    let pen=0;for(let k=o.n;k<n;k++){const m=C[o.ids[k]],q=k%2?.28:-.28;if(!solid(o.ids[k])||iced(o.ids[k])){pen=0;continue}c[pen?'lineTo':'moveTo'](m.x-q,m.y-q*.6);c.lineTo(m.x+q,m.y+q);pen=1}c.stroke();c.globalAlpha=1}
+  for(const o of g.seals)if(o.a<1.5){const p=o.a/1.5;c.fillStyle=`rgba(8,50,62,${.2+.45*p})`;ell(o.x+Math.sin(o.a*5)*.25*(1-p),o.y,.45+.55*p,.4+.5*p);if(o.ice)continue;c.strokeStyle=A.red;c.lineWidth=.13;c.beginPath();c.ellipse(o.x,o.y,1.25+(1-p)*1.1,1.25+(1-p)*1.1,0,0,TAU);c.stroke()}
+  for(const p of g.parts){if(p.ring){c.globalAlpha=(1-p.a/p.l)*.8;c.strokeStyle='#fff';c.lineWidth=.08;c.beginPath();c.arc(p.x,p.y+THICK*.5,.4+p.a*2,0,TAU);c.stroke()}if(p.frost){c.globalAlpha=1-p.a/p.l;c.strokeStyle='#4a94ee';c.lineWidth=.35;c.beginPath();c.arc(p.x,p.y,p.a*SPREAD,0,TAU);c.stroke()}}c.globalAlpha=1;
   if(L.safe>0&&!home&&!g.over&&g.t>1.2&&L.k==='chick'){const p=L.safe/SAFE;c.globalAlpha=Math.min(1,p*2)*.9;c.strokeStyle=A.ink;c.lineWidth=.09;c.setLineDash([.28,.22]);c.beginPath();c.arc(L.x,L.y,1.05+.25*(1-p),0,TAU);c.stroke();c.setLineDash([]);c.globalAlpha=1} // protected for a moment
   if(g.slide&&!g.over){ // time left on the slide, and streaks behind everyone
     c.lineCap='round';c.strokeStyle=A.ink;c.globalAlpha=.22;c.lineWidth=.24;c.beginPath();c.arc(L.x,L.y,1.05,0,TAU);c.stroke();c.globalAlpha=g.slide<1.2?.5+.5*beat:1;c.strokeStyle=A.c.lamp;c.lineWidth=.17;c.beginPath();c.arc(L.x,L.y,1.05,-Math.PI/2,-Math.PI/2+TAU*g.slide/SLIDE);c.stroke();c.globalAlpha=1;
