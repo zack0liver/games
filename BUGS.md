@@ -24,6 +24,19 @@ _None._
 
 ## Fixed
 
+### BUG-008: Last Floe Standing lags when a lot is happening
+- **Found:** 2026-12-29
+- **What happens:** the game stutters on a phone when cracks, orcas, slides and a long line of penguins are on screen together.
+- **Expected:** it stays smooth.
+- **Notes:** every frame redrew all ~150 visible ice plates (outlines, cracks, ripples, texture) and every penguin from scratch.
+- **Fixed:** 2026-12-29. The floe is painted once and only changed plates are touched up; penguins, orcas, the igloo and pop-up text are painted once per pose and reused. Same busy scene in Chromium with no graphics chip: 15 to 41 frames per second in block print, 14 to 36 in felt, 15 to 34 in stained glass. Not yet checked on a real phone.
+
+### BUG-007: Last Floe Standing's new leader stops dead and flickers
+- **Found:** 2026-12-29
+- **What happens:** when the leader falls in, the next chick stops, drops out of any hop, flickers, and the broken ice under it instantly comes back.
+- **Expected:** the next chick takes over smoothly.
+- **Fixed:** 2026-12-29. It keeps its pace and finishes its hop, the scarf flies across to it, and over water it springs to the nearest sound ice.
+
 ### BUG-006: Tapping the arcade joystick on a phone can launch a random game
 - **Found:** 2026-12-29
 - **What happens:** with the page scrolled down to the joystick, a tap jumps the page back up and opens whichever game ends up under your thumb.
