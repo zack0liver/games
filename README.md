@@ -329,8 +329,8 @@ guide has the free, no-credit-card steps.
    the ice, at -11° **big cracks** can run right across the floe, and above zero nothing
    refreezes. **Orcas** patrol the water on both sides (one each, in pairs from
    floe 4), shadow you along the edge and throw themselves onto the ice, after
-   a red warning, if you linger there; the middle of the floe is safe. Grab a
-   **sled** and the whole line belly-slides at **double speed** for five
+   a red warning, if you linger there; the middle of the floe is safe. Step on
+   **slick ice** (glassy blue plates) and the whole line belly-slides at **double speed** for five
    seconds, with longer hops and half the wear on the ice. Snowflakes
    refreeze the ice around you and buy 4°. Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,

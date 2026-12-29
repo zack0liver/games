@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Last floe standing</title>
-<meta name="description" content="A penguin survival arcade game for phones with levels. Drag, or tip the phone, to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Sleds send the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
+<meta name="description" content="A penguin survival arcade game for phones with levels. Drag, or tip the phone, to waddle and tap to hop across large scrolling ice floes that crack and break apart, collect chicks that follow in a line and act as spare lives, and lead enough of them to the igloo to reach the next floe. Slick ice sends the whole line sliding at double speed. Ice about to break glows red; orcas patrol both sides, and leopard seals and fault lines arrive as the temperature climbs. Drawn as a bold block print in navy ink on paper with a red sun; felt-and-yarn and stained-glass looks can be picked in Settings. Also known as: thin ice game, penguin conga line, falling tiles game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#f5f1e7">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Grenze+Gotisch:wght@800&family=Rubik:wght@400;500;600&family=Sniglet:wght@800&display=swap" rel="stylesheet">
@@ -254,8 +254,8 @@ function fresh(lv,demo,keep){
   const g={v:2,lv,demo,t:0,tt:keep?.tt||0,T,sc:keep?.sc||0,line:keep?.line||3,need:demo?99:FL.need,intro:demo?0:2.4,win:0,done:0,ot:0,
     tiles:C.map(()=>({s:0,h:1,w:0,k:0,q:0,Q:1})),
     L:{x:s.x,y:s.y,vx:0,vy:0,z:0,hop:0,T:.5,run:0,d:Math.PI/2,ph:0,mv:0,off:0,safe:1,k:'big'},F:[],path:[],S:3,
-    hand:0,scarf:null,slide:0,sled:null,orcas:[],strays:[],fish:[],flake:null,seals:[],faults:[],shards:[],parts:[],pops:[],swim:[],
-    at:{fish:.4,stray:demo?4:9,flake:21,sled:7,seal:3,fault:5,crack:demo?5:3.5},said:SAYS.filter(a=>T>=a[0]).length,shake:0,slow:0};
+    hand:0,scarf:null,slide:0,slick:null,orcas:[],strays:[],fish:[],flake:null,seals:[],faults:[],shards:[],parts:[],pops:[],swim:[],
+    at:{fish:.4,stray:demo?4:9,flake:21,slick:7,seal:3,fault:5,crack:demo?5:3.5},said:SAYS.filter(a=>T>=a[0]).length,shake:0,slow:0};
   for(let k=0;k<=30;k++){const d=3-k*.1;g.path.push({x:s.x-d*(demo?.9:.55),y:s.y+d*(demo?-.3:.8),z:0,d:k*.1})}
   for(let k=0;k<(demo?4:2);k++)g.F.push(mkF(Math.max(0,g.S-(k+1)*GAP)));
   G=g;for(const f of g.F){const q=sample(f.s);f.x=q.x;f.y=q.y}
@@ -271,7 +271,7 @@ const heat=()=>clamp((G.T+20)/20,0,1.3);
 const crew=()=>G.F.length+1,ready=()=>G.F.length>=G.need;
 const solid=i=>i>=0&&G.tiles[i].s===0;
 const SAFE=1.8,SLOW=.9,HAND=1.2; // seconds: new leader protected, slow motion easing out, line regrouping
-const SLIDE=5; // seconds of belly-sliding per sled
+const SLIDE=5; // seconds of belly-sliding from a patch of slick ice
 /* each floe starts at a stroll and builds to a run; later floes start and finish faster */
 const ease=p=>p*p*(3-2*p),pace=()=>ease(clamp(G.t/42,0,1));
 const topSpeed=()=>G.demo?4.2:lerp(Math.min(2.9+.35*(G.lv-1),4.5),Math.min(4.9+.2*(G.lv-1),5.9),pace());
@@ -306,7 +306,7 @@ function scramble(L){let b=-1,bd=7;for(const i of LAND)if(solid(i)){const t=G.ti
   L.hop=L.T=clamp(dist(C[b],L)/6,.34,.8);L.vx=(C[b].x-L.x)/L.T;L.vy=(C[b].y-L.y)/L.T;L.off=0;L.aimed=1;if(dist(C[b],L)>.3)L.d=Math.atan2(L.vy,L.vx);sfx.hop()}
 function sample(s){const P=G.path;let k=P.length-1;while(k>0&&P[k-1].d>s)k--;
   const b=P[k],a=P[k-1]||b,u=b.d>a.d?clamp((s-a.d)/(b.d-a.d),0,1):1;return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u),dx:b.x-a.x,dy:b.y-a.y}}
-function freeTile(lo,hi){const g=G,used=new Set([...g.fish,...g.strays,g.flake,g.sled].filter(Boolean).map(o=>o.i));
+function freeTile(lo,hi){const g=G,used=new Set([...g.fish,...g.strays,g.flake].filter(Boolean).map(o=>o.i).concat(g.slick?g.slick.ids:[]));
   const o=LAND.filter(i=>{const m=C[i],d=dist(m,g.L);return solid(i)&&m.ok&&!m.rock&&g.tiles[i].h>.45&&!g.tiles[i].q&&!used.has(i)&&d>lo&&d<hi&&(!g.demo||(m.y<5.6&&m.y>2.9&&Math.abs(m.x)<3.6))});return o.length?pick(o):-1}
 function trail(L){const g=G,lp=g.path[g.path.length-1],md=Math.hypot(L.x-lp.x,L.y-lp.y);
   if(md>.02){g.S+=md;g.path.push({x:L.x,y:L.y,z:L.z,d:g.S})}else lp.z=L.z;
@@ -407,7 +407,10 @@ function step(dt,inp){
   if(A.fish<=0){A.fish=g.demo?rnd(1.6,2.6):rnd(.9,1.6);if(g.fish.length<(g.demo?3:7)){const i=freeTile(2,13);if(i>=0)g.fish.push({i,x:C[i].x,y:C[i].y,a:0})}}
   if(A.stray<=0){A.stray=rnd(4,6);if(g.strays.length<2&&(g.demo?crew()<6:g.F.length+g.strays.length<g.need+3)){const i=freeTile(4,15);if(i>=0){const m=C[i];g.strays.push({i,x:m.x,y:m.y,fx:m.x+(m.x<0?-2.4:2.4),a:0});sfx.peep()}}}
   if(A.flake<=0){A.flake=rnd(14,18);if(!g.flake&&!g.demo){const i=freeTile(4,11);if(i>=0){g.flake={i,x:C[i].x,y:C[i].y,a:0};if(g.lv===1&&!g.told){g.told=1;toast('Snowflakes refreeze the ice')}}}}
-  if(A.sled<=0){A.sled=rnd(13,17);if(!g.sled&&!g.slide&&!g.demo){const i=freeTile(3.5,10);if(i>=0){g.sled={i,x:C[i].x,y:C[i].y,a:0};if(g.lv===1&&!g.sledSaid){g.sledSaid=1;toast('Grab the sled to slide')}}}}
+  if(A.slick<=0){A.slick=rnd(12,16);if(!g.slick&&!g.slide&&!g.demo){ // a streak of three glassy plates in a rough line
+    const a=freeTile(3.5,10),ok=i=>solid(i)&&C[i].ok&&!C[i].rock&&!g.tiles[i].q&&g.tiles[i].h>.5;
+    if(a>=0){const b=pick(C[a].nb.filter(ok).concat(-1));if(b>=0){const e=C[b].nb.filter(i=>i!==a&&ok(i)).sort((p,q)=>dist(C[q],C[a])-dist(C[p],C[a]))[0],ids=e===undefined?[a,b]:[a,b,e],z=C[ids[ids.length-1]];
+      g.slick={ids,a:0,d:Math.atan2(z.y-C[a].y,z.x-C[a].x)};if(g.lv===1&&!g.slickSaid){g.slickSaid=1;toast('Step on slick ice to slide')}}}}}
   if(A.crack<=0&&!g.demo){ // patches of ice give way on their own, always after a red warning
     A.crack=(g.ot?Math.max(.35,1.1-g.ot*.02):lerp(3.6,1.6,Math.min(h,1)))*rnd(.8,1.2)*(1-.05*Math.min(g.lv-1,6));
     const near=Math.random()<.75,o=LAND.filter(i=>solid(i)&&!C[i].rock&&!g.tiles[i].q&&(!near||dist(C[i],L)<9));
@@ -426,8 +429,9 @@ function step(dt,inp){
   if(g.flake){const o=g.flake;o.a+=dt;if(near(o)){g.flake=null;g.T=Math.max(-20,g.T-4);g.sc+=50;pop(o.x,o.y-1,'Cold snap −4°',1);sfx.cold();g.parts.push({x:o.x,y:o.y,frost:1,a:0,l:.9});
       for(const i of LAND)if(dist(C[i],o)<4.6)Object.assign(g.tiles[i],{s:0,h:1,q:0})}
     else if(!solid(o.i)||o.a>12)g.flake=null}
-  if(g.sled){const o=g.sled;o.a+=dt;if(near(o)){g.sled=null;g.slide=SLIDE;g.sc+=20;pop(o.x,o.y-1,'Slide! 2x speed',1);sfx.slide();buzz(25);chips(o.x,o.y,10)}
-    else if(!solid(o.i)||o.a>13)g.sled=null}
+  if(g.slick){const o=g.slick;o.a+=dt;o.ids=o.ids.filter(solid);const at=L.z<.3?tileAt(L.x,L.y):-1;
+    if(o.ids.includes(at)){g.slick=null;g.slide=SLIDE;g.sc+=20;pop(L.x,L.y-1,'Slide! 2x speed',1);sfx.slide();buzz(25);for(const i of o.ids){G.tiles[i].h=1;chips(C[i].x,C[i].y,6)}}
+    else if(!o.ids.length||o.a>14)g.slick=null}
   /* leopard seals */
   g.seals=g.seals.filter(o=>{const b=o.a;o.a+=dt*(b<1.5?o.r:1);
     if(b<1.5&&o.a>=1.5){if(solid(o.i))brk(o.i);splash(o.x,o.y,22);sfx.roar();buzz([20,30,40]);g.shake=.4;for(const j of C[o.i].nb)wear(j,.28+.28*h);
@@ -443,7 +447,7 @@ function step(dt,inp){
   if(!g.demo&&g.said<SAYS.length&&g.T>=SAYS[g.said][0])toast(SAYS[g.said++][1]);
   g.knock=Math.max(0,(g.knock||0)-dt);
   if(!g.demo&&L.hop<=0&&dist(L,HUT)<2.3&&!ready()&&!g.knock&&-L.x*ax+(.5-L.y)*ay>.15){g.knock=3.2;sfx.knock();buzz([15,60,15]);toast('Locked: find '+chicks(lack()),'',2600)}
-  if(!g.demo&&ready()&&L.hop<=0&&(dist(L,DOOR)<2||dist(L,HUT)<2.4)){g.win=.001;g.slide=0;g.sled=null;g.seals=[];g.faults=[];sfx.cold()}
+  if(!g.demo&&ready()&&L.hop<=0&&(dist(L,DOOR)<2||dist(L,HUT)<2.4)){g.win=.001;g.slide=0;g.slick=null;g.seals=[];g.faults=[];sfx.cold()}
 }
 
 /* the title screen plays itself with this */
@@ -544,10 +548,12 @@ function fishy(px,py,s,a){const f=Math.max(0,Math.sin(a*7))*(a%2<.9?1:0);A.shade
 const ARMS=(()=>{const p=new Path2D();for(let k=0;k<6;k++){const u=Math.sin(k*TAU/6),v=Math.cos(k*TAU/6);p.moveTo(0,0);p.lineTo(u*.7,v*.7);for(const d of[-.6,.6]){const e=k*TAU/6+d;p.moveTo(u*.4,v*.4);p.lineTo(u*.4+Math.sin(e)*.25,v*.4+Math.cos(e)*.25)}}return p})();
 const HEX=poly([0,1,2,3,4,5].map(k=>[Math.sin(k*TAU/6),-Math.cos(k*TAU/6)]));
 function flaky(px,py,s,a){A.shade(px,py,s*.34);c.save();c.translate(px,py-s*(.55+Math.sin(a*3)*.07));c.scale(s*.46,s*.46);A.part(A.round?el(0,0,.95,.95):HEX,A.c.flake,.09);c.strokeStyle='#fff';c.lineWidth=.13;c.lineCap='round';c.stroke(ARMS);c.restore()}
-const DECK=svg('M-1-.12L.5-.12C.72-.12.78-.3.66-.4C.52-.5.4-.36.5-.28L.36-.18C.12-.44.42-.82.78-.68C1.16-.52 1.1.12.6.12L-1 .12Z'),RUNNER=svg('M-.86.3L.62.3C.84.3.98.18 1.06.02L1.18.1C1.08.32.9.44.64.44L-.86.44Z');
-function sledge(px,py,s,a){A.shade(px,py,s*.5);c.save();c.translate(px,py-s*(.34+Math.abs(Math.sin(a*3.2))*.1));c.scale(s*.5,s*.5);c.rotate(-.12+Math.sin(a*3.2)*.06);
-  for(const x of[-.55,.05,.5])A.part(poly([[x-.05,.05],[x+.05,.05],[x+.05,.36],[x-.05,.36]]),A.c.ink,.01);A.part(RUNNER,A.c.ink,.02);A.part(DECK,A.c.lamp,.09);
-  const p=new Path2D();for(const[y,l]of[[-.5,.55],[-.3,.8],[.62,.6]])lens(p,-1.15-l,y,-1.15,y,.07);c.globalAlpha*=.55+.45*Math.sin(a*8);c.fillStyle=A.c.ink;c.fill(p);c.restore()}
+/* slick ice: polished plates with carved streaks, a chevron each, and a glint that runs along them */
+function polish(o,now){const vis=o.a>11.5?.45+.55*Math.abs(Math.sin(o.a*6)):Math.min(1,o.a*3),cs=Math.cos(o.d),sn=Math.sin(o.d);c.save();c.globalAlpha=vis;c.lineJoin='round';
+  o.ids.forEach((i,n)=>{const m=C[i],p=new Path2D(),g=((now*.0016-n*.28)%1.6+1.6)%1.6;c.fillStyle=A.slick;c.fill(m.top);c.save();c.clip(m.top);
+    for(const[e,l]of[[-.62,.5],[-.42,.8],[.44,.75],[.64,.45]])lens(p,m.x-cs*l-sn*e,m.y-sn*l+cs*e,m.x+cs*l-sn*e,m.y+sn*l+cs*e,.05);c.fillStyle='rgba(255,255,255,.75)';c.fill(p);
+    if(g<1){const k=lerp(-1.4,1.4,g);c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=.32;c.beginPath();c.moveTo(m.x+cs*k-sn*1.3,m.y+sn*k+cs*1.3);c.lineTo(m.x+cs*k+sn*1.3,m.y+sn*k-cs*1.3);c.stroke()}c.restore();
+    c.strokeStyle=A.ink;c.lineWidth=.11;c.stroke(m.top);const v=()=>{c.beginPath();c.moveTo(m.x-cs*.26-sn*.34,m.y-sn*.26+cs*.34);c.lineTo(m.x+cs*.22,m.y+sn*.22);c.lineTo(m.x-cs*.26+sn*.34,m.y-sn*.26-cs*.34);c.stroke()};c.lineCap='round';c.strokeStyle=A.ink;c.lineWidth=.3;v();c.strokeStyle='#fff';c.lineWidth=.16;v()});c.restore()}
 /* an orca from above, nose towards -y; the tall fin stands up out of the water */
 const WHALE=svg('M0-2C.44-1.95.66-1.35.68-.7C.7.1.44.9.17 1.42L.17 1.52C.5 1.6.98 1.78 1.1 2.12C.72 2.02.3 1.98 0 1.8C-.3 1.98-.72 2.02-1.1 2.12C-.98 1.78-.5 1.6-.17 1.52L-.17 1.42C-.44.9-.7.1-.68-.7C-.66-1.35-.44-1.95 0-2Z'),
   PATCH=[-1,1].map(d=>el(d*.4,-1.2,.12,.3,-d*.28)),SADDLE=svg('M-.46.3Q0-.12.46.3Q.28.66 0 .5Q-.28.66-.46.3Z'),DORSAL=svg('M-.34.06C-.24-.4-.16-.95.16-1.3C.14-.85.2-.35.42.06Q.04.16-.34.06Z');
@@ -593,7 +599,7 @@ const prep=m=>{if(m.pr)return m.pr;const o=m.pr={},v=m.v,ctr=[m.x,m.y],at=(p,k)=
   o.c=[.035,.075].map(w=>m.cp.map(([a,b,e,f])=>{const p=new Path2D();lens(p,a[0],a[1],b[0],b[1],w);lens(p,...lerp2(b,a,.12),e[0],e[1],w*1.25);if(f)lens(p,...b,...f,w*.8);return p}));return o};
 const lerp2=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
 const carve=(L,col)=>{const p=new Path2D();for(const[a,b,x,y,w]of L)lens(p,a,b,x,y,w);c.fillStyle=col;c.fill(p)};
-ART.push({id:'print',name:'Block print',font:'400 1em "Bowlby One",Rubik,sans-serif',fs:.88,red:REDB,ink:INKB,wake:P0,shard:P0,thin:MID,snow:P0,
+ART.push({id:'print',name:'Block print',font:'400 1em "Bowlby One",Rubik,sans-serif',fs:.88,red:REDB,ink:INKB,wake:P0,shard:P0,thin:MID,slick:'#3f8fa3',snow:P0,
   c:{ink:INKB,body:INKB,wing:INKB,belly:P0,cheek:MID,beak:REDB,foot:REDB,scarf:REDB,scarf2:REDB,door:MID,orca:INKB,orcaW:P0,orcaS:MID,mask:P0,eye:INKB,chick:'#dcebea',chick2:'#dcebea',chickB:P0,cap:INKB,fish:MID,fish2:MID,flake:INKB,seal:MID,sealB:P0,sealS:INKB,mouth:REDB,dome:P0,dome2:MID,lamp:'#f4b23e'},
   part(p,f,l=.04){c.lineJoin='round';if(f===INKB){c.strokeStyle=P0;c.lineWidth=.07;c.stroke(p);c.fillStyle=f;c.fill(p)}else{c.fillStyle=f;c.fill(p);c.strokeStyle=INKB;c.lineWidth=l<.03?.024:.05;c.stroke(p)}},eye:eyeDot,
   ripple(up){c.lineJoin='round';for(const[w,k]of up?[[.5,P0]]:[[1.5,MID],[1.12,INKB],[.62,P0]]){c.strokeStyle=k;c.lineWidth=w;c.stroke(WHALE)}},
@@ -626,7 +632,7 @@ const POM=(r,cy,n,seed)=>[0,1,2].map(g=>{const p=new Path2D();for(let k=g;k<n;k+
 const PB=POM(.36,-.34,66,1),PH=POM(.27,-.78,54,5),PT=POM(.52,-1.98,60,9);
 const pom=(P,cs,x,y,r,w)=>{c.fillStyle=cs[1];ell(x,y,r*.9,r*.9);c.lineCap='round';c.lineWidth=w;cs.forEach((k,i)=>{c.strokeStyle=k;c.stroke(P[i])})};
 const knit=(b,x,y,w,h,col,dk)=>{for(const s of[-1,1]){b.save();b.translate(x+w*(.5+s*.25),y+h*.5);b.rotate(s*.45);b.fillStyle=dk;b.beginPath();b.ellipse(0,1,w*.25,h*.68,0,0,TAU);b.fill();b.fillStyle=col;b.beginPath();b.ellipse(-.4,0,w*.19,h*.6,0,0,TAU);b.fill();b.restore()}};
-ART.push({id:'felt',name:'Felt and yarn',font:'800 1em "Sniglet",Rubik,sans-serif',fs:1.05,red:'#e2392c',ink:'#33305a',wake:'rgba(255,255,255,.75)',shard:'#fdf8ec',thin:'#c9c5ea',snow:'#fffdf5',round:1,
+ART.push({id:'felt',name:'Felt and yarn',font:'800 1em "Sniglet",Rubik,sans-serif',fs:1.05,red:'#e2392c',ink:'#33305a',wake:'rgba(255,255,255,.75)',shard:'#fdf8ec',thin:'#c9c5ea',slick:'#6f9be0',snow:'#fffdf5',round:1,
   c:{ink:'#33305a',body:'#34345c',wing:'#45457a',belly:'#fdf6e6',cheek:'#f59a8e',beak:'#f2a93b',foot:'#f2a93b',scarf:'#e2392c',scarf2:'#c22c22',door:'#c08a55',orca:'#2b2a4d',orcaW:'#fdf6e6',orcaS:'#9093b4',mask:'#fdf6e6',eye:'#24223f',chick:'#a9abc4',chick2:'#8b8dab',chickB:'#e8e8f2',cap:'#3a3963',fish:'#f2a93b',fish2:'#e27b33',flake:'#3e7cc7',seal:'#7d8794',sealB:'#ece6da',sealS:'#4d5664',mouth:'#b43a4a',dome:'#fdf6e6',dome2:'rgba(80,70,150,.13)',lamp:'#ffc857'},
   part(p,f,l=.04){c.fillStyle='rgba(51,48,90,.22)';c.translate(.015,.03);c.fill(p);c.translate(-.015,-.03);c.fillStyle=f;c.fill(p);if(l>=.03)dash(p,'rgba(255,255,255,.42)',.022,.045,.05)},
   eye(x,y,r,ring){if(ring){c.fillStyle='#fdf6e6';ell(x,y,r*1.5,r*1.5)}c.fillStyle='#24223f';ell(x,y,r*1.1,r*1.1);c.fillStyle='#fff';ell(x+r*.35,y-r*.4,r*.32,r*.32)},
@@ -664,7 +670,7 @@ const mkCells=()=>{if(cl===built)return;cl=built;cells=[];const R=2.3,wave=(x,j)
   for(let j=-2;j<n;j++){let x=-24+hash(j,1)*2;while(x<24){const w=2+hash(x*3|0,j)*2.6,e=x+w,k=(hash(j+9,x*7|0)-.5)*.9,p=new Path2D(),l=(hash(j,x*5|0)-.5)*.9;p.moveTo(x+l,wave(x,j));for(let i=1;i<=4;i++)p.lineTo(lerp(x+l,e+k,i/4),wave(lerp(x,e,i/4),j));for(let i=4;i>=0;i--)p.lineTo(lerp(x,e,i/4),wave(lerp(x,e,i/4),j+1)-.02);p.closePath();
     cells.push({p,x:x+w/2,y:j*R+R/2,c:SEA[hash(x*11|0,j+3)*SEA.length|0],f:hash(j,x*13|0)*9});x=e}}};
 const glow=(m,a,b)=>{const k=a+b;m.gl||={};if(!m.gl[k]){const g=c.createRadialGradient(m.x-.25,m.y-.3,.05,m.x,m.y,1.15);g.addColorStop(0,a);g.addColorStop(1,b);m.gl[k]=g}return m.gl[k]};
-ART.push({id:'glass',name:'Stained glass',font:'800 1em "Grenze Gotisch",Rubik,serif',fs:1.35,red:'#e0142c',ink:LEAD,wake:'rgba(220,240,255,.8)',shard:'#cfe9f6',thin:'#7fc3dd',snow:'#fdf4d2',
+ART.push({id:'glass',name:'Stained glass',font:'800 1em "Grenze Gotisch",Rubik,serif',fs:1.35,red:'#e0142c',ink:LEAD,wake:'rgba(220,240,255,.8)',shard:'#cfe9f6',thin:'#7fc3dd',slick:'#12a9c4',snow:'#fdf4d2',
   c:{ink:LEAD,body:'#3450b4',wing:'#6b52c8',belly:'#f7f3ff',cheek:'#ffb52e',beak:'#ff9a1f',foot:'#ff9a1f',scarf:'#e0142c',scarf2:'#a90f35',door:'#a8642c',orca:'#262b63',orcaW:'#fdf8ff',orcaS:'#8fb0e6',mask:'#fdf8ff',eye:LEAD,chick:'#9aa7d6',chick2:'#7482bd',chickB:'#dde3fb',cap:'#3d3f9e',fish:'#ff8a2b',fish2:'#ffc23a',flake:'#1f63d6',seal:'#3f7f86',sealB:'#cfe6d8',sealS:'#1d4f59',mouth:'#b3122c',dome:'#d8eefa',dome2:'#9cc4ea',lamp:'#ffb52e'},
   part(p,f,l=.04){c.fillStyle=f;c.fill(p);c.strokeStyle=LEAD;c.lineJoin='round';c.lineWidth=l<.03?.028:.055;c.stroke(p)},eye:eyeDot,
   ripple(){c.lineJoin='round';c.strokeStyle='rgba(170,215,255,.55)';c.lineWidth=.55;c.stroke(WHALE)},
@@ -729,6 +735,7 @@ function draw(now,dt){
     if(sh&&!calm.matches)ice(rnd(-1.2,1.2),rnd(-1.2,1.2));
     A.tile(m,t,d,q,r,m.low.length<4||m.low.some(n=>g.tiles[n].s));if(r)hot.push([m,r]);if(sh)ice()}
   ice();c.lineJoin='round';A.over(U,hot);ice();
+  if(g.slick)polish(g.slick,now);
   /* warnings on the ice */
   for(const o of g.faults){const p=clamp(o.a/o.w,0,1),n=Math.max(2,Math.ceil(o.ids.length*Math.min(1,p*1.8)));c.strokeStyle=A.fault||'#7d140a';c.globalAlpha=.55+.45*beat;c.lineWidth=.15;c.lineJoin='miter';c.beginPath();
     let pen=0;for(let k=o.n;k<n;k++){const m=C[o.ids[k]],q=k%2?.28:-.28;if(!solid(o.ids[k])){pen=0;continue}c[pen?'lineTo':'moveTo'](m.x-q,m.y-q*.6);c.lineTo(m.x+q,m.y+q);pen=1}c.stroke();c.globalAlpha=1}
@@ -743,7 +750,6 @@ function draw(now,dt){
   Q.push([1.75,()=>{A.house(X(0),Y(1.5),u,ready()||g.win||home,now);if(!home&&!g.win)lights(X(0),Y(1.5)-u*3.3,u)}]);
   for(const o of g.fish)if(on(o))Q.push([o.y,()=>{c.globalAlpha=o.a>9?.5+.5*Math.sin(o.a*18):1;const k=Math.min(1,o.a*4);fishy(X(o.x),Y(o.y),u*1.4*k,o.a);c.globalAlpha=1}]);
   if(g.flake)Q.push([g.flake.y,()=>{const o=g.flake;c.globalAlpha=o.a>10?.5+.5*Math.sin(o.a*18):1;flaky(X(o.x),Y(o.y),u*1.5*Math.min(1,o.a*4),o.a);c.globalAlpha=1}]);
-  if(g.sled)Q.push([g.sled.y,()=>{const o=g.sled;c.globalAlpha=o.a>11?.5+.5*Math.sin(o.a*18):1;sledge(X(o.x),Y(o.y),u*2.3*Math.min(1,o.a*4),o.a);c.globalAlpha=1}]);
   for(const o of g.orcas)if((o.st==='lunge'||o.st==='back')&&sees(o))Q.push([o.y+.6,()=>orca(o,u,now)]);
   for(const o of g.strays)if(on(o))Q.push([o.y,()=>{const k=Math.min(1,o.a/.8),x=lerp(o.fx,o.x,k),z=4*1.6*k*(1-k);if(k===1){A.disc(X(x),Y(o.y),u*.4);
       c.strokeStyle=A.red;c.lineWidth=2.5;c.lineCap='round';const r=(o.a*1.6)%1;if(r<.6)for(const d of[-1,0,1]){const a=-Math.PI/2+d*.6;c.beginPath();c.moveTo(X(x)+Math.cos(a)*u*.6,Y(o.y)-u*1.05+Math.sin(a)*u*.5);c.lineTo(X(x)+Math.cos(a)*u*.85,Y(o.y)-u*1.05+Math.sin(a)*u*.75);c.stroke()}}
