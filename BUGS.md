@@ -24,6 +24,14 @@ _None._
 
 ## Fixed
 
+### BUG-006: Tapping the arcade joystick on a phone can launch a random game
+- **Found:** 2026-12-29
+- **What happens:** with the page scrolled down to the joystick, a tap jumps the page back up and opens whichever game ends up under your thumb.
+- **Expected:** the joystick only moves the selection.
+- **Where:** landing page at iPhone 13 size (390 × 760), seen in Playwright's phone emulation; not yet checked on a real phone.
+- **Notes:** each move called `scrollIntoView` on the selected row, which scrolls the whole page as well as the list, so the tap's click landed on a game row.
+- **Fixed:** 2026-12-29. Joystick moves now scroll only the game list. Arrow keys still scroll the page when the window is short. Same test: the page stays put and no game opens.
+
 ### BUG-005: Hedgehog Havoc jetpack gets stuck on after landing on a ledge
 - **Found:** 2026-12-15
 - **What happens:** landing the jetpack on the ship deck, a ledge or a slope with fuel left keeps the hedgehog "flying" forever: you can't walk, jump or fire for the rest of the turn.
