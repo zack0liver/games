@@ -24,6 +24,14 @@ _None._
 
 ## Fixed
 
+### BUG-010: Arcade menu's game list shows white scrollbars, including a sideways one
+- **Found:** 2026-12-30
+- **What happens:** in desktop browsers that always show scrollbars, the game list has a wide white bar down the side and another along the bottom. The selected game's highlight is also cut off at both ends.
+- **Expected:** no sideways scrolling, and a scrollbar that matches the green screen.
+- **Where:** landing page in desktop Chrome.
+- **Notes:** each row had a -10px side margin, so rows were wider than the list. Headless Chrome hides scrollbars, so automated screenshots missed it.
+- **Fixed:** 2026-12-30. The list now has the side margin instead of its rows, and the game list and high score tabs use a thin green scrollbar. Row positions are unchanged.
+
 ### BUG-009: Last Floe Standing's floe preview shows a strip of shore under the score bar
 - **Found:** 2026-12-29
 - **What happens:** when a floe starts and the camera is pulled back, a thin strip of the far shore shows under the score bar and cuts through the igloo's "Needs 3 more chicks" label.
