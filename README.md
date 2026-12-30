@@ -345,7 +345,8 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    Nothing in there can crack, seals bump their heads, orcas can't strike and
    nobody falls in; it also buys 4°. The dangers arrive
    one floe at a time: small cracks on floe 1, seals from floe 2, orca strikes from
-   floe 3 and big cracks from floe 4. On the gentler floes one attack is over before
+   floe 3, crevices to hop on floe 4 (six, building up to the full set by floe 12)
+   and big cracks from floe 5. On the gentler floes one attack is over before
    the next begins. Each floe is a small step harder, set per layout in `EASE`
    because some layouts are harder than others. **Last three minutes** on any floe
    and you've made it: the whole floe freezes solid, attacks stop, and the igloo

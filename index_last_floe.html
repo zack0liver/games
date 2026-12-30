@@ -163,12 +163,15 @@ const SLUG='last-floe'; // this game's board in highscores.js
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
 /* ---------- the floes: hexes with shared, jittered corners so they read as plates of ice ---------- */
-/* f(u,v,r): u runs -1..1 across, v runs 0..1 from the igloo at the top to the start at the bottom, r is the row */
+/* f(u,v,r,lv): u runs -1..1 across, v runs 0..1 from the igloo at the top to the start at the bottom, r is the row, lv the floe number */
+/* Stepping stones has the only crevices you must hop, so they build up: three across and three short ones on floe 4, more on floe 8, all of them from floe 12 */
+const stones=(u,v,r,lv)=>{const p=lv<8?11:lv<12?8:6,k=r%p,side=(r/p|0)%2?.34:-.34;
+  return k!==p-2&&!(Math.abs(u-side)<=.066&&(p===6||(k>0&&k<(p===11?7:6)&&(p===8||r<33))))};
 const FLOES=[
   {n:'The broad shelf',cols:13,rows:31,need:5,f:()=>true},
   {n:'The narrows',cols:15,rows:37,need:6,f:(u,v)=>Math.abs(u-.3*Math.sin(v*7))<1-.64*Math.sin(v*TAU)**2},
   {n:'The lagoon',cols:17,rows:39,need:7,f:(u,v)=>(u/.56)**2+((v-.5)/.29)**2>1||(u/.26)**2+((v-.5)/.1)**2<1||Math.abs(v-.5)<.02},
-  {n:'Stepping stones',cols:15,rows:39,need:7,f:(u,v,r)=>r%6!==4&&Math.abs(u-((r/6|0)%2?.34:-.34))>.066},
+  {n:'Stepping stones',cols:15,rows:39,need:7,f:stones},
   {n:'The long way round',cols:15,rows:50,need:8,f:(u,v,r)=>r%9<7||((r/9|0)%2?u>.36:u<-.36)}];
 let C=[],LAND=[],EDGE=[],COLS=0,ROWS=0,FL=null,built=0,BOT=0;
 function build(lv){
@@ -178,7 +181,7 @@ function build(lv){
   for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){
     const i=r*COLS+q,x=(q+.5+(r&1)/2-COLS/2)*W,y=r*1.5,u=x/hw,v=y/BOT;
     const rock=Math.hypot(x,y-1.5)<2.4,lim=Math.min(1,.5+v*7,.5+(1-v)*7)*(.95-.07*Math.sin(v*11+lv));
-    const land=rock||Math.hypot(x,y-BOT)<3.6||(Math.abs(u)<lim&&!!FL.f(u*flip,v,r));
+    const land=rock||Math.hypot(x,y-BOT)<3.6||(Math.abs(u)<lim&&!!FL.f(u*flip,v,r,lv));
     const t={i,r,x,y,land,rock,nb:[],low:[]};C.push(t);if(!land)continue;LAND.push(i);
     t.v=[0,1,2,3,4,5].map(k=>{const a=-Math.PI/2+k*TAU/6,vx=x+Math.cos(a),vy=y+Math.sin(a),
       kx=Math.round(vx*10),ky=Math.round(vy*10);return[vx+(hash(kx,ky)-.5)*.36,vy+(hash(ky,kx+9)-.5)*.36]});
@@ -294,9 +297,9 @@ function bonk(x,y){sfx.knock();buzz(20);chips(x,y,8);pop(x,y-.9,'Bonk!')}
 /* how gentle each floe is: 1 and up is slow to warm, with tough ice and few, slow attacks; 0 is full strength. The layouts are not equally
    hard, so these were set by playing every floe many times: the climb from floe to floe is what should be even, not these numbers.
    Past floe 14 the layouts come round again, each time a little less gentle */
-const EASE=[1.3,1.02,1.18,1.08,1.02,.58,.65,.63,.6,.38,.5,.52,.46,.32],gentle=lv=>lv<=14?EASE[lv-1]:Math.max(0,EASE[10+(lv-11)%4]-.03*(lv-14)),soft=(full,easy)=>lerp(full,easy,G.demo?0:gentle(G.lv))
-/* one new danger at a time: the first floe has only small cracks, and each of these joins in on its own floe */
-const MEET={seal:2,orca:3,fault:4},met=k=>!G.demo&&!G.open&&G.lv>=MEET[k];
+const EASE=[1.3,1.02,1.18,1.08,1.07,.77,.88,.86,.78,.58,.68,.72,.6,.42],gentle=lv=>lv<=14?EASE[lv-1]:Math.max(0,EASE[10+(lv-11)%4]-.03*(lv-14)),soft=(full,easy)=>lerp(full,easy,G.demo?0:gentle(G.lv))
+/* one new danger at a time: the first floe has only small cracks, each of these joins in on its own floe, and floe 4 brings crevices to hop */
+const MEET={seal:2,orca:3,fault:5},met=k=>!G.demo&&!G.open&&G.lv>=MEET[k];
 /* while a floe is gentle, one attack is over before the next begins */
 function hush(s){const A=G.at;for(const k of['seal','fault','crack'])A[k]=Math.max(A[k],s);for(const o of G.orcas)o.cd=Math.max(o.cd,s)}
 /* each floe starts at a stroll and builds to a run; later floes start and finish faster */
