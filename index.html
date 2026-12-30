@@ -166,9 +166,18 @@
             color: #00ff88aa;
         }
 
+        /* The list, not its rows, reaches into the screen's padding. Rows wider than the
+           list would give it a sideways scrollbar. */
         #game-list {
             max-height: 340px;
+            margin: 0 -10px;
             overflow-y: auto;
+        }
+
+        #game-list,
+        #hs-tabs {
+            scrollbar-width: thin;
+            scrollbar-color: #00994d transparent;
         }
 
         .game-row {
@@ -176,7 +185,7 @@
             align-items: center;
             gap: 10px;
             padding: 6px 10px;
-            margin: 0 -10px 2px;
+            margin-bottom: 2px;
             border-radius: 3px;
             cursor: pointer;
             background: transparent;
@@ -487,8 +496,8 @@
             #hs-columns, .hs-row { grid-template-columns: 30px minmax(0, 1fr) 84px; }
             #hs-columns span:nth-child(4), .hs-row .date { display: none; }
             #screen-content { padding: 18px 14px 22px; }
-            #game-list { max-height: 46vh; }
-            .game-row { padding: 5px 8px; gap: 6px; margin: 0 -8px 2px; }
+            #game-list { max-height: 46vh; margin: 0 -8px; }
+            .game-row { padding: 5px 8px; gap: 6px; }
             .game-row .name { font-size: 15px; }
             .game-row .tag { font-size: 12px; }
             .game-row .arrow { display: none; }
