@@ -350,7 +350,13 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    the next begins. Each floe is a small step harder, set per layout in `EASE`
    because some layouts are harder than others. **Last three minutes** on any floe
    and you've made it: the whole floe freezes solid, attacks stop, and the igloo
-   opens however many chicks you have (points for surviving stop too). Five big
+   opens however many chicks you have (points for surviving stop too). **Between floes** there's an
+   ice puzzle: a picture cut into 40 to 48 chunks to drag back together. Chunks that
+   belong together freeze into one block, a chunk in its right place stays put, and
+   finishing it sends an extra chick to the next floe (no clock, and you can skip it).
+   **After every second floe** there's a slide race first: start with 7 chicks, steer
+   round the holes, hop the cracks and reach the flags before the melting ice takes
+   them from the back of the line. Losing a race never ends the game. Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
