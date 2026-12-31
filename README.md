@@ -336,17 +336,21 @@ set `plays` to `'both'`, `'computer'` or `'phone'`. Today every game is marked
    a run while the thermometer climbs: at -16° leopard seals burst up through
    the ice, at -11° **big cracks** can run right across the floe, and above zero nothing
    refreezes. **Orcas** patrol the water on both sides (one each, in pairs from
-   floe 4), shadow you along the edge and throw themselves onto the ice, after
+   floe 6), shadow you along the edge and throw themselves onto the ice, after
    a red warning, if you linger there; the middle of the floe is safe. Step on
    **slick ice** (glassy blue plates) and the whole line belly-slides at **double speed** for five
    seconds, with longer hops and half the wear on the ice. A
    **snowflake** is a hard freeze: the ice for about a screen's width around you
    refreezes and stays rock solid for eight seconds (it flickers for the last two).
    Nothing in there can crack, seals bump their heads, orcas can't strike and
-   nobody falls in; it also buys 4°. Floe 1 is a gentle start: it warms slower,
-   its ice is tougher and attacks are later and rarer. Each floe after it is a
-   small step harder, set per layout in `EASE` because some layouts are harder
-   than others. Five big
+   nobody falls in; it also buys 4°. The dangers arrive
+   one floe at a time: small cracks on floe 1, seals from floe 2, orca strikes from
+   floe 3, crevices to hop on floe 4 (six, building up to the full set by floe 12)
+   and big cracks from floe 5. On the gentler floes one attack is over before
+   the next begins. Each floe is a small step harder, set per layout in `EASE`
+   because some layouts are harder than others. **Last three minutes** on any floe
+   and you've made it: the whole floe freezes solid, attacks stop, and the igloo
+   opens however many chicks you have (points for surviving stop too). Five big
    scrolling layouts (The broad shelf, The narrows, The lagoon, Stepping stones,
    The long way round), then they return mirrored, longer and harder. Fish pay
    10 points times your line, and you can restart from the furthest floe you've
